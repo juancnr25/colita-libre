@@ -18,6 +18,11 @@ Esta variante funciona solo con tu Xiaomi, sin laptop ni gateway. Usa dos servic
 - Los modelos se actualizaron a los vigentes en diciembre de 2026.
 - La firma de la APK es fija, así que actualizas sin desinstalar.
 
+## Novedades v1.2
+
+- **Colita reacciona con el cuerpo** según la conversación: sonríe y da saltitos (alegre), salta para celebrar tus logros, se asombra con un dato curioso, se pone triste si le cuentas algo difícil y se cae mareada cuando se equivoca. El modelo elige la emoción con una etiqueta oculta; si no la pone, Colita la deduce del texto (también en modo En vivo).
+- Si falla la conexión con la IA, Colita se cae. Tócala para que salte o se asombre; al quinto toque se marea.
+
 ## Novedades v1.1
 
 - **Mistral** como proveedor: pega su key al empezar o en *Ajustes → API keys*. Todas las keys quedan juntas en esa sección.
@@ -99,7 +104,7 @@ En cualquier modo, tocar la luciérnaga la calla.
 
 ## 7. Actualizar
 
-- Si cambias `www/index.html`, sube `CACHE` en `www/sw.js` (`colita-libre-v3`…).
+- Si cambias `www/index.html`, sube `CACHE` en `www/sw.js` (`colita-libre-v4`…).
 - Con `git add . && git commit -m "cambio" && git push` se recompila la APK, y con la firma fija la instalas encima sin perder datos.
 
 ## Si algo falla

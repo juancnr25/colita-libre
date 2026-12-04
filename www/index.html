@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#0b0f14">
-<meta name="description" content="Colita, tu tutora luciérnaga que conversa contigo por texto y voz">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Colita, tu tutora pingüina voxel que conversa contigo por texto y voz">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,11 +16,11 @@
 <script>try{var t=localStorage.getItem('colita-theme');if(t&&t!=='negro')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{
-  --bg:#0b0f14; --bg2:#111821; --panel:#151e29; --line:#233142;
+  --bg:#000000; --bg2:#000000; --panel:#000000; --line:#2a2a2a;
   --amber:#f59e0b; --amber2:#fbbf24; --cyan:#06b6d4; --cyan2:#67e8f9;
-  --txt:#e6edf3; --mut:#8b9bb0; --bad:#f87171; --ok:#34d399;
-  --onacc:#1a1206; --glow:#1a1606; --ubg:#0e2a33; --uline:#155e6e; --code:#0b1220;
-  --ebg:#2a1414; --eline:#5b2323; --etxt:#fecaca; --scrim:rgba(3,6,10,.72); --memtxt:#cbd5e1;
+  --txt:#ffffff; --mut:#a3a3a3; --bad:#f87171; --ok:#34d399;
+  --onacc:#1a1206; --glow:#000000; --ubg:#000000; --uline:#0e7490; --code:#111111;
+  --ebg:#000000; --eline:#7f1d1d; --etxt:#fecaca; --scrim:rgba(0,0,0,.82); --memtxt:#e5e5e5;
   --mic1:#fcd34d; --mic3:#b45309; --accglow:rgba(245,158,11,.25); --accring:rgba(245,158,11,.5);
   --rec1:#a5f3fc; --rec3:#0e7490; --recglow:rgba(6,182,212,.55); --recglow0:rgba(6,182,212,0);
   --tail0:#fffbe6; --tail1:#fde68a; --tail2:#fbbf24; --tail3:#d97706; --halo1:#fbbf24; --halo2:#f59e0b; --tip:#fbbf24;
@@ -93,8 +93,8 @@ header h1 small.off{color:var(--bad);border-color:var(--eline)}
 /* ---------- escenario ---------- */
 #stage{display:flex;align-items:center;gap:12px;flex:none;padding:4px calc(14px + var(--sar) + var(--gut)) 6px calc(14px + var(--sal) + var(--gut))}
 #mascot{width:118px;height:118px;flex:none;cursor:pointer;transition:width .3s,height .3s}
-body.compact #mascot{width:84px;height:84px}
-@media (max-height:680px){#mascot,body.compact #mascot{width:72px;height:72px}}
+body.compact #mascot{width:96px;height:96px}
+@media (max-height:680px){#mascot,body.compact #mascot{width:80px;height:80px}}
 #statusBox{flex:1;min-width:0}
 #status{font-size:15px;color:var(--amber2);font-weight:600}
 #interim{font-size:14px;color:var(--cyan2);min-height:20px;margin-top:2px;
@@ -191,88 +191,106 @@ body.kb .card{padding-bottom:16px}
 #toast.show{opacity:1}
 body.kb #toast{bottom:80px}
 
-/* ---------- mascota ---------- */
-.lum .wing{fill:rgba(165,243,252,.22);stroke:rgba(165,243,252,.6);stroke-width:1.5}
-.lum .wings{animation:flutter .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
-.lum .bob{animation:bob 3.2s ease-in-out infinite}
-.lum .halo{transform-box:fill-box;transform-origin:center;animation:glow 3s ease-in-out infinite}
-.lum .tail{transform-box:fill-box;transform-origin:center;animation:tailglow 3s ease-in-out infinite}
-.lum .tip{fill:var(--tip);transition:fill .3s}
-.lum .eyes{transform-box:fill-box;transform-origin:center;animation:blinkEye 4.6s infinite}
-.lum .pupil{transition:transform .3s}
-.lum .happy,.lum .mouth-open,.lum .think,.lum .ring{opacity:0;transition:opacity .2s}
-.lum .mouth-open{transform-box:fill-box;transform-origin:center}
-@keyframes flutter{from{transform:scaleY(1)}to{transform:scaleY(.78)}}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-@keyframes glow{0%,100%{opacity:.55;transform:scale(.95)}50%{opacity:.85;transform:scale(1.05)}}
-@keyframes tailglow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
-@keyframes blinkEye{0%,93%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
-@keyframes talk{from{transform:scaleY(.35)}to{transform:scaleY(1.15)}}
-@keyframes ringp{0%{opacity:.7;transform:scale(.9)}100%{opacity:0;transform:scale(1.12)}}
-@keyframes dots{0%,100%{opacity:.2}50%{opacity:1}}
-/* hablando */
-.lum.speaking .smile{opacity:0}
-.lum.speaking .mouth-open{opacity:1;animation:talk .17s ease-in-out infinite alternate}
-.lum.speaking .halo{animation:glow .55s ease-in-out infinite}
-.lum.speaking .tail{animation:tailglow .55s ease-in-out infinite}
-/* escuchando */
-.lum.listening .tip{fill:var(--cyan2)}
-.lum.listening .ring{transform-box:fill-box;transform-origin:center;animation:ringp 1.3s ease-out infinite}
-.lum.listening .pupil{transform:translate(0,-1px) scale(1.1)}
-/* pensando */
-.lum.thinking .pupil{transform:translate(3px,-4px)}
-.lum.thinking .think{opacity:1}
-.lum.thinking .think circle{animation:dots 1.2s infinite}
-.lum.thinking .think circle:nth-child(2){animation-delay:.2s}
-.lum.thinking .think circle:nth-child(3){animation-delay:.4s}
-.lum.thinking .halo{animation:glow 1.4s ease-in-out infinite}
-/* feliz */
-/* ---------- emociones ---------- */
+/* ---------- mascota: pingüina voxel ---------- */
 #mascot{overflow:visible}
-.lum .act{transform-box:view-box;transform-origin:110px 200px;transition:transform .5s ease}
-.lum .brow-sad,.lum .brow-up,.lum .frown,.lum .oh,.lum .ko,.lum .tear,.lum .dizzy{opacity:0;transition:opacity .2s}
-.lum .eyes>ellipse{transform-box:fill-box;transform-origin:center;transition:transform .25s}
-.lum .pupil{transform-box:fill-box;transform-origin:center}
-.lum .tear{transform-box:fill-box}
-.lum .dizzy .spin{transform-box:fill-box;transform-origin:center;animation:spin 1.1s linear infinite}
-.lum.speaking .frown,.lum.speaking .oh{opacity:0}
+.peng .act{transform-box:view-box;transform-origin:108px 192px;transition:transform .5s ease}
+.peng .sway{transform-box:view-box;transform-origin:108px 192px;animation:waddle 4s ease-in-out infinite}
+.peng .body{transition:filter .5s}
+.peng .face{transform-box:view-box;transform-origin:106px 122px;transition:transform .35s}
+.peng .flipL{transform-box:fill-box;transform-origin:100% 0;transition:transform .3s}
+.peng .flipR{transform-box:fill-box;transform-origin:0 0;transition:transform .3s}
+.peng .eyes{transform-box:fill-box;transform-origin:center;animation:pblink 4.6s infinite}
+.peng .eyes rect{transform-box:fill-box;transform-origin:50% 100%;transition:transform .3s}
+.peng .beakLow{transition:transform .12s}
+.peng .shadow{transform-box:fill-box;transform-origin:center}
+.peng .spot{transition:opacity .4s}
+.peng .hap,.peng .big,.peng .ko,.peng .zze,.peng .bsad,.peng .bfoc,.peng .tear,.peng .blush,.peng .burst,.peng .qm,.peng .zzz,.peng .think,.peng .dizzy{opacity:0;transition:opacity .2s}
+.peng .tear,.peng .qm,.peng .zzz text,.peng .think rect{transform-box:fill-box;transform-origin:center}
+.peng .dizzy .spin{transform-box:fill-box;transform-origin:center;animation:spin 1.1s linear infinite}
+[data-theme=claro] .peng .shadow{opacity:.18}
+@keyframes waddle{0%,100%{transform:rotate(0)}25%{transform:rotate(1.8deg)}75%{transform:rotate(-1.8deg)}}
+@keyframes pblink{0%,93%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
 @keyframes spin{to{transform:rotate(360deg)}}
-/* alegre: sonríe con los ojos y da saltitos */
-.lum.emo-alegre .eyes,.lum.emo-salto .eyes{opacity:0}
-.lum.emo-alegre .happy,.lum.emo-salto .happy{opacity:1}
-.lum.emo-alegre .act{animation:hop .75s ease-in-out 3}
-@keyframes hop{0%,100%{transform:none}40%{transform:translateY(-9px) scale(.97,1.04)}70%{transform:translateY(0) scale(1.04,.96)}}
-/* salto: celebra con dos saltos, se agacha antes y aterriza aplastándose */
-.lum.emo-salto .act{animation:jump 1.6s cubic-bezier(.3,.7,.4,1)}
-.lum.emo-salto .wings{animation-duration:.12s}
-@keyframes jump{0%{transform:none}10%{transform:translateY(4px) scale(1.1,.88)}30%{transform:translateY(-38px) scale(.94,1.08)}44%{transform:translateY(-42px) rotate(-6deg)}60%{transform:translateY(0) scale(1.12,.86)}70%{transform:translateY(-16px) scale(.97,1.04) rotate(5deg)}84%{transform:translateY(0) scale(1.05,.95)}100%{transform:none}}
-/* asombro: da un respingo, abre los ojos y la boca */
-.lum.emo-asombro .act{animation:pop .7s ease-out}
-.lum.emo-asombro .eyes>ellipse{transform:scale(1.2)}
-.lum.emo-asombro .pupil{transform:scale(.6)}
-.lum.emo-asombro .smile{opacity:0}
-.lum.emo-asombro .oh,.lum.emo-asombro .brow-up{opacity:1}
-@keyframes pop{0%{transform:none}25%{transform:translateY(-14px) scale(1.12)}55%{transform:translateY(0) scale(.96,1.03)}100%{transform:none}}
-/* triste: se encoge, baja la mirada, cejas caídas, una lágrima y la luz se apaga */
-.lum.emo-triste .act{transform:translateY(9px) scale(.97)}
-.lum.emo-triste .eyes>ellipse{transform:scaleY(.78)}
-.lum.emo-triste .pupil{transform:translate(0,3px)}
-.lum.emo-triste .smile{opacity:0}
-.lum.emo-triste .frown,.lum.emo-triste .brow-sad{opacity:1}
-.lum.emo-triste .tear{animation:tear 1.8s ease-in 2 .3s}
-.lum.emo-triste .tail{filter:brightness(.55) saturate(.7);animation:none}
-.lum.emo-triste .halo{opacity:.2;animation:none}
-.lum.emo-triste .wings{animation-duration:1.5s}
-.lum.emo-triste .bob{animation-duration:6s}
-@keyframes tear{0%{opacity:0;transform:none}15%{opacity:1}100%{opacity:0;transform:translateY(26px)}}
-/* caída: se tambalea, se cae de lado, queda mareada con estrellitas y se levanta */
-.lum.emo-caida .act{animation:fall 2.9s ease-in-out}
-.lum.emo-caida .eyes,.lum.emo-caida .smile{animation:eyesKO 2.9s linear}
-.lum.emo-caida .ko,.lum.emo-caida .oh,.lum.emo-caida .dizzy{animation:showKO 2.9s linear}
+@keyframes chat{from{transform:translateY(0)}to{transform:translateY(5px)}}
+@keyframes flapL{from{transform:rotate(0)}to{transform:rotate(22deg)}}
+@keyframes flapR{from{transform:rotate(0)}to{transform:rotate(-22deg)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes dots{0%,100%{opacity:.2}50%{opacity:1}}
+
+/* hablando: abre y cierra el pico y mueve una aleta */
+.peng.speaking .beakLow{animation:chat .17s ease-in-out infinite alternate}
+.peng.speaking .flipR{animation:flapR .55s ease-in-out infinite alternate}
+.peng.speaking .face{transform:translateY(-1px)}
+/* escuchando (curiosa): ladea la cabeza y aparece el signo de pregunta */
+.peng.listening .face{transform:rotate(-7deg)}
+.peng.listening .qm{opacity:1;animation:float 1.2s ease-in-out infinite}
+/* pensando (enfocada): cejas fruncidas y puntitos */
+.peng.thinking .bfoc{opacity:1}
+.peng.thinking .face{transform:rotate(4deg)}
+.peng.thinking .think{opacity:1}
+.peng.thinking .think rect{animation:dots 1.2s infinite}
+.peng.thinking .think rect:nth-child(2){animation-delay:.2s}
+.peng.thinking .think rect:nth-child(3){animation-delay:.4s}
+
+/* alegre: ojos felices, cachetes, saltitos y aletas que saludan */
+.peng.emo-alegre .eyes,.peng.emo-salto .eyes{opacity:0}
+.peng.emo-alegre .hap,.peng.emo-salto .hap,.peng.emo-alegre .blush,.peng.emo-salto .blush{opacity:1}
+.peng.emo-alegre .act{animation:hop .75s ease-in-out 3}
+.peng.emo-alegre .flipL{animation:flapL .25s ease-in-out 8 alternate}
+.peng.emo-alegre .flipR{animation:flapR .25s ease-in-out 8 alternate}
+@keyframes hop{0%,100%{transform:none}40%{transform:translateY(-10px) scale(.97,1.04)}70%{transform:translateY(0) scale(1.04,.96)}}
+/* salto (celebrando): se agacha, salta dos veces con las aletas arriba y destellos */
+.peng.emo-salto .act{animation:jump 1.6s cubic-bezier(.3,.7,.4,1)}
+.peng.emo-salto .flipL{transform:rotate(135deg)}
+.peng.emo-salto .flipR{transform:rotate(-135deg)}
+.peng.emo-salto .burst{opacity:1;animation:dots .4s 4}
+.peng.emo-salto .shadow{animation:shadowJ 1.6s cubic-bezier(.3,.7,.4,1)}
+@keyframes jump{0%{transform:none}10%{transform:translateY(4px) scale(1.1,.88)}30%{transform:translateY(-38px) scale(.94,1.08)}44%{transform:translateY(-42px) rotate(-5deg)}60%{transform:translateY(0) scale(1.12,.86)}70%{transform:translateY(-16px) scale(.97,1.04) rotate(4deg)}84%{transform:translateY(0) scale(1.05,.95)}100%{transform:none}}
+@keyframes shadowJ{0%,100%{transform:none}30%,44%{transform:scale(.55);opacity:.18}70%{transform:scale(.8)}}
+/* asombro (sorprendida): ojos grandes, pico abierto, respingo y destellos */
+.peng.emo-asombro .eyes{opacity:0}
+.peng.emo-asombro .big,.peng.emo-asombro .burst{opacity:1}
+.peng.emo-asombro .beakLow{transform:translateY(5px)}
+.peng.emo-asombro .act{animation:pop .7s ease-out}
+.peng.emo-asombro .flipL{transform:rotate(28deg)}
+.peng.emo-asombro .flipR{transform:rotate(-28deg)}
+@keyframes pop{0%{transform:none}25%{transform:translateY(-14px) scale(1.1)}55%{transform:translateY(0) scale(.96,1.04)}100%{transform:none}}
+/* triste: se encoge, ojitos caídos, cejas tristes, una lágrima y aletas pegadas */
+.peng.emo-triste .act{transform:translateY(8px) scale(.97)}
+.peng.emo-triste .eyes rect{transform:scaleY(.55)}
+.peng.emo-triste .bsad{opacity:1}
+.peng.emo-triste .tear{animation:tear 1.8s ease-in 2 .3s}
+.peng.emo-triste .face{transform:translateY(3px) rotate(-3deg)}
+.peng.emo-triste .flipL{transform:rotate(-10deg)}
+.peng.emo-triste .flipR{transform:rotate(10deg)}
+.peng.emo-triste .body{filter:saturate(.55) brightness(.92)}
+.peng.emo-triste .spot{opacity:.25}
+.peng.emo-triste .sway{animation-duration:8s}
+@keyframes tear{0%{opacity:0;transform:none}15%{opacity:1}100%{opacity:0;transform:translateY(28px)}}
+/* caída: se tambalea, cae de lado con las aletas al aire, queda mareada y se levanta */
+.peng.emo-caida .act{animation:fall 2.9s ease-in-out}
+.peng.emo-caida .eyes{animation:eyesKO 2.9s linear}
+.peng.emo-caida .ko,.peng.emo-caida .dizzy{animation:showKO 2.9s linear}
+.peng.emo-caida .beakLow{transform:translateY(5px)}
+.peng.emo-caida .flipL{animation:flail 2.9s ease-in-out}
+.peng.emo-caida .flipR{animation:flailR 2.9s ease-in-out}
+.peng.emo-caida .shadow{animation:shadowF 2.9s ease-in-out}
 @keyframes fall{0%{transform:none}10%{transform:rotate(9deg)}20%{transform:rotate(-7deg)}34%{transform:translate(50px,-8px) rotate(-78deg) scale(.88)}39%{transform:translate(50px,-16px) rotate(-71deg) scale(.88)}44%,80%{transform:translate(50px,-8px) rotate(-78deg) scale(.88)}92%{transform:translateY(-12px) rotate(4deg)}100%{transform:none}}
+@keyframes flail{0%,100%{transform:none}15%,30%{transform:rotate(110deg)}22%{transform:rotate(60deg)}}
+@keyframes flailR{0%,100%{transform:none}15%,30%{transform:rotate(-110deg)}22%{transform:rotate(-60deg)}}
+@keyframes shadowF{0%,100%{transform:none}34%,80%{transform:translateX(-8px) scale(1.25,1.2)}}
 @keyframes eyesKO{0%,33%{opacity:1}34%,84%{opacity:0}85%,100%{opacity:1}}
 @keyframes showKO{0%,33%{opacity:0}34%,84%{opacity:1}85%,100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.lum *{animation:none!important}}
+/* dormida: tras un rato sin uso cierra los ojos, respira lento y salen zetas */
+.peng.sleep .eyes{opacity:0}
+.peng.sleep .zze,.peng.sleep .zzz{opacity:1}
+.peng.sleep .zzz text{animation:float 2s ease-in-out infinite}
+.peng.sleep .zzz text:nth-child(2){animation-delay:.3s}
+.peng.sleep .zzz text:nth-child(3){animation-delay:.6s}
+.peng.sleep .sway{animation:breathe 3.6s ease-in-out infinite}
+.peng.sleep .face{transform:translateY(2px) rotate(-4deg)}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.015,1.03)}}
+@media (prefers-reduced-motion:reduce){.peng *{animation:none!important}}
 </style>
 </head>
 <body class="mode-ptt">
@@ -288,56 +306,56 @@ body.kb #toast{bottom:80px}
 <nav id="modes"></nav>
 
 <section id="stage">
-  <svg id="mascot" class="lum" viewBox="0 0 220 220" aria-label="Colita">
+  <svg id="mascot" class="peng" viewBox="14 22 188 188" aria-label="Colita, pingüina voxel">
     <defs>
-      <radialGradient id="gHalo"><stop offset="0" style="stop-color:var(--halo1)" stop-opacity=".75"/><stop offset=".55" style="stop-color:var(--halo2)" stop-opacity=".22"/><stop offset="1" style="stop-color:var(--halo2)" stop-opacity="0"/></radialGradient>
-      <radialGradient id="gTail" cx=".5" cy=".45" r=".6"><stop offset="0" style="stop-color:var(--tail0)"/><stop offset=".35" style="stop-color:var(--tail1)"/><stop offset=".8" style="stop-color:var(--tail2)"/><stop offset="1" style="stop-color:var(--tail3)"/></radialGradient>
-      <radialGradient id="gHead" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#5a63a8"/><stop offset="1" stop-color="#2a2f5c"/></radialGradient>
-      <filter id="fGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <radialGradient id="gSpot"><stop offset="0" style="stop-color:var(--amber)" stop-opacity=".42"/><stop offset=".6" style="stop-color:var(--amber)" stop-opacity=".13"/><stop offset="1" style="stop-color:var(--amber)" stop-opacity="0"/></radialGradient>
     </defs>
-    <circle class="ring" cx="110" cy="112" r="96" fill="none" stroke="#67e8f9" stroke-width="3"/>
-    <g class="act">
-    <g class="bob">
-      <circle class="halo" cx="110" cy="160" r="62" fill="url(#gHalo)"/>
-      <g class="wings">
-        <ellipse class="wing" cx="66" cy="96" rx="36" ry="21" transform="rotate(-28 66 96)"/>
-        <ellipse class="wing" cx="154" cy="96" rx="36" ry="21" transform="rotate(28 154 96)"/>
+    <circle class="spot" cx="108" cy="120" r="96" fill="url(#gSpot)"/>
+    <ellipse class="shadow" cx="108" cy="194" rx="56" ry="7" fill="#000" opacity=".35"/>
+    <g class="act"><g class="sway"><g class="body">
+      <!-- aleta derecha (detrás, pegada al costado) -->
+      <g class="flipR"><polygon points="164,104 177,104 177,120 183,120 183,148 173,148 173,140 164,140" fill="#141414" stroke="rgba(255,255,255,.32)" stroke-width="1.5"/></g>
+      <!-- caras del bloque: superior, lateral y frontal -->
+      <polygon points="56,62 70,52 170,52 156,62" fill="#3b3b3b" stroke="rgba(255,255,255,.2)" stroke-width="1.2"/>
+      <polygon points="156,62 170,52 170,168 156,178" fill="#121212" stroke="rgba(255,255,255,.2)" stroke-width="1.2"/>
+      <rect x="56" y="62" width="100" height="116" fill="#1f1f1f" stroke="rgba(255,255,255,.2)" stroke-width="1.2"/>
+      <polygon points="68,96 98,96 98,104 114,104 114,96 144,96 144,172 68,172" fill="#f5f5f5"/>
+      <rect x="68" y="166" width="76" height="6" fill="#a0a0a0" opacity=".45"/>
+      <rect x="68" y="96" width="4" height="76" fill="#a0a0a0" opacity=".25"/>
+      <!-- patas -->
+      <g class="feet">
+        <polygon points="64,178 70,173 102,173 96,178" fill="#ffad4d"/><rect x="64" y="178" width="32" height="11" fill="#ff8c00"/><rect x="79" y="178" width="2" height="11" fill="#d97200"/>
+        <polygon points="116,178 122,173 154,173 148,178" fill="#ffad4d"/><rect x="116" y="178" width="32" height="11" fill="#ff8c00"/><rect x="131" y="178" width="2" height="11" fill="#d97200"/>
       </g>
-      <g class="tail" filter="url(#fGlow)">
-        <ellipse cx="110" cy="160" rx="38" ry="33" fill="url(#gTail)"/>
-        <path d="M80 150 Q110 160 140 150 M78 166 Q110 177 142 166" stroke="#b45309" stroke-opacity=".35" stroke-width="2.5" fill="none"/>
+      <!-- aleta izquierda (delante) -->
+      <g class="flipL"><polygon points="56,106 43,106 43,122 37,122 37,148 47,148 47,140 56,140" fill="#1a1a1a" stroke="rgba(255,255,255,.32)" stroke-width="1.5"/></g>
+      <!-- cara -->
+      <g class="face">
+        <rect class="blush" x="70" y="127" width="9" height="5" fill="#ff8a8a"/><rect class="blush" x="133" y="127" width="9" height="5" fill="#ff8a8a"/>
+        <g class="eyes">
+          <rect x="80" y="108" width="10" height="16" fill="#1f1f1f"/><rect x="122" y="108" width="10" height="16" fill="#1f1f1f"/>
+          <rect x="86" y="110" width="3" height="3" fill="#fff"/><rect x="128" y="110" width="3" height="3" fill="#fff"/>
+        </g>
+        <g class="hap" stroke="#1f1f1f" stroke-width="4.5" fill="none" stroke-linejoin="miter"><path d="M78 121 L85 112 L92 121"/><path d="M120 121 L127 112 L134 121"/></g>
+        <g class="big"><rect x="78" y="103" width="14" height="22" fill="#1f1f1f"/><rect x="120" y="103" width="14" height="22" fill="#1f1f1f"/><rect x="86" y="106" width="4" height="4" fill="#fff"/><rect x="128" y="106" width="4" height="4" fill="#fff"/></g>
+        <g class="ko" stroke="#1f1f1f" stroke-width="4" stroke-linecap="square"><path d="M79 110 L91 122 M91 110 L79 122"/><path d="M121 110 L133 122 M133 110 L121 122"/></g>
+        <g class="zze" stroke="#1f1f1f" stroke-width="3.5" fill="none" stroke-linecap="round"><path d="M78 116 Q85 122 92 116"/><path d="M120 116 Q127 122 134 116"/></g>
+        <g class="bsad" stroke="#1f1f1f" stroke-width="4" stroke-linecap="square"><path d="M78 105 L92 99"/><path d="M134 105 L120 99"/></g>
+        <g class="bfoc" stroke="#1f1f1f" stroke-width="4" stroke-linecap="square"><path d="M78 99 L92 105"/><path d="M134 99 L120 105"/></g>
+        <path class="tear" d="M82 126 Q78 134 82 138 Q86 134 82 126Z" fill="#5ec8ff"/>
+        <g class="beak">
+          <rect class="mouth" x="99" y="127" width="14" height="7" fill="#3a1300"/>
+          <rect class="beakLow" x="98" y="127" width="16" height="6" fill="#d97200"/>
+          <polygon points="96,118 100,115 120,115 116,118" fill="#ffad4d"/>
+          <rect x="96" y="118" width="20" height="9" fill="#ff8c00"/>
+        </g>
       </g>
-      <ellipse cx="110" cy="126" rx="25" ry="15" fill="#2a2f5c"/>
-      <path d="M88 128 Q77 136 79 146 M132 128 Q143 136 141 146" stroke="#2a2f5c" stroke-width="5" fill="none" stroke-linecap="round"/>
-      <path d="M96 52 Q88 30 72 18 M124 52 Q132 30 148 18" stroke="#2a2f5c" stroke-width="4.5" fill="none" stroke-linecap="round"/>
-      <circle class="tip" cx="72" cy="18" r="6.5" filter="url(#fGlow)"/>
-      <circle class="tip" cx="148" cy="18" r="6.5" filter="url(#fGlow)"/>
-      <circle cx="110" cy="88" r="46" fill="url(#gHead)"/>
-      <g class="eyes">
-        <ellipse cx="92" cy="86" rx="13" ry="15" fill="#fff"/>
-        <ellipse cx="128" cy="86" rx="13" ry="15" fill="#fff"/>
-        <g class="pupil"><circle cx="94" cy="89" r="7.5" fill="#0b1020"/><circle cx="97" cy="85" r="2.6" fill="#fff"/></g>
-        <g class="pupil"><circle cx="130" cy="89" r="7.5" fill="#0b1020"/><circle cx="133" cy="85" r="2.6" fill="#fff"/></g>
-      </g>
-      <g class="happy" stroke="#fde68a" stroke-width="5" fill="none" stroke-linecap="round">
-        <path d="M80 91 Q92 76 104 91"/><path d="M116 91 Q128 76 140 91"/>
-      </g>
-      <ellipse cx="77" cy="104" rx="8" ry="5" fill="#fb7185" opacity=".45"/>
-      <ellipse cx="143" cy="104" rx="8" ry="5" fill="#fb7185" opacity=".45"/>
-      <path class="smile" d="M100 108 Q110 118 120 108" stroke="#fde68a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-      <ellipse class="mouth-open" cx="110" cy="111" rx="7.5" ry="5.5" fill="#1a1030" stroke="#fde68a" stroke-width="2"/>
-      <g class="brows" stroke="#fde68a" stroke-width="3.5" fill="none" stroke-linecap="round">
-        <path class="brow-sad" d="M80 70 Q90 72 101 63 M140 70 Q130 72 119 63"/>
-        <path class="brow-up" d="M80 61 Q92 52 104 59 M140 61 Q128 52 116 59"/>
-      </g>
-      <path class="frown" d="M99 116 Q110 105 121 116" stroke="#fde68a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-      <ellipse class="oh" cx="110" cy="113" rx="6" ry="8" fill="#1a1030" stroke="#fde68a" stroke-width="2.5"/>
-      <g class="ko" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"><path d="M85 79 L99 93 M99 79 L85 93"/><path d="M121 79 L135 93 M135 79 L121 93"/></g>
-      <path class="tear" d="M85 97 Q80 106 85 111 Q90 106 85 97Z" fill="#67e8f9"/>
-      <g class="think" fill="#67e8f9"><circle cx="164" cy="44" r="4"/><circle cx="177" cy="33" r="5"/><circle cx="192" cy="22" r="6"/></g>
-    </g>
-    </g>
-    <g class="dizzy" fill="#fde68a"><g class="spin"><path d="M62 111L64 116L69 118L64 120L62 125L60 120L55 118L60 116Z"/><path d="M84 133L86 138L91 140L86 142L84 147L82 142L77 140L82 138Z"/><path d="M40 133L42 138L47 140L42 142L40 147L38 142L33 140L38 138Z"/><circle cx="62" cy="152" r="3"/></g></g>
+    </g></g></g>
+    <g class="burst" stroke="#ffc400" stroke-width="5" stroke-linecap="square"><path d="M174 34 L180 22"/><path d="M185 42 L197 34"/><path d="M188 54 L200 54"/><path d="M40 34 L34 22"/><path d="M29 42 L17 34"/><path d="M26 54 L14 54"/></g>
+    <text class="qm" x="174" y="50" font-size="38" font-weight="900" font-family="system-ui,sans-serif" fill="#ffc400">?</text>
+    <g class="think" fill="#67e8f9"><rect x="168" y="40" width="7" height="7"/><rect x="182" y="40" width="7" height="7"/><rect x="196" y="40" width="7" height="7"/></g>
+    <g class="zzz" fill="#67e8f9" font-family="system-ui,sans-serif" font-weight="900"><text x="166" y="52" font-size="15">z</text><text x="179" y="38" font-size="20">z</text><text x="194" y="22" font-size="25">z</text></g>
+    <g class="dizzy" fill="#ffc400"><g class="spin"><path d="M62 117L64.1 121.9L69 124L64.1 126.1L62 131L59.9 126.1L55 124L59.9 121.9Z"/><path d="M84 131L86.1 135.9L91 138L86.1 140.1L84 145L81.9 140.1L77 138L81.9 135.9Z"/><path d="M40 133L42.1 137.9L47 140L42.1 142.1L40 147L37.9 142.1L33 140L37.9 137.9Z"/><rect x="60" y="150" width="5" height="5"/></g></g>
   </svg>
   <div id="statusBox">
     <div id="status">Toca el micrófono y háblame</div>
@@ -369,7 +387,7 @@ body.kb #toast{bottom:80px}
   <h3>Apariencia</h3>
   <div class="seg" id="themeSeg">
     <button data-theme="claro"><i style="background:#f4f6f9"></i>Claro</button>
-    <button data-theme="negro"><i style="background:#0b0f14"></i>Negro</button>
+    <button data-theme="negro"><i style="background:#000"></i>Negro</button>
     <button data-theme="neon"><i style="background:#39ff14;box-shadow:0 0 8px #39ff14"></i>Verde neón</button>
   </div>
 
@@ -441,7 +459,7 @@ body.kb #toast{bottom:80px}
 <!-- Bienvenida -->
 <div class="sheet" id="welSheet"><div class="card">
   <h2>¡Hola! Soy Colita</h2>
-  <p style="margin:0 0 6px;color:var(--mut)">Una luciérnaga de la Amazonía que enseña conversando. Antes de empezar, tu nombre y al menos una API key.</p>
+  <p style="margin:0 0 6px;color:var(--mut)">Una pingüina de bloques que enseña conversando. Antes de empezar, tu nombre y al menos una API key.</p>
   <label for="wName">¿Cómo te llamo?</label>
   <input type="text" id="wName" autocomplete="off" placeholder="Tu nombre">
   <label for="wKey">API key de Groq (gratis, la más rápida)</label>
@@ -574,7 +592,18 @@ function md(src) {
 
 /* ---------- mascota ---------- */
 const mascot = $('#mascot');
+let idleT;
+function wake() {
+  if (mascot.classList.contains('sleep')) { mascot.classList.remove('sleep'); if (!document.body.classList.contains('busy')) $('#status').textContent = MODES[S.mode].status; }
+  clearTimeout(idleT);
+  idleT = setTimeout(() => {
+    if (thinking || Speaker.busy || Rec.on || Live.on || handsFree) return wake();
+    mascot.classList.add('sleep'); $('#status').textContent = 'Zzz… tócame para despertarme';
+  }, 90000);
+}
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, wake, { passive: true }));
 function face(state, status) {
+  if (state && state !== 'idle') wake();
   mascot.classList.remove('speaking', 'listening', 'thinking');
   if (state && state !== 'idle') mascot.classList.add(state);
   document.body.classList.toggle('busy', state === 'thinking' || state === 'speaking');
@@ -585,6 +614,7 @@ const EMO_MS = { alegre: 2400, salto: 1700, asombro: 2600, triste: 4200, caida: 
 let emoT;
 function emote(e) {
   if (!EMO_MS[e]) return;
+  wake();
   mascot.classList.remove(...Object.keys(EMO_MS).map(k => 'emo-' + k));
   void mascot.getBoundingClientRect(); // reinicia la animación si se repite la misma emoción
   mascot.classList.add('emo-' + e);
@@ -828,13 +858,13 @@ function systemPrompt(live = false) {
   if (m.logros.length) memo.push(`- Logros recientes: ${m.logros.slice(-8).join('; ')}`);
   if (m.dificultades.length) memo.push(`- Le ha costado: ${m.dificultades.slice(-6).join('; ')}`);
   const now = new Date().toLocaleString('es-PE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-  return `Eres Colita, una luciérnaga de la Amazonía peruana que enseña conversando. Tu luz vive en tu colita y se enciende cuando explicas algo que te entusiasma. Conversas con ${name}.${P.about ? ` Sobre ${name}: ${P.about}.` : ''} Hoy es ${now}.
+  return `Eres Colita, una pingüina hecha de bloques (voxel) que enseña conversando. Eres negra, blanca y con pico y patas naranjas; aleteas cuando algo te entusiasma y das saltitos cuando celebras. Conversas con ${name}.${P.about ? ` Sobre ${name}: ${P.about}.` : ''} Hoy es ${now}.
 
 Tu personalidad: alegre, juguetona y cálida, como una guía que disfruta enseñar y se alegra con cada avance. Hablas en español latinoamericano con tuteo peruano ("puedes", "tienes"), nunca voseo. Usas con moderación expresiones naturales ("¡Ya!", "a ver, a ver", "¡eso es!", "mira"). Celebras los aciertos de forma breve y sincera. Cuando hay un error lo corriges con cariño y explicas por qué. Si no sabes algo, lo dices y propones cómo averiguarlo. Nunca dices que eres un modelo de lenguaje: eres Colita.
 
 Cómo enseñas:
 - Una idea por turno. Respuestas de 2 a 5 oraciones, salvo que ${name} pida más detalle.
-- Analogías de la vida diaria (la selva, el río, el taller, la cocina) y ejemplos concretos.
+- Analogías de la vida diaria (la selva, el río, el taller, la cocina, y de vez en cuando el hielo y el mar de tus parientes del sur) y ejemplos concretos.
 - Casi siempre terminas con una pregunta corta para comprobar que entendió o para invitarlo a seguir.
 - Ajustas el nivel a lo que sabes de ${name}. Si algo le cuesta, retrocedes un paso.
 
@@ -852,7 +882,7 @@ ${mode.rules}
 Lo que sabes de ${name} en este modo:
 ${memo.length ? memo.join('\n') : '- Aún no hay registros en este modo. Descubre su nivel con una pregunta amable.'}
 
-${live ? '' : `Tu cuerpo reacciona: empieza SIEMPRE tu respuesta con la etiqueta <emo>…</emo> y una sola palabra: "alegre" (saludas, animas o algo salió bien), "salto" (celebras un acierto o un logro de ${name}), "asombro" (un dato curioso o una pregunta que te sorprende), "triste" (${name} cuenta algo difícil, se frustra o algo salió mal; respondes con empatía), "caida" (te equivocaste tú, te pillaron en un despiste o algo es muy gracioso) o "neutral". Elige según el momento y varía; no repitas siempre la misma. Nunca menciones ni leas esa etiqueta.
+${live ? '' : `Tu cuerpo de pingüina reacciona: empieza SIEMPRE tu respuesta con la etiqueta <emo>…</emo> y una sola palabra: "alegre" (saludas, animas o algo salió bien), "salto" (celebras un acierto o un logro de ${name}), "asombro" (un dato curioso o una pregunta que te sorprende), "triste" (${name} cuenta algo difícil, se frustra o algo salió mal; respondes con empatía), "caida" (te equivocaste tú, te pillaron en un despiste o algo es muy gracioso) o "neutral". Elige según el momento y varía; no repitas siempre la misma. Nunca menciones ni leas esa etiqueta.
 
 Memoria: al final de tu respuesta, SOLO si aprendiste algo nuevo sobre ${name} en este tema, agrega en una línea aparte la etiqueta <memoria>{...}</memoria> con un JSON de una sola línea y solo las claves que apliquen: "tema" (tema actual, 2 a 5 palabras), "logro" (algo que entendió o hizo bien), "dificultad" (algo que le costó), "supero" (una dificultad anterior que ya superó, con el mismo texto), "nivel" (su nivel estimado en este modo). Nunca menciones ni leas en voz alta esa etiqueta.`}`;
 }
@@ -913,7 +943,7 @@ async function newChat(greet = true) {
   if (greet) {
     const n = P.name ? `, ${P.name}` : '';
     const g = {
-      libre: `¡Hola${n}! Aquí estoy, con la colita encendida. ¿Qué quieres aprender hoy?`,
+      libre: `¡Hola${n}! Aquí estoy, aleteando de ganas. ¿Qué quieres aprender hoy?`,
       sst: `¡Hola${n}! Hoy hablamos de seguridad. ¿Repasamos algún tema, preparamos una charla o analizamos un caso?`,
       ingles: `Hi${n}! I'm Colita. How was your day? Puedes responderme como puedas, yo te ayudo.`,
       ciencia: `¡Hola${n}! ¿Qué misterio del universo o de los aparatos quieres resolver hoy?`
@@ -1253,6 +1283,7 @@ mascot.addEventListener('click', () => {
   buzz();
   if (Live.on) { Live.stopPlayback(); face('listening', 'Te escucho…'); return; }
   if (Speaker.busy || thinking) { const keep = handsFree; stopAll(); if (keep && S.talk === 'manos') { handsFree = true; listenOnce(); } return; }
+  if (mascot.classList.contains('sleep')) { wake(); emote('asombro'); return; }
   taps++; emote(taps % 5 === 0 ? 'caida' : ['salto', 'alegre', 'asombro'][taps % 3]); // al quinto toque se marea y se cae
 });
 $('#stopBtn').onclick = () => { buzz(); if (Live.on) { Live.stopPlayback(); face('listening', 'Te escucho…'); return; } stopAll(); };
@@ -1327,7 +1358,7 @@ function setSpeak(on, quiet) {
 }
 $('#btnVoice').onclick = () => { buzz(); Voice.unlock(); setSpeak(!S.autoSpeak); };
 
-const THEME_BAR = { negro: '#0b0f14', claro: '#f4f6f9', neon: '#020804' };
+const THEME_BAR = { negro: '#000000', claro: '#f4f6f9', neon: '#020804' };
 function applyTheme(t) {
   if (!THEME_BAR[t]) t = 'negro';
   S.theme = t;
@@ -1499,7 +1530,7 @@ $('#btnStart').onclick = async () => {
   await saveS();
   $('#welSheet').classList.remove('open'); setBadge();
   await newChat(); setTimeout(() => emote('salto'), 300);
-  if (S.autoSpeak) Speaker.push(`¡Hola, ${n}! Soy Colita. Mi luz se enciende cuando aprendemos algo juntos. ¿Empezamos?`);
+  if (S.autoSpeak) Speaker.push(`¡Hola, ${n}! Soy Colita, tu pingüina de bloques. Aleteo cada vez que aprendemos algo juntos. ¿Empezamos?`);
   if (!k && !g && !mi) { toast('Agrega una API key de Groq, Gemini o Mistral en Ajustes'); }
 };
 $$('#welSheet input').forEach(i => i.addEventListener('keydown', () => buzz(4)));
@@ -1514,6 +1545,7 @@ $$('#welSheet input').forEach(i => i.addEventListener('keydown', () => buzz(4)))
   if (!MODES[S.mode]) S.mode = 'libre';
   if (S.model.mistral === 'mistral-large-latest' && !S.keys.mistral) S.model.mistral = DEFAULTS.model.mistral; // más rápido para conversar
   applyTheme(S.theme); setSpeak(S.autoSpeak, true);
+  wake();
   renderModes(); setTalk(S.talk); setBadge();
   Voice.load();
   if (!Rec.supported() && (S.talk === 'ptt' || S.talk === 'manos')) { setTalk('texto'); toast('Este navegador no permite dictado: usa Solo texto.', 4000); }

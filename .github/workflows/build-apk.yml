@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -34,7 +37,9 @@ jobs:
             mkdir -p ~/.android
             echo "$KS" | base64 -d > ~/.android/debug.keystore
             echo "Usando tu firma fija"
+            echo "FIRMA=fija (se actualiza encima sin desinstalar)" >> "$GITHUB_ENV"
           else
+            echo "FIRMA=TEMPORAL: falta el secreto DEBUG_KEYSTORE_B64, no la instales si vas a actualizar" >> "$GITHUB_ENV"
             echo "Sin secreto DEBUG_KEYSTORE_B64: firma temporal (tendrás que desinstalar para actualizar)"
           fi
 
@@ -67,3 +72,13 @@ jobs:
         with:
           name: Colita-apk
           path: Colita.apk
+
+      - name: Publicar APK en Releases (link fijo)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=apk-latest
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" Colita.apk --target "$GITHUB_SHA" --latest \
+            --title "Colita APK (${GITHUB_SHA::7})" \
+            --notes "Compilada desde ${GITHUB_SHA::7}. Firma: ${FIRMA}"

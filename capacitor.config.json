@@ -1,0 +1,6 @@
+{
+  "appId": "pe.juancnr25.colita",
+  "appName": "Colita",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}

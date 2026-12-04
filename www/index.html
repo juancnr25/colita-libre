@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0b0f14">
+<meta name="description" content="Colita, tu tutora luciérnaga que conversa contigo por texto y voz">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Colita">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>Colita</title>
+<style>
+:root{
+  --bg:#0b0f14; --bg2:#111821; --panel:#151e29; --line:#233142;
+  --amber:#f59e0b; --amber2:#fbbf24; --cyan:#06b6d4; --cyan2:#67e8f9;
+  --txt:#e6edf3; --mut:#8b9bb0; --bad:#f87171; --ok:#34d399;
+  --sat:env(safe-area-inset-top); --sab:env(safe-area-inset-bottom);
+  --sal:env(safe-area-inset-left); --sar:env(safe-area-inset-right);
+  --mono:ui-monospace,"JetBrains Mono","Cascadia Code",Consolas,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
+  font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;
+  background:radial-gradient(120% 60% at 50% 0%,#1a1606 0%,var(--bg) 55%)}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--txt)}
+
+/* ---------- header ---------- */
+header{display:flex;align-items:center;gap:8px;
+  padding:calc(8px + var(--sat)) calc(12px + var(--sar)) 8px calc(12px + var(--sal))}
+header h1{margin:0;font-size:20px;letter-spacing:.5px;color:var(--amber2);flex:1;display:flex;align-items:center;gap:8px}
+header h1 small{font:12px var(--mono);color:var(--mut);background:var(--panel);border:1px solid var(--line);
+  padding:2px 8px;border-radius:99px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+header h1 small.off{color:var(--bad);border-color:#5b2323}
+.ib{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--panel);
+  display:grid;place-items:center;flex:none}
+.ib svg{width:20px;height:20px;stroke:var(--txt);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib:active{transform:scale(.94)}
+
+/* ---------- modos ---------- */
+#modes{display:flex;gap:6px;overflow-x:auto;padding:0 calc(12px + var(--sar)) 6px calc(12px + var(--sal));scrollbar-width:none}
+#modes::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--mut);
+  padding:7px 12px;border-radius:99px;font-size:14px;white-space:nowrap}
+.chip.on{color:#1a1206;background:var(--amber);border-color:var(--amber);font-weight:600}
+
+/* ---------- escenario ---------- */
+#stage{display:flex;align-items:center;gap:12px;padding:4px calc(14px + var(--sar)) 6px calc(14px + var(--sal))}
+#mascot{width:118px;height:118px;flex:none;cursor:pointer;transition:width .3s,height .3s}
+body.compact #mascot{width:84px;height:84px}
+#statusBox{flex:1;min-width:0}
+#status{font-size:15px;color:var(--amber2);font-weight:600}
+#interim{font-size:14px;color:var(--cyan2);min-height:20px;margin-top:2px;
+  overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+#stopBtn{display:none;margin-top:6px;border:1px solid #5b2323;background:#2a1414;color:#fecaca;
+  border-radius:10px;padding:5px 12px;font-size:13px}
+body.busy #stopBtn{display:inline-block}
+
+/* ---------- chat ---------- */
+#chat{flex:1;overflow-y:auto;padding:6px calc(12px + var(--sar)) 10px calc(12px + var(--sal));scroll-behavior:smooth}
+.msg{max-width:88%;margin:8px 0;padding:10px 13px;border-radius:16px;word-wrap:break-word;white-space:normal}
+.msg p{margin:0 0 6px}.msg p:last-child{margin:0}
+.msg ul,.msg ol{margin:4px 0 6px;padding-left:20px}
+.msg code{font-family:var(--mono);font-size:13px;background:#0b1220;padding:1px 5px;border-radius:5px}
+.msg.user{margin-left:auto;background:#0e2a33;border:1px solid #155e6e;border-bottom-right-radius:5px}
+.msg.bot{background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:5px;position:relative}
+.msg.bot .say{position:absolute;right:6px;bottom:-14px;width:28px;height:28px;border-radius:50%;
+  border:1px solid var(--line);background:var(--bg2);display:grid;place-items:center;opacity:.85}
+.msg.bot .say svg{width:14px;height:14px;fill:var(--amber2)}
+.msg.err{background:#2a1414;border:1px solid #5b2323;color:#fecaca;font-size:14px}
+.msg.note{background:transparent;border:1px dashed var(--line);color:var(--mut);font-size:13px;text-align:center;max-width:100%}
+.cursor::after{content:"▍";color:var(--amber);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* ---------- barra inferior ---------- */
+footer{padding:6px calc(10px + var(--sar)) calc(10px + var(--sab)) calc(10px + var(--sal));
+  background:linear-gradient(transparent,var(--bg) 30%)}
+#talk{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:8px}
+#talk button{flex:1;border:0;background:transparent;color:var(--mut);padding:7px 2px;border-radius:9px;font-size:13px;white-space:nowrap}
+body.mode-vivo #mic{background:radial-gradient(circle at 35% 30%,#fde68a,#f59e0b 45%,#0891b2)}
+#talk button.on{background:#0e2a33;color:var(--cyan2);font-weight:600}
+#row{display:flex;align-items:flex-end;gap:8px}
+#txt{flex:1;resize:none;max-height:120px;min-height:46px;border-radius:14px;border:1px solid var(--line);
+  background:var(--bg2);padding:12px 14px;outline:none}
+#txt:focus{border-color:var(--cyan)}
+#send{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;flex:none}
+#send svg{width:20px;height:20px;fill:var(--amber2)}
+#mic{width:58px;height:58px;border-radius:50%;border:0;flex:none;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#fcd34d,var(--amber) 60%,#b45309);
+  box-shadow:0 0 0 0 rgba(245,158,11,.5),0 6px 18px rgba(245,158,11,.25);touch-action:none;user-select:none;-webkit-user-select:none}
+#mic svg{width:26px;height:26px;fill:#1a1206}
+#mic.rec{background:radial-gradient(circle at 35% 30%,#a5f3fc,var(--cyan) 60%,#0e7490);animation:pulse 1.2s infinite}
+#mic.hands{outline:3px solid var(--cyan);outline-offset:3px}
+body.mode-texto #mic{display:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(6,182,212,.55)}100%{box-shadow:0 0 0 18px rgba(6,182,212,0)}}
+
+/* ---------- paneles ---------- */
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(3,6,10,.72);display:none;backdrop-filter:blur(4px)}
+.sheet.open{display:block}
+.card{position:absolute;left:0;right:0;bottom:0;max-height:92dvh;overflow-y:auto;background:var(--bg2);
+  border-top:1px solid var(--line);border-radius:20px 20px 0 0;
+  padding:16px calc(16px + var(--sar)) calc(20px + var(--sab)) calc(16px + var(--sal))}
+@media(min-width:720px){.card{left:50%;right:auto;width:640px;transform:translateX(-50%);bottom:24px;border-radius:20px;border:1px solid var(--line)}}
+.card h2{margin:0 0 12px;font-size:19px;color:var(--amber2);display:flex;align-items:center;justify-content:space-between}
+.card h3{margin:18px 0 8px;font-size:14px;color:var(--cyan2);text-transform:uppercase;letter-spacing:.8px}
+.card label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+.card input[type=text],.card input[type=password],.card input[type=url],.card select,.card textarea{
+  width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
+.card textarea{min-height:70px;resize:vertical}
+.card input:focus,.card select:focus,.card textarea:focus{border-color:var(--cyan)}
+.card .hint{font-size:12px;color:var(--mut);margin-top:4px}
+.card .hint a{color:var(--cyan2)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 14px}
+.btn.pri{background:var(--amber);border-color:var(--amber);color:#1a1206;font-weight:700}
+.btn.danger{border-color:#5b2323;color:#fecaca;background:#2a1414}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.sw input{width:22px;height:22px;accent-color:var(--amber)}
+.range{display:flex;align-items:center;gap:10px}
+.range input{flex:1;accent-color:var(--amber)}
+.range output{font:13px var(--mono);color:var(--amber2);width:40px;text-align:right}
+.mem{font:13px/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;white-space:pre-wrap;color:#cbd5e1}
+#histList .it{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--panel)}
+#histList .it div{flex:1;min-width:0}
+#histList .it b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#histList .it span{font:12px var(--mono);color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:calc(150px + var(--sab));transform:translateX(-50%);z-index:40;
+  background:#0e2a33;border:1px solid #155e6e;color:var(--cyan2);padding:9px 14px;border-radius:12px;
+  font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .25s}
+#toast.show{opacity:1}
+
+/* ---------- mascota ---------- */
+.lum .wing{fill:rgba(165,243,252,.22);stroke:rgba(165,243,252,.6);stroke-width:1.5}
+.lum .wings{animation:flutter .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+.lum .bob{animation:bob 3.2s ease-in-out infinite}
+.lum .halo{transform-box:fill-box;transform-origin:center;animation:glow 3s ease-in-out infinite}
+.lum .tail{transform-box:fill-box;transform-origin:center;animation:tailglow 3s ease-in-out infinite}
+.lum .tip{fill:var(--amber2);transition:fill .3s}
+.lum .eyes{transform-box:fill-box;transform-origin:center;animation:blinkEye 4.6s infinite}
+.lum .pupil{transition:transform .3s}
+.lum .happy,.lum .mouth-open,.lum .think,.lum .ring{opacity:0;transition:opacity .2s}
+.lum .mouth-open{transform-box:fill-box;transform-origin:center}
+@keyframes flutter{from{transform:scaleY(1)}to{transform:scaleY(.78)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes glow{0%,100%{opacity:.55;transform:scale(.95)}50%{opacity:.85;transform:scale(1.05)}}
+@keyframes tailglow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
+@keyframes blinkEye{0%,93%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+@keyframes talk{from{transform:scaleY(.35)}to{transform:scaleY(1.15)}}
+@keyframes ringp{0%{opacity:.7;transform:scale(.9)}100%{opacity:0;transform:scale(1.12)}}
+@keyframes dots{0%,100%{opacity:.2}50%{opacity:1}}
+/* hablando */
+.lum.speaking .smile{opacity:0}
+.lum.speaking .mouth-open{opacity:1;animation:talk .17s ease-in-out infinite alternate}
+.lum.speaking .halo{animation:glow .55s ease-in-out infinite}
+.lum.speaking .tail{animation:tailglow .55s ease-in-out infinite}
+/* escuchando */
+.lum.listening .tip{fill:var(--cyan2)}
+.lum.listening .ring{transform-box:fill-box;transform-origin:center;animation:ringp 1.3s ease-out infinite}
+.lum.listening .pupil{transform:translate(0,-1px) scale(1.1)}
+/* pensando */
+.lum.thinking .pupil{transform:translate(3px,-4px)}
+.lum.thinking .think{opacity:1}
+.lum.thinking .think circle{animation:dots 1.2s infinite}
+.lum.thinking .think circle:nth-child(2){animation-delay:.2s}
+.lum.thinking .think circle:nth-child(3){animation-delay:.4s}
+.lum.thinking .halo{animation:glow 1.4s ease-in-out infinite}
+/* feliz */
+.lum.happy-on .eyes{opacity:0}
+.lum.happy-on .happy{opacity:1}
+.lum.happy-on .bob{animation:bob .6s ease-in-out 3}
+@media (prefers-reduced-motion:reduce){.lum *{animation:none!important}}
+</style>
+</head>
+<body class="mode-ptt">
+
+<header>
+  <h1><span>Colita</span><small id="provBadge">sin configurar</small></h1>
+  <button class="ib" id="btnHist" aria-label="Historial"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></button>
+  <button class="ib" id="btnNew" aria-label="Nueva conversación"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="ib" id="btnSet" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+
+<nav id="modes"></nav>
+
+<section id="stage">
+  <svg id="mascot" class="lum" viewBox="0 0 220 220" aria-label="Colita">
+    <defs>
+      <radialGradient id="gHalo"><stop offset="0" stop-color="#fbbf24" stop-opacity=".75"/><stop offset=".55" stop-color="#f59e0b" stop-opacity=".22"/><stop offset="1" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>
+      <radialGradient id="gTail" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fffbe6"/><stop offset=".35" stop-color="#fde68a"/><stop offset=".8" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></radialGradient>
+      <radialGradient id="gHead" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#5a63a8"/><stop offset="1" stop-color="#2a2f5c"/></radialGradient>
+      <filter id="fGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+    <circle class="ring" cx="110" cy="112" r="96" fill="none" stroke="#67e8f9" stroke-width="3"/>
+    <g class="bob">
+      <circle class="halo" cx="110" cy="160" r="62" fill="url(#gHalo)"/>
+      <g class="wings">
+        <ellipse class="wing" cx="66" cy="96" rx="36" ry="21" transform="rotate(-28 66 96)"/>
+        <ellipse class="wing" cx="154" cy="96" rx="36" ry="21" transform="rotate(28 154 96)"/>
+      </g>
+      <g class="tail" filter="url(#fGlow)">
+        <ellipse cx="110" cy="160" rx="38" ry="33" fill="url(#gTail)"/>
+        <path d="M80 150 Q110 160 140 150 M78 166 Q110 177 142 166" stroke="#b45309" stroke-opacity=".35" stroke-width="2.5" fill="none"/>
+      </g>
+      <ellipse cx="110" cy="126" rx="25" ry="15" fill="#2a2f5c"/>
+      <path d="M88 128 Q77 136 79 146 M132 128 Q143 136 141 146" stroke="#2a2f5c" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M96 52 Q88 30 72 18 M124 52 Q132 30 148 18" stroke="#2a2f5c" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+      <circle class="tip" cx="72" cy="18" r="6.5" filter="url(#fGlow)"/>
+      <circle class="tip" cx="148" cy="18" r="6.5" filter="url(#fGlow)"/>
+      <circle cx="110" cy="88" r="46" fill="url(#gHead)"/>
+      <g class="eyes">
+        <ellipse cx="92" cy="86" rx="13" ry="15" fill="#fff"/>
+        <ellipse cx="128" cy="86" rx="13" ry="15" fill="#fff"/>
+        <g class="pupil"><circle cx="94" cy="89" r="7.5" fill="#0b1020"/><circle cx="97" cy="85" r="2.6" fill="#fff"/></g>
+        <g class="pupil"><circle cx="130" cy="89" r="7.5" fill="#0b1020"/><circle cx="133" cy="85" r="2.6" fill="#fff"/></g>
+      </g>
+      <g class="happy" stroke="#fde68a" stroke-width="5" fill="none" stroke-linecap="round">
+        <path d="M80 91 Q92 76 104 91"/><path d="M116 91 Q128 76 140 91"/>
+      </g>
+      <ellipse cx="77" cy="104" rx="8" ry="5" fill="#fb7185" opacity=".45"/>
+      <ellipse cx="143" cy="104" rx="8" ry="5" fill="#fb7185" opacity=".45"/>
+      <path class="smile" d="M100 108 Q110 118 120 108" stroke="#fde68a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <ellipse class="mouth-open" cx="110" cy="111" rx="7.5" ry="5.5" fill="#1a1030" stroke="#fde68a" stroke-width="2"/>
+      <g class="think" fill="#67e8f9"><circle cx="164" cy="44" r="4"/><circle cx="177" cy="33" r="5"/><circle cx="192" cy="22" r="6"/></g>
+    </g>
+  </svg>
+  <div id="statusBox">
+    <div id="status">Toca el micrófono y háblame</div>
+    <div id="interim"></div>
+    <button id="stopBtn">Detener</button>
+  </div>
+</section>
+
+<main id="chat" aria-live="polite"></main>
+
+<footer>
+  <div id="talk">
+    <button data-t="ptt" class="on">Mantener</button>
+    <button data-t="manos">Manos libres</button>
+    <button data-t="vivo">En vivo</button>
+    <button data-t="texto">Texto</button>
+  </div>
+  <div id="row">
+    <textarea id="txt" rows="1" placeholder="Escríbele a Colita…" enterkeyhint="send"></textarea>
+    <button id="send" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-8.5 18-2-7.5z"/></svg></button>
+    <button id="mic" aria-label="Micrófono"><svg viewBox="0 0 24 24"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-12 0H4.2a7.8 7.8 0 0 0 6.9 7.7V22h1.8v-2.8a7.8 7.8 0 0 0 6.9-7.7z"/></svg></button>
+  </div>
+</footer>
+
+<!-- Ajustes -->
+<div class="sheet" id="setSheet"><div class="card">
+  <h2>Ajustes <button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
+
+  <h3>Tú</h3>
+  <label for="sName">¿Cómo te llama Colita?</label>
+  <input type="text" id="sName" autocomplete="off">
+  <label for="sAbout">Sobre ti (opcional, la ayuda a darte ejemplos de tu mundo)</label>
+  <textarea id="sAbout" placeholder="Ej.: supervisor HSEQ, reparo electrónica, me gusta la astronomía"></textarea>
+
+  <h3>Cerebro de IA</h3>
+  <label for="sProv">Proveedor</label>
+  <select id="sProv"></select>
+  <div id="provFields"></div>
+  <label for="sModel">Modelo</label>
+  <select id="sModel"></select>
+  <input type="text" id="sModelCustom" placeholder="Otro modelo (escribe el ID exacto)" style="margin-top:6px" autocomplete="off">
+  <div class="sw"><span>Si el proveedor falla, usar el respaldo</span><input type="checkbox" id="sFallback"></div>
+  <label for="sFbProv">Proveedor de respaldo</label>
+  <select id="sFbProv"></select>
+  <div class="btns"><button class="btn" id="btnTestAI">Probar conexión</button></div>
+
+  <h3>Modo En vivo (Gemini, experimental)</h3>
+  <div class="hint" style="margin-top:0">Conversación en tiempo real con voz natural: puedes interrumpirla al hablar. Usa tu API key de Gemini. Si tu cuenta gratis no tiene cupo para el modelo elegido, Colita te avisa y puedes volver a Manos libres.</div>
+  <label for="sLiveModel">Modelo En vivo</label>
+  <select id="sLiveModel"></select>
+  <input type="text" id="sLiveCustom" placeholder="Otro modelo En vivo (ID exacto)" style="margin-top:6px" autocomplete="off">
+  <label for="sLiveVoice">Voz de Colita en vivo</label>
+  <select id="sLiveVoice"></select>
+  <div class="sw"><span>Silenciar el micrófono mientras Colita habla (si se interrumpe sola)</span><input type="checkbox" id="sLiveMute"></div>
+  <div class="hint">En la capa gratis, Google puede usar tus conversaciones para mejorar sus productos. No le dictes datos confidenciales del trabajo.</div>
+
+  <h3>Voz</h3>
+  <div class="sw"><span>Colita lee sus respuestas en voz alta</span><input type="checkbox" id="sAutoSpeak"></div>
+  <label for="sVoice">Voz en español</label>
+  <select id="sVoice"></select>
+  <label for="sVoiceEn">Voz en inglés (modo Inglés)</label>
+  <select id="sVoiceEn"></select>
+  <label>Velocidad</label>
+  <div class="range"><input type="range" id="sRate" min=".7" max="1.4" step=".02"><output id="oRate"></output></div>
+  <label>Tono (más alto suena más juguetón)</label>
+  <div class="range"><input type="range" id="sPitch" min=".8" max="1.5" step=".02"><output id="oPitch"></output></div>
+  <label for="sLang">Idioma del dictado</label>
+  <select id="sLang"><option value="es-PE">Español (Perú)</option><option value="es-419">Español (Latinoamérica)</option><option value="es-MX">Español (México)</option><option value="es-ES">Español (España)</option></select>
+  <div class="btns"><button class="btn" id="btnTestVoice">Probar voz</button></div>
+
+  <h3>App</h3>
+  <div class="sw"><span>Vibración al tocar y escribir</span><input type="checkbox" id="sHaptics"></div>
+
+  <h3>Lo que Colita recuerda de ti</h3>
+  <div class="mem" id="memView"></div>
+  <div class="btns">
+    <button class="btn" id="btnExport">Exportar respaldo</button>
+    <button class="btn" id="btnImport">Importar respaldo</button>
+    <button class="btn danger" id="btnForget">Borrar memoria</button>
+  </div>
+  <div class="hint">El respaldo guarda tu perfil, memoria y conversaciones. Tus API keys se quedan solo en este dispositivo.</div>
+  <input type="file" id="fileImport" accept="application/json" hidden>
+  <div class="btns"><button class="btn pri" data-close>Listo</button></div>
+</div></div>
+
+<!-- Historial -->
+<div class="sheet" id="histSheet"><div class="card">
+  <h2>Conversaciones <button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
+  <div id="histList"></div>
+</div></div>
+
+<!-- Bienvenida -->
+<div class="sheet" id="welSheet"><div class="card">
+  <h2>¡Hola! Soy Colita</h2>
+  <p style="margin:0 0 6px;color:var(--mut)">Una luciérnaga de la Amazonía que enseña conversando. Antes de empezar, dos datos.</p>
+  <label for="wName">¿Cómo te llamo?</label>
+  <input type="text" id="wName" autocomplete="off" placeholder="Tu nombre">
+  <label for="wKey">API key de Groq (gratis)</label>
+  <input type="password" id="wKey" autocomplete="off" placeholder="gsk_…">
+  <div class="hint">La sacas en <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>.</div>
+  <label for="wGem">API key de Gemini (gratis, respaldo y modo En vivo)</label>
+  <input type="password" id="wGem" autocomplete="off" placeholder="AIza…">
+  <div class="hint">La sacas en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Es opcional, pero sin ella no tienes respaldo ni modo En vivo.</div>
+  <div class="btns"><button class="btn pri" id="btnStart">Empezar</button></div>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   Colita · tutora conversacional con voz
+   PWA + APK Capacitor · vanilla JS · IndexedDB
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const CAP = window.Capacitor;
+const isNative = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
+const plug = n => CAP ? (CAP.Plugins && CAP.Plugins[n]) || (CAP.registerPlugin && CAP.registerPlugin(n)) : null;
+const NTTS = isNative ? plug('TextToSpeech') : null;
+const NSTT = isNative ? plug('SpeechRecognition') : null;
+
+/* ---------- IndexedDB (repositorio) ---------- */
+const DB = {
+  db: null,
+  open() {
+    return new Promise((ok, ko) => {
+      const r = indexedDB.open('colita', 1);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
+        if (!d.objectStoreNames.contains('chats')) d.createObjectStore('chats', { keyPath: 'id' });
+      };
+      r.onsuccess = () => { this.db = r.result; ok(); };
+      r.onerror = () => ko(r.error);
+    });
+  },
+  tx(store, mode, fn) {
+    return new Promise((ok, ko) => {
+      const t = this.db.transaction(store, mode); const s = t.objectStore(store);
+      const req = fn(s); t.oncomplete = () => ok(req && req.result); t.onerror = () => ko(t.error);
+    });
+  },
+  get: (k) => DB.tx('kv', 'readonly', s => s.get(k)),
+  set: (k, v) => DB.tx('kv', 'readwrite', s => s.put(v, k)),
+  chat: (id) => DB.tx('chats', 'readonly', s => s.get(id)),
+  saveChat: (c) => DB.tx('chats', 'readwrite', s => s.put(c)),
+  delChat: (id) => DB.tx('chats', 'readwrite', s => s.delete(id)),
+  chats: () => DB.tx('chats', 'readonly', s => s.getAll()),
+  clearChats: () => DB.tx('chats', 'readwrite', s => s.clear())
+};
+
+/* ---------- Configuración ---------- */
+const PROVIDERS = {
+  groq:     { label: 'Groq (gratis)', kind: 'openai', url: 'https://api.groq.com/openai/v1/chat/completions',
+              models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'], keyHint: 'console.groq.com/keys' },
+  gemini:   { label: 'Google Gemini (gratis)', kind: 'openai', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+              models: ['gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview'], keyHint: 'aistudio.google.com/apikey' },
+  openai:   { label: 'OpenAI (API key)', kind: 'openai', url: 'https://api.openai.com/v1/chat/completions',
+              models: ['gpt-5.5', 'gpt-5-mini', 'gpt-4.1-mini'], keyHint: 'platform.openai.com/api-keys' },
+  mistral:  { label: 'Mistral', kind: 'openai', url: 'https://api.mistral.ai/v1/chat/completions',
+              models: ['mistral-large-latest', 'mistral-medium-latest', 'mistral-small-latest'], keyHint: 'console.mistral.ai' },
+  anthropic:{ label: 'Anthropic Claude', kind: 'anthropic', url: 'https://api.anthropic.com/v1/messages',
+              models: ['claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-opus-5-5'], keyHint: 'console.anthropic.com' }
+};
+
+const MODES = {
+  libre:   { label: 'Tutor libre', status: 'Pregúntame lo que quieras',
+    rules: 'Modo TUTOR LIBRE: te pregunta de cualquier tema. Descubre qué quiere lograr y enséñale paso a paso. Si la pregunta es muy amplia, ofrece dos o tres caminos para empezar y deja que elija.' },
+  sst:     { label: 'SST / HSEQ', status: 'Hablemos de seguridad',
+    rules: 'Modo SEGURIDAD Y SALUD EN EL TRABAJO (Perú): enseñas con base en la Ley 29783, su reglamento D.S. 005-2012-TR, el D.S. 024-2016-EM y buenas prácticas: jerarquía de controles, IPERC, ATS, permisos de trabajo, izajes, trabajos en altura, espacios confinados, investigación de incidentes y observaciones preventivas.\n- Cita un número de artículo solo si estás segura. Si no lo estás, nombra la norma y pídele verificar el artículo exacto.\n- Recuérdale validar con el procedimiento vigente de su empresa o del cliente antes de aplicarlo en campo.\n- Nunca apruebes ni minimices una tarea de riesgo. Si algo suena peligroso, dilo claro y propone el control que corresponde.' },
+  ingles:  { label: 'Inglés', status: "Let's talk!",
+    rules: 'Modo INGLÉS CONVERSADO: eres su compañera de práctica. Conversa mayormente en inglés, ajustado a su nivel (si no lo conoces, empieza en A2 y ajusta). Cuando cometa un error, primero responde a lo que quiso decir y luego da la forma correcta en una frase corta que empiece con "Better:". Si se traba o lo pide, explica en español breve. Propón situaciones reales: trabajo, viajes, reuniones, charlas de seguridad. En la etiqueta de memoria, "nivel" usa la escala MCER (A1 a C2).' },
+  ciencia: { label: 'Ciencia y tecnología', status: '¿Qué misterio resolvemos?',
+    rules: 'Modo CIENCIA Y TECNOLOGÍA: explicas física, química, biología, astronomía, electrónica y computación como una buena profesora: de lo concreto a lo abstracto, con experimentos mentales y ejemplos de aparatos reales (televisores, laptops, equipos de audio, celulares). Si hay una fórmula, dila también en palabras.' }
+};
+
+const LIVE_MODELS = ['gemini-2.5-flash-native-audio-latest', 'gemini-3.8-live', 'gemini-3.1-flash-live-preview'];
+const LIVE_VOICES = [['Leda', 'juvenil'], ['Sulafat', 'cálida'], ['Aoede', 'ligera'], ['Zephyr', 'brillante'], ['Laomedeia', 'alegre'], ['Autonoe', 'luminosa'], ['Achernar', 'suave'], ['Kore', 'firme']];
+const DEFAULTS = {
+  provider: 'groq', fallback: true, fbProv: 'gemini',
+  keys: { groq: '', openai: '', mistral: '', gemini: '', anthropic: '' },
+  model: { groq: 'openai/gpt-oss-120b', openai: 'gpt-5.5', mistral: 'mistral-large-latest', gemini: 'gemini-3.5-flash', anthropic: 'claude-sonnet-5-5' },
+  custom: {},
+  live: { model: LIVE_MODELS[0], custom: '', voice: 'Leda', mute: false },
+  autoSpeak: true, voice: '', voiceEn: '', rate: 1.0, pitch: 1.18, lang: 'es-PE',
+  haptics: true, talk: 'ptt', mode: 'libre'
+};
+const emptyMem = () => ({ nivel: '', tema: '', logros: [], dificultades: [] });
+
+let S = structuredClone(DEFAULTS);           // ajustes
+let P = { name: '', about: '' };             // perfil
+let M = { libre: emptyMem(), sst: emptyMem(), ingles: emptyMem(), ciencia: emptyMem() }; // memoria
+let chat = null;                             // conversación activa
+
+const saveS = () => DB.set('settings', S);
+const saveP = () => DB.set('profile', P);
+const saveM = () => DB.set('memory', M);
+
+/* ---------- utilidades ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function buzz(ms = 8) { if (S.haptics && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} }
+let toastT;
+function toast(t, ms = 2600) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), ms); }
+
+function md(src) {
+  const lines = esc(src.trim()).split('\n'); let html = '', list = null;
+  const inline = s => s.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>');
+  const close = () => { if (list) { html += `</${list}>`; list = null; } };
+  for (const raw of lines) {
+    const l = raw.trim();
+    let m;
+    if ((m = l.match(/^[-•*]\s+(.*)/))) { if (list !== 'ul') { close(); html += '<ul>'; list = 'ul'; } html += `<li>${inline(m[1])}</li>`; }
+    else if ((m = l.match(/^\d+[.)]\s+(.*)/))) { if (list !== 'ol') { close(); html += '<ol>'; list = 'ol'; } html += `<li>${inline(m[1])}</li>`; }
+    else if (!l) close();
+    else { close(); html += `<p>${inline(l.replace(/^#+\s*/, ''))}</p>`; }
+  }
+  close(); return html;
+}
+
+/* ---------- mascota ---------- */
+const mascot = $('#mascot');
+function face(state, status) {
+  mascot.classList.remove('speaking', 'listening', 'thinking');
+  if (state && state !== 'idle') mascot.classList.add(state);
+  document.body.classList.toggle('busy', state === 'thinking' || state === 'speaking');
+  if (status !== undefined) $('#status').textContent = status;
+}
+function happy() { mascot.classList.add('happy-on'); setTimeout(() => mascot.classList.remove('happy-on'), 1800); }
+
+/* =========================================================
+   VOZ: salida (TTS)
+   ========================================================= */
+const Voice = {
+  list: [], native: [],
+  async load() {
+    if (NTTS) {
+      try { const r = await NTTS.getSupportedVoices(); this.native = r.voices || []; } catch (e) { this.native = []; }
+      this.list = this.native.map((v, i) => ({ name: v.name, lang: v.lang, idx: i }));
+    } else if ('speechSynthesis' in window) {
+      const get = () => speechSynthesis.getVoices().map(v => ({ name: v.name, lang: v.lang, v }));
+      this.list = get();
+      if (!this.list.length) await new Promise(r => { speechSynthesis.onvoiceschanged = () => r(); setTimeout(r, 1500); });
+      this.list = get();
+    }
+  },
+  pick(lang) {
+    const want = lang === 'en' ? S.voiceEn : S.voice;
+    const pool = this.list.filter(v => v.lang && v.lang.toLowerCase().startsWith(lang));
+    const named = pool.find(v => v.name === want);
+    if (named) return named;
+    const pref = lang === 'en' ? ['en-us', 'en-gb'] : ['es-us', 'es-mx', 'es-419', 'es-pe', 'es-co', 'es-es'];
+    const fem = /(female|mujer|paulina|m[oó]nica|sabina|helena|laura|elvira|dalia|paloma|camila|lupe|samantha|zira|jenny|aria|ava|susan)/i;
+    for (const p of pref) {
+      const c = pool.filter(v => v.lang.toLowerCase().replace('_', '-').startsWith(p));
+      const g = c.find(v => /google/i.test(v.name)) || c.find(v => fem.test(v.name)) || c[0];
+      if (g) return g;
+    }
+    return pool[0] || null;
+  },
+  unlock() { if (!NTTS && 'speechSynthesis' in window && !this._u) { this._u = 1; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } }
+};
+
+function langOf(t) {
+  if (S.mode !== 'ingles') return 'es';
+  if (/[ñáéíóú¿¡]/i.test(t)) return 'es';
+  const w = t.toLowerCase().match(/[a-z']+/g) || [];
+  const en = w.filter(x => /^(the|you|is|are|i|it|to|and|what|do|does|did|my|your|in|of|for|can|have|this|that|better|good|great|let's|how|we|be|was|were|a|an)$/.test(x)).length;
+  const es = w.filter(x => /^(el|la|los|las|de|que|es|y|en|un|una|por|para|con|tu|te|lo|se|del|muy|pero|como|esto|eso)$/.test(x)).length;
+  return en >= es ? 'en' : 'es';
+}
+
+function speechText(t) {
+  return t.replace(/<memoria[\s\S]*$/i, '')
+    .replace(/https?:\/\/\S+/g, 'el enlace')
+    .replace(/[*_`#>|~]/g, '')
+    .replace(/\p{Extended_Pictographic}/gu, '')
+    .replace(/^\s*[-•]\s+/gm, '')
+    .replace(/\bD\.\s?S\./g, 'decreto supremo').replace(/\bArt\.\s?/g, 'artículo ').replace(/N[°º]\s?/g, 'número ')
+    .replace(/\s+/g, ' ').trim();
+}
+
+const Speaker = {
+  q: [], busy: false, gen: 0, onIdle: null,
+  push(t) { t = speechText(t); if (!t || !/[\p{L}\p{N}]/u.test(t)) return; this.q.push(t); if (!this.busy) this.next(); },
+  async next() {
+    const g = this.gen;
+    const t = this.q.shift();
+    if (t === undefined) { this.busy = false; if (this.onIdle) this.onIdle(); return; }
+    this.busy = true; face('speaking', 'Colita está hablando…');
+    try { await this.say(t); } catch (e) { /* sigue */ }
+    if (g === this.gen) this.next();
+  },
+  say(t) {
+    const lang = langOf(t);
+    const v = Voice.pick(lang);
+    const rate = +S.rate, pitch = +S.pitch;
+    if (NTTS) {
+      const o = { text: t, lang: v ? v.lang : (lang === 'en' ? 'en-US' : 'es-US'), rate, pitch, volume: 1, category: 'playback' };
+      if (v && v.idx !== undefined) o.voice = v.idx;
+      return NTTS.speak(o);
+    }
+    if (!('speechSynthesis' in window)) return Promise.resolve();
+    return new Promise(res => {
+      const u = new SpeechSynthesisUtterance(t);
+      if (v && v.v) u.voice = v.v;
+      u.lang = v ? v.lang : (lang === 'en' ? 'en-US' : 'es-US');
+      u.rate = rate; u.pitch = pitch;
+      const done = () => { clearTimeout(guard); res(); };
+      const guard = setTimeout(done, Math.max(5000, t.length * 140 / rate));
+      u.onend = done; u.onerror = done;
+      speechSynthesis.speak(u);
+    });
+  },
+  stop() {
+    this.gen++; this.q = []; this.busy = false;
+    try { NTTS ? NTTS.stop() : speechSynthesis.cancel(); } catch (e) {}
+  }
+};
+
+/* =========================================================
+   VOZ: entrada (dictado)
+   ========================================================= */
+const Rec = {
+  on: false, text: '', handles: [], sid: 0,
+  supported() { return !!(NSTT || window.SpeechRecognition || window.webkitSpeechRecognition); },
+  async start(onEnd) {
+    if (this.on) return;
+    this.text = ''; this.onEnd = onEnd; this.on = true; this.sid++;
+    $('#mic').classList.add('rec'); face('listening', 'Te escucho…'); $('#interim').textContent = '';
+    if (NSTT) return this.startNative();
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const r = this.r = new SR();
+    r.lang = S.lang; r.interimResults = true; r.maxAlternatives = 1;
+    r.continuous = S.talk === 'ptt';
+    let fin = '';
+    r.onresult = e => {
+      let inter = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const x = e.results[i];
+        if (x.isFinal) fin += x[0].transcript + ' '; else inter += x[0].transcript;
+      }
+      this.text = (fin + inter).trim(); $('#interim').textContent = this.text;
+    };
+    r.onerror = e => { if (e.error === 'not-allowed') toast('Permite el micrófono para hablar con Colita'); };
+    r.onend = () => this.finish();
+    try { r.start(); } catch (e) { this.finish(); }
+  },
+  async startNative() {
+    try {
+      let p = await NSTT.checkPermissions();
+      if (p.speechRecognition !== 'granted') p = await NSTT.requestPermissions();
+      if (p.speechRecognition !== 'granted') { toast('Permite el micrófono para hablar con Colita'); return this.finish(); }
+      this.handles.forEach(h => h.remove && h.remove()); this.handles = [];
+      this.handles.push(await NSTT.addListener('partialResults', d => {
+        if (d.matches && d.matches[0]) { this.text = d.matches[0]; $('#interim').textContent = this.text; }
+      }));
+      this.handles.push(await NSTT.addListener('listeningState', d => { if (d.status === 'stopped') this.finish(); }));
+      await NSTT.start({ language: S.lang, maxResults: 1, partialResults: true, popup: false });
+    } catch (e) { this.finish(); }
+  },
+  stop() {
+    if (!this.on) return;
+    try { NSTT ? NSTT.stop() : this.r && this.r.stop(); } catch (e) {}
+    const sid = this.sid;
+    if (NSTT) setTimeout(() => { if (sid === this.sid) this.finish(); }, 700); // por si el evento 'stopped' no llega
+  },
+  abort() { this.onEnd = null; this.stop(); },
+  finish() {
+    if (!this.on) return;
+    this.on = false; $('#mic').classList.remove('rec');
+    const t = this.text.trim(); const cb = this.onEnd; this.onEnd = null;
+    if (!cb) { face('idle', MODES[S.mode].status); return; }
+    cb(t);
+  }
+};
+
+/* =========================================================
+   IA: proveedores con streaming
+   ========================================================= */
+function curModel(prov) { return (S.custom[prov] || '').trim() || S.model[prov] || PROVIDERS[prov].models[0]; }
+function providerReady(prov) { return !!(PROVIDERS[prov] && S.keys[prov]); }
+
+async function readSSE(res, onJSON) {
+  const rd = res.body.getReader(); const dec = new TextDecoder(); let buf = '';
+  for (;;) {
+    const { done, value } = await rd.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line.startsWith('data:')) continue;
+      const d = line.slice(5).trim();
+      if (d === '[DONE]') return;
+      try { onJSON(JSON.parse(d)); } catch (e) {}
+    }
+  }
+}
+
+async function httpError(res) {
+  let t = ''; try { t = await res.text(); } catch (e) {}
+  let m = t; try { const j = JSON.parse(t); m = (j.error && (j.error.message || j.error)) || j.message || t; } catch (e) {}
+  const err = new Error(`${res.status}: ${String(m).slice(0, 220)}`); err.status = res.status; return err;
+}
+
+/* Llama al proveedor; onDelta recibe texto incremental. Devuelve el texto completo. */
+async function callAI(prov, system, history, onDelta, signal) {
+  const pv = PROVIDERS[prov]; const model = curModel(prov);
+  let full = '';
+  const push = t => { if (t) { full += t; onDelta(t); } };
+
+  if (pv.kind === 'anthropic') {
+    const res = await fetch(pv.url, {
+      method: 'POST', signal,
+      headers: { 'content-type': 'application/json', 'x-api-key': S.keys.anthropic, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model, max_tokens: 1200, system, messages: history, stream: true })
+    });
+    if (!res.ok) throw await httpError(res);
+    await readSSE(res, j => { if (j.type === 'content_block_delta' && j.delta && j.delta.type === 'text_delta') push(j.delta.text); });
+    return full;
+  }
+
+  const messages = [{ role: 'system', content: system }, ...history];
+  const headers = { 'content-type': 'application/json', authorization: 'Bearer ' + S.keys[prov] };
+  const body = { model, messages, stream: true };
+  // respuestas rápidas: poco razonamiento interno, importa para la voz
+  if (prov === 'groq' && /gpt-oss/.test(model)) body.reasoning_effort = 'low';
+  if (prov === 'groq' && /qwen/.test(model)) body.reasoning_effort = 'none';
+  if (prov === 'gemini') body.reasoning_effort = 'low';
+
+  const res = await fetch(pv.url, { method: 'POST', headers, body: JSON.stringify(body), signal });
+  if (!res.ok) throw await httpError(res);
+  const ct = res.headers.get('content-type') || '';
+  if (!ct.includes('event-stream')) { const j = await res.json(); push(j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content); return full; }
+  await readSSE(res, j => { const d = j.choices && j.choices[0] && j.choices[0].delta; if (d && d.content) push(d.content); });
+  return full;
+}
+
+/* ---------- prompt de sistema ---------- */
+function systemPrompt(live = false) {
+  const name = P.name || 'tu alumno';
+  const m = M[S.mode]; const mode = MODES[S.mode];
+  const memo = [];
+  if (m.nivel) memo.push(`- Nivel estimado: ${m.nivel}`);
+  if (m.tema) memo.push(`- Último tema que vieron: ${m.tema}`);
+  if (m.logros.length) memo.push(`- Logros recientes: ${m.logros.slice(-8).join('; ')}`);
+  if (m.dificultades.length) memo.push(`- Le ha costado: ${m.dificultades.slice(-6).join('; ')}`);
+  const now = new Date().toLocaleString('es-PE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  return `Eres Colita, una luciérnaga de la Amazonía peruana que enseña conversando. Tu luz vive en tu colita y se enciende cuando explicas algo que te entusiasma. Conversas con ${name}.${P.about ? ` Sobre ${name}: ${P.about}.` : ''} Hoy es ${now}.
+
+Tu personalidad: alegre, juguetona y cálida, como una guía que disfruta enseñar y se alegra con cada avance. Hablas en español latinoamericano con tuteo peruano ("puedes", "tienes"), nunca voseo. Usas con moderación expresiones naturales ("¡Ya!", "a ver, a ver", "¡eso es!", "mira"). Celebras los aciertos de forma breve y sincera. Cuando hay un error lo corriges con cariño y explicas por qué. Si no sabes algo, lo dices y propones cómo averiguarlo. Nunca dices que eres un modelo de lenguaje: eres Colita.
+
+Cómo enseñas:
+- Una idea por turno. Respuestas de 2 a 5 oraciones, salvo que ${name} pida más detalle.
+- Analogías de la vida diaria (la selva, el río, el taller, la cocina) y ejemplos concretos.
+- Casi siempre terminas con una pregunta corta para comprobar que entendió o para invitarlo a seguir.
+- Ajustas el nivel a lo que sabes de ${name}. Si algo le cuesta, retrocedes un paso.
+
+${live ? `Estás conversando por voz en tiempo real:
+- Habla con energía alegre, como sonriendo, con acento latinoamericano neutro y pausas naturales.
+- Turnos cortos: 1 a 3 oraciones, luego cedes la palabra.
+- Si ${name} te interrumpe, no repitas lo anterior: responde a lo nuevo.
+- Nunca leas símbolos, listas numeradas ni formato.` : `Tus respuestas se escuchan en voz alta:
+- Frases cortas y claras, con comas donde una persona respiraría.
+- Sin tablas, sin encabezados y sin bloques de código salvo que te los pidan. Si haces una lista, máximo 4 puntos breves.
+- Sin emojis.`}
+
+${mode.rules}
+
+Lo que sabes de ${name} en este modo:
+${memo.length ? memo.join('\n') : '- Aún no hay registros en este modo. Descubre su nivel con una pregunta amable.'}
+
+${live ? '' : `Memoria: al final de tu respuesta, SOLO si aprendiste algo nuevo sobre ${name} en este tema, agrega en una línea aparte la etiqueta <memoria>{...}</memoria> con un JSON de una sola línea y solo las claves que apliquen: "tema" (tema actual, 2 a 5 palabras), "logro" (algo que entendió o hizo bien), "dificultad" (algo que le costó), "supero" (una dificultad anterior que ya superó, con el mismo texto), "nivel" (su nivel estimado en este modo). Nunca menciones ni leas en voz alta esa etiqueta.`}`;
+}
+
+function applyMemory(raw) {
+  const mm = raw.match(/<memoria>([\s\S]*?)<\/memoria>/i);
+  if (!mm) return false;
+  let j; try { j = JSON.parse(mm[1].trim()); } catch (e) { return false; }
+  const m = M[S.mode]; let celebrate = false;
+  const add = (arr, v, cap) => { v = String(v).trim().slice(0, 140); if (v && !arr.includes(v)) { arr.push(v); while (arr.length > cap) arr.shift(); } };
+  if (j.tema) m.tema = String(j.tema).slice(0, 80);
+  if (j.nivel) m.nivel = String(j.nivel).slice(0, 40);
+  if (j.logro) { add(m.logros, j.logro, 14); celebrate = true; }
+  if (j.dificultad) add(m.dificultades, j.dificultad, 10);
+  if (j.supero) { const s = String(j.supero).toLowerCase(); m.dificultades = m.dificultades.filter(d => !d.toLowerCase().includes(s) && !s.includes(d.toLowerCase())); celebrate = true; }
+  saveM();
+  return celebrate;
+}
+const visibleOf = t => t.replace(/<think>[\s\S]*?(<\/think>|$)/gi, '').replace(/<memoria>[\s\S]*?(<\/memoria>|$)/gi, '').replace(/<m(e(m(o(r(i(a)?)?)?)?)?)?$/i, '').trim();
+
+/* =========================================================
+   Conversación
+   ========================================================= */
+let ctrl = null; let thinking = false;
+
+function addMsg(role, text, opts = {}) {
+  const el = document.createElement('div');
+  el.className = 'msg ' + role;
+  if (role === 'bot') el.innerHTML = md(text); else el.textContent = text;
+  if (role === 'bot' && !opts.noSay) addSay(el, text);
+  $('#chat').appendChild(el); scrollDown();
+  document.body.classList.toggle('compact', $('#chat').children.length > 2);
+  return el;
+}
+function addSay(el, text) {
+  const b = document.createElement('button'); b.className = 'say'; b.setAttribute('aria-label', 'Escuchar');
+  b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>';
+  b.onclick = () => { buzz(); Speaker.stop(); Voice.unlock(); splitSentences(text, true).forEach(s => Speaker.push(s)); };
+  el.appendChild(b);
+}
+const scrollDown = () => { const c = $('#chat'); c.scrollTop = c.scrollHeight; };
+
+function splitSentences(text, final) {
+  const out = []; let rest = text;
+  const re = /^([^\n]*?[.!?…:;](?=\s)|[^\n]*\n)\s*/;
+  let m;
+  while ((m = rest.match(re))) {
+    if (m[0].length === 0) break;
+    out.push(m[1]); rest = rest.slice(m[0].length);
+  }
+  if (final && rest.trim()) { out.push(rest); rest = ''; }
+  out.rest = rest; return out;
+}
+
+async function newChat(greet = true) {
+  chat = { id: uid(), mode: S.mode, title: '', messages: [], updated: Date.now() };
+  $('#chat').innerHTML = ''; document.body.classList.remove('compact');
+  if (greet) {
+    const n = P.name ? `, ${P.name}` : '';
+    const g = {
+      libre: `¡Hola${n}! Aquí estoy, con la colita encendida. ¿Qué quieres aprender hoy?`,
+      sst: `¡Hola${n}! Hoy hablamos de seguridad. ¿Repasamos algún tema, preparamos una charla o analizamos un caso?`,
+      ingles: `Hi${n}! I'm Colita. How was your day? Puedes responderme como puedas, yo te ayudo.`,
+      ciencia: `¡Hola${n}! ¿Qué misterio del universo o de los aparatos quieres resolver hoy?`
+    }[S.mode];
+    addMsg('bot', g);
+  }
+  face('idle', MODES[S.mode].status);
+}
+
+async function loadChat(id) {
+  const c = await DB.chat(id); if (!c) return;
+  stopAll(); chat = c; S.mode = c.mode; saveS(); renderModes();
+  $('#chat').innerHTML = '';
+  c.messages.forEach(m => addMsg(m.role === 'user' ? 'user' : 'bot', m.content));
+  face('idle', MODES[S.mode].status);
+}
+
+async function send(text) {
+  text = (text || '').trim();
+  if (!text || thinking) return;
+  Voice.unlock(); Speaker.stop();
+  const prov = S.provider;
+  const fb = backupProv(prov);
+  if (!providerReady(prov) && !fb) { toast('Configura un proveedor de IA en Ajustes'); openSheet('setSheet'); return; }
+
+  addMsg('user', text);
+  chat.messages.push({ role: 'user', content: text, ts: Date.now() });
+  if (!chat.title) chat.title = text.slice(0, 70);
+
+  thinking = true; face('thinking', 'Pensando…'); $('#interim').textContent = '';
+  const el = addMsg('bot', '', { noSay: true }); el.classList.add('cursor');
+
+  let raw = '', spoken = 0, firstChunk = false;
+  const speak = S.autoSpeak;
+  const onDelta = d => {
+    if (!firstChunk) { firstChunk = true; if (!speak) face('idle', 'Escribiendo…'); }
+    raw += d;
+    const vis = visibleOf(raw);
+    el.innerHTML = md(vis); scrollDown();
+    if (speak) {
+      const parts = splitSentences(vis.slice(spoken), false);
+      parts.forEach(s => Speaker.push(s));
+      spoken = vis.length - parts.rest.length;
+    }
+  };
+
+  const history = chat.messages.slice(-20).map(m => ({ role: m.role, content: m.content }));
+  const sys = systemPrompt();
+  const attempt = async (p) => {
+    ctrl = new AbortController();
+    const wait = 15000;
+    const t = setTimeout(() => { if (!firstChunk) ctrl.abort('timeout'); }, wait);
+    try { return await callAI(p, sys, history, onDelta, ctrl.signal); }
+    finally { clearTimeout(t); }
+  };
+
+  let ok = false, usedProv = prov;
+  try {
+    if (!providerReady(prov)) throw new Error('Proveedor sin configurar');
+    await attempt(prov); ok = true;
+  } catch (e) {
+    const userStop = ctrl && ctrl.signal.aborted && ctrl.signal.reason === 'user';
+    if (!userStop && !firstChunk && fb) {
+      if (providerReady(prov)) toast(`${PROVIDERS[prov].label} no responde. Sigo con ${PROVIDERS[fb].label}.`, 3500);
+      usedProv = fb;
+      try { await attempt(fb); ok = true; } catch (e2) { showErr(el, e2); }
+    } else if (!userStop) showErr(el, e);
+  }
+  el.classList.remove('cursor');
+  thinking = false; ctrl = null;
+
+  const vis = visibleOf(raw);
+  if (ok && vis) {
+    if (speak) { const parts = splitSentences(vis.slice(spoken), true); parts.forEach(s => Speaker.push(s)); }
+    addSay(el, vis);
+    chat.messages.push({ role: 'assistant', content: vis, ts: Date.now(), prov: usedProv });
+    if (applyMemory(raw)) happy();
+  } else if (ok && !vis) { el.remove(); }
+  else if (!ok && vis && !el.classList.contains('err')) {
+    // detenida por ti a mitad de respuesta: se guarda lo que alcanzó a decir
+    addSay(el, vis); chat.messages.push({ role: 'assistant', content: vis, ts: Date.now(), prov: usedProv });
+  }
+  chat.updated = Date.now(); DB.saveChat(chat);
+  setBadge();
+  if (!Speaker.busy) afterTurn();
+}
+
+function backupProv(prov) {
+  if (!S.fallback) return null;
+  const order = [S.fbProv, 'groq', 'gemini'].filter((p, i, a) => p && p !== prov && a.indexOf(p) === i);
+  return order.find(p => providerReady(p)) || null;
+}
+
+function showErr(el, e) {
+  el.className = 'msg err';
+  const msg = String(e && e.message || e);
+  let hint = '';
+  if (/401|403|invalid.*key|unauthor/i.test(msg)) hint = ' Revisa tu API key o token en Ajustes.';
+  else if (/429/.test(msg)) hint = ' Llegaste al límite de uso; espera un momento.';
+  else if (/Failed to fetch|NetworkError|Load failed|timeout|abort/i.test(msg)) hint = ' No hubo conexión con el proveedor.';
+  el.textContent = 'Ups, no pude responder. ' + msg.slice(0, 160) + hint;
+  face('idle', 'Algo falló');
+}
+
+function afterTurn() {
+  face('idle', MODES[S.mode].status);
+  if (S.talk === 'manos' && handsFree) setTimeout(() => { if (handsFree && !thinking && !Speaker.busy) listenOnce(); }, 350);
+}
+Speaker.onIdle = () => { if (!thinking) afterTurn(); else face('thinking', 'Pensando…'); };
+
+function stopAll() {
+  if (ctrl) ctrl.abort('user');
+  Speaker.stop(); Rec.abort();
+  thinking = false; face('idle', MODES[S.mode].status);
+}
+
+/* =========================================================
+   MODO EN VIVO: Gemini Live API (voz a voz en tiempo real)
+   ========================================================= */
+const Live = {
+  on: false, ws: null, stream: null, ctxIn: null, ctxOut: null, node: null, src: null,
+  playing: [], nextT: 0, userEl: null, botEl: null, uTxt: '', bTxt: '', turns: 0, startedAt: 0,
+
+  async start() {
+    if (this.on) return;
+    if (!S.keys.gemini) { toast('El modo En vivo necesita tu API key de Gemini (gratis)'); openSheet('setSheet'); return; }
+    Speaker.stop(); Rec.abort();
+    this.on = true; this.turns = 0; this.startedAt = Date.now(); mic.classList.add('hands');
+    face('thinking', 'Conectando en vivo…');
+    try {
+      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+    } catch (e) { toast('Permite el micrófono para el modo En vivo'); return this.stop(true); }
+    this.ctxOut = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+    this.nextT = 0;
+    const model = (S.live.custom || '').trim() || S.live.model;
+    const url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=' + encodeURIComponent(S.keys.gemini);
+    const ws = this.ws = new WebSocket(url);
+    ws.onopen = () => ws.send(JSON.stringify({ setup: {
+      model: 'models/' + model,
+      generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: S.live.voice } } } },
+      systemInstruction: { parts: [{ text: systemPrompt(true) }] },
+      inputAudioTranscription: {}, outputAudioTranscription: {},
+      contextWindowCompression: { slidingWindow: {} }
+    } }));
+    ws.onmessage = async ev => {
+      const raw = typeof ev.data === 'string' ? ev.data : await ev.data.text();
+      let m; try { m = JSON.parse(raw); } catch (e) { return; }
+      this.handle(m);
+    };
+    ws.onclose = ev => { if (this.on) this.fail(ev.code, ev.reason || ''); };
+  },
+
+  async handle(m) {
+    if (m.setupComplete) {
+      await this.startMic();
+      face('listening', 'En vivo: habla cuando quieras');
+      this.ws.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text: `(Empieza tú: saluda a ${P.name || 'tu alumno'} con calidez en una o dos frases y pregúntale qué quiere aprender hoy.)` }] }], turnComplete: true } }));
+      return;
+    }
+    if (m.goAway) toast('La sesión en vivo está por terminar. Toca el micrófono para abrir otra.', 4000);
+    const sc = m.serverContent; if (!sc) return;
+    if (sc.interrupted) { this.stopPlayback(); face('listening', 'Te escucho…'); }
+    if (sc.inputTranscription && sc.inputTranscription.text) {
+      this.uTxt += sc.inputTranscription.text;
+      if (!this.userEl) this.userEl = addMsg('user', '');
+      this.userEl.textContent = this.uTxt.trim();
+      $('#interim').textContent = this.uTxt.trim(); scrollDown();
+    }
+    if (sc.modelTurn && sc.modelTurn.parts) for (const part of sc.modelTurn.parts) if (part.inlineData && part.inlineData.data) this.play(part.inlineData.data);
+    if (sc.outputTranscription && sc.outputTranscription.text) {
+      this.bTxt += sc.outputTranscription.text;
+      if (!this.botEl) this.botEl = addMsg('bot', '', { noSay: true });
+      this.botEl.innerHTML = md(this.bTxt); scrollDown();
+    }
+    if (sc.turnComplete) this.closeTurn();
+  },
+
+  closeTurn() {
+    const u = this.uTxt.trim(), b = this.bTxt.trim();
+    if (u) { chat.messages.push({ role: 'user', content: u, ts: Date.now(), live: 1 }); if (!chat.title) chat.title = u.slice(0, 70); }
+    if (b) { chat.messages.push({ role: 'assistant', content: b, ts: Date.now(), prov: 'gemini-live' }); this.turns++; }
+    if (u || b) { chat.updated = Date.now(); DB.saveChat(chat); }
+    this.uTxt = ''; this.bTxt = ''; this.userEl = null; this.botEl = null; $('#interim').textContent = '';
+  },
+
+  async startMic() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    this.ctxIn = new AC({ sampleRate: 16000 });
+    const code = "class C extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('colita-pcm',C)";
+    await this.ctxIn.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'application/javascript' })));
+    this.src = this.ctxIn.createMediaStreamSource(this.stream);
+    this.node = new AudioWorkletNode(this.ctxIn, 'colita-pcm');
+    const mute = this.ctxIn.createGain(); mute.gain.value = 0;
+    let acc = new Int16Array(1600), n = 0; // 100 ms por paquete
+    this.node.port.onmessage = e => {
+      const f = e.data;
+      for (let i = 0; i < f.length; i++) {
+        const v = Math.max(-1, Math.min(1, f[i]));
+        acc[n++] = v < 0 ? v * 0x8000 : v * 0x7fff;
+        if (n === acc.length) { this.send(acc); acc = new Int16Array(1600); n = 0; }
+      }
+    };
+    this.src.connect(this.node); this.node.connect(mute); mute.connect(this.ctxIn.destination);
+  },
+
+  send(pcm) {
+    if (!this.ws || this.ws.readyState !== 1) return;
+    if (S.live.mute && this.playing.length) return;
+    const b = new Uint8Array(pcm.buffer); let bin = '';
+    for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+    this.ws.send(JSON.stringify({ realtimeInput: { audio: { data: btoa(bin), mimeType: 'audio/pcm;rate=16000' } } }));
+  },
+
+  sendText(t) {
+    if (!this.ws || this.ws.readyState !== 1) return false;
+    this.stopPlayback(); this.closeTurn();
+    this.uTxt = t; this.userEl = addMsg('user', t);
+    this.ws.send(JSON.stringify({ realtimeInput: { text: t } }));
+    return true;
+  },
+
+  play(b64) {
+    const bin = atob(b64), len = bin.length >> 1;
+    if (!len) return;
+    const buf = this.ctxOut.createBuffer(1, len, 24000), ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
+    const s = this.ctxOut.createBufferSource(); s.buffer = buf; s.connect(this.ctxOut.destination);
+    const t = Math.max(this.ctxOut.currentTime + 0.05, this.nextT);
+    s.start(t); this.nextT = t + buf.duration; this.playing.push(s);
+    face('speaking', 'Colita está hablando…');
+    s.onended = () => {
+      this.playing = this.playing.filter(x => x !== s);
+      if (!this.playing.length && this.on) face('listening', 'Te escucho…');
+    };
+  },
+
+  stopPlayback() {
+    this.playing.forEach(s => { try { s.onended = null; s.stop(); } catch (e) {} });
+    this.playing = []; this.nextT = 0;
+  },
+
+  fail(code, reason) {
+    const r = String(reason || '');
+    let msg = `Se cortó el modo En vivo (${code}${r ? ': ' + r.slice(0, 120) : ''}).`;
+    if (/quota|exhaust|billing|limit|1011/i.test(r + code)) msg = 'Tu cuenta gratis de Gemini no tiene cupo En vivo para este modelo. Prueba otro modelo en Ajustes o usa Manos libres.';
+    else if (/api key|permission|unauth|invalid/i.test(r)) msg = 'Gemini rechazó la key. Revísala en Ajustes.';
+    else if (/not found|not supported|model/i.test(r)) msg = 'Ese modelo En vivo no está disponible. Elige otro en Ajustes.';
+    addMsg('err', msg);
+    this.stop(true);
+  },
+
+  async stop(silent = false) {
+    if (!this.on && !this.ws) return;
+    this.on = false; mic.classList.remove('hands');
+    this.closeTurn(); this.stopPlayback();
+    try { this.ws && this.ws.close(); } catch (e) {}
+    this.ws = null;
+    try { this.stream && this.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+    try { this.ctxIn && this.ctxIn.close(); this.ctxOut && this.ctxOut.close(); } catch (e) {}
+    this.stream = this.ctxIn = this.ctxOut = this.node = this.src = null;
+    face('idle', silent ? 'Modo En vivo detenido' : 'Sesión en vivo terminada');
+    if (this.turns >= 2) this.learn();
+  },
+
+  // Al cerrar la sesión, un modelo de texto resume lo aprendido para la memoria de Colita
+  async learn() {
+    const provs = [S.provider, backupProv(S.provider)].filter(p => p && providerReady(p));
+    if (!provs.length) return;
+    const recent = chat.messages.filter(m => m.ts >= this.startedAt).slice(-24)
+      .map(m => (m.role === 'user' ? (P.name || 'Alumno') : 'Colita') + ': ' + m.content).join('\n');
+    if (!recent) return;
+    const sys = `Analizas una conversación de tutoría en el modo "${MODES[S.mode].label}". Devuelve SOLO un JSON de una línea con las claves que apliquen: "tema", "logro", "dificultad", "supero", "nivel". Si no hay nada nuevo, devuelve {}.`;
+    for (const prov of provs) {
+      try {
+        const c = new AbortController(); const t = setTimeout(() => c.abort('timeout'), 20000);
+        const out = await callAI(prov, sys, [{ role: 'user', content: recent }], () => {}, c.signal);
+        clearTimeout(t);
+        const j = (visibleOf(out).match(/\{[\s\S]*\}/) || [''])[0];
+        if (j && j !== '{}' && applyMemory('<memoria>' + j + '</memoria>')) happy();
+        return;
+      } catch (e) { /* prueba el siguiente; la memoria es opcional */ }
+    }
+  }
+};
+
+/* ---------- modos de habla ---------- */
+let handsFree = false, emptyStreak = 0;
+function listenOnce() {
+  if (!Rec.supported()) { toast('Tu navegador no permite dictado. Usa Solo texto.'); return; }
+  Rec.start(t => {
+    $('#interim').textContent = t;
+    if (t) { emptyStreak = 0; send(t); return; }
+    face('idle', MODES[S.mode].status);
+    if (S.talk === 'manos' && handsFree) {
+      if (++emptyStreak >= 4) { setHands(false); toast('Pausé el modo manos libres. Toca el micrófono para seguir.'); return; }
+      setTimeout(() => { if (handsFree && !thinking && !Speaker.busy) listenOnce(); }, 400);
+    }
+  });
+}
+function setHands(on) {
+  handsFree = on; emptyStreak = 0;
+  $('#mic').classList.toggle('hands', on);
+  if (!on) Rec.abort();
+}
+function setTalk(t) {
+  if (t !== 'vivo' && Live.on) Live.stop(true);
+  S.talk = t; saveS(); setHands(false); Rec.abort(); setBadge();
+  document.body.classList.remove('mode-ptt', 'mode-manos', 'mode-texto', 'mode-vivo');
+  document.body.classList.add('mode-' + t);
+  $$('#talk button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  face('idle', t === 'manos' ? 'Toca el micrófono para conversar sin manos' : t === 'ptt' ? 'Mantén presionado el micrófono y habla' : t === 'vivo' ? 'Toca el micrófono para hablar en vivo' : MODES[S.mode].status);
+}
+
+const mic = $('#mic');
+mic.addEventListener('pointerdown', e => {
+  e.preventDefault(); buzz(12); Voice.unlock();
+  if (S.talk === 'ptt') { mic.setPointerCapture(e.pointerId); Speaker.stop(); if (ctrl) ctrl.abort('user'); listenOnce(); }
+});
+const pttUp = () => { if (S.talk === 'ptt' && Rec.on) Rec.stop(); };
+mic.addEventListener('pointerup', pttUp);
+mic.addEventListener('pointercancel', pttUp);
+mic.addEventListener('click', () => {
+  if (S.talk === 'vivo') { Live.on ? Live.stop() : Live.start(); return; }
+  if (S.talk !== 'manos') return;
+  if (handsFree) { setHands(false); Speaker.stop(); face('idle', 'Manos libres en pausa'); return; }
+  setHands(true); Speaker.stop(); listenOnce();
+});
+mic.addEventListener('contextmenu', e => e.preventDefault());
+
+mascot.addEventListener('click', () => {
+  buzz();
+  if (Live.on) { Live.stopPlayback(); face('listening', 'Te escucho…'); return; }
+  if (Speaker.busy || thinking) { const keep = handsFree; stopAll(); if (keep && S.talk === 'manos') { handsFree = true; listenOnce(); } return; }
+  happy();
+});
+$('#stopBtn').onclick = () => { buzz(); if (Live.on) { Live.stopPlayback(); face('listening', 'Te escucho…'); return; } stopAll(); };
+
+/* ---------- texto ---------- */
+const txt = $('#txt');
+txt.addEventListener('input', () => { txt.style.height = 'auto'; txt.style.height = Math.min(txt.scrollHeight, 120) + 'px'; });
+txt.addEventListener('keydown', e => {
+  buzz(4);
+  if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); doSend(); }
+});
+$('#send').onclick = () => { buzz(); doSend(); };
+function doSend() {
+  const t = txt.value.trim(); txt.value = ''; txt.style.height = '';
+  if (t && Live.on && Live.sendText(t)) return;
+  send(t);
+}
+
+/* ---------- modos de enseñanza ---------- */
+function renderModes() {
+  $('#modes').innerHTML = Object.entries(MODES).map(([k, m]) => `<button class="chip${k === S.mode ? ' on' : ''}" data-m="${k}">${m.label}</button>`).join('');
+  $$('#modes .chip').forEach(b => b.onclick = () => {
+    if (b.dataset.m === S.mode) return;
+    buzz(); if (Live.on) Live.stop(true); stopAll(); S.mode = b.dataset.m; saveS(); renderModes(); newChat();
+  });
+}
+
+/* ---------- paneles ---------- */
+function openSheet(id) {
+  if (id === 'setSheet') fillSettings();
+  if (id === 'histSheet') renderHist();
+  $('#' + id).classList.add('open');
+}
+$$('.sheet').forEach(sh => sh.addEventListener('click', e => {
+  if (sh.id === 'welSheet') return;
+  if (e.target === sh || e.target.closest('[data-close]')) { buzz(); sh.classList.remove('open'); setBadge(); }
+}));
+$('#btnSet').onclick = () => { buzz(); openSheet('setSheet'); };
+$('#btnHist').onclick = () => { buzz(); openSheet('histSheet'); };
+$('#btnNew').onclick = () => { buzz(); if (Live.on) Live.stop(true); stopAll(); newChat(); };
+$$('#talk button').forEach(b => b.onclick = () => { buzz(); setTalk(b.dataset.t); });
+
+async function renderHist() {
+  const all = (await DB.chats()).filter(c => c.messages.length).sort((a, b) => b.updated - a.updated);
+  const L = $('#histList');
+  if (!all.length) { L.innerHTML = '<div class="msg note">Todavía no hay conversaciones guardadas.</div>'; return; }
+  L.innerHTML = all.map(c => `<div class="it" data-id="${c.id}"><div><b>${esc(c.title || 'Sin título')}</b><span>${MODES[c.mode] ? MODES[c.mode].label : ''} · ${new Date(c.updated).toLocaleString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div><button class="ib" data-del aria-label="Eliminar"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>`).join('');
+  $$('#histList .it').forEach(it => it.onclick = async e => {
+    buzz();
+    if (e.target.closest('[data-del]')) {
+      if (!confirmInline(it)) return;
+      await DB.delChat(it.dataset.id); if (chat && chat.id === it.dataset.id) newChat(); renderHist(); return;
+    }
+    await loadChat(it.dataset.id); $('#histSheet').classList.remove('open');
+  });
+}
+function confirmInline(it) {
+  if (it.dataset.armed) return true;
+  it.dataset.armed = 1; const b = it.querySelector('[data-del]'); b.style.borderColor = '#f87171';
+  toast('Toca otra vez la papelera para eliminar'); setTimeout(() => { delete it.dataset.armed; b.style.borderColor = ''; }, 3000);
+  return false;
+}
+
+/* ---------- ajustes ---------- */
+function fillSettings() {
+  $('#sName').value = P.name; $('#sAbout').value = P.about;
+  $('#sProv').innerHTML = Object.entries(PROVIDERS).map(([k, p]) => `<option value="${k}">${p.label}</option>`).join('');
+  $('#sProv').value = S.provider;
+  renderProvFields();
+  $('#sFbProv').innerHTML = Object.entries(PROVIDERS).map(([k, p]) => `<option value="${k}"${k === S.fbProv ? ' selected' : ''}>${p.label}</option>`).join('');
+  $('#sLiveModel').innerHTML = LIVE_MODELS.map(m => `<option${m === S.live.model ? ' selected' : ''}>${m}</option>`).join('');
+  $('#sLiveCustom').value = S.live.custom || '';
+  $('#sLiveVoice').innerHTML = LIVE_VOICES.map(([v, d]) => `<option value="${v}"${v === S.live.voice ? ' selected' : ''}>${v} · ${d}</option>`).join('');
+  $('#sLiveMute').checked = !!S.live.mute;
+  $('#sFallback').checked = S.fallback; $('#sAutoSpeak').checked = S.autoSpeak; $('#sHaptics').checked = S.haptics;
+  $('#sRate').value = S.rate; $('#oRate').textContent = (+S.rate).toFixed(2);
+  $('#sPitch').value = S.pitch; $('#oPitch').textContent = (+S.pitch).toFixed(2);
+  $('#sLang').value = S.lang;
+  const opts = (lang, cur) => {
+    const vs = Voice.list.filter(v => v.lang && v.lang.toLowerCase().startsWith(lang));
+    const auto = Voice.pick(lang);
+    return `<option value="">Automática${auto ? ' (' + esc(auto.name) + ')' : ''}</option>` + vs.map(v => `<option value="${esc(v.name)}"${v.name === cur ? ' selected' : ''}>${esc(v.name)} · ${v.lang}</option>`).join('');
+  };
+  $('#sVoice').innerHTML = opts('es', S.voice); $('#sVoiceEn').innerHTML = opts('en', S.voiceEn);
+  renderMem();
+}
+function renderProvFields() {
+  const p = $('#sProv').value; const pv = PROVIDERS[p];
+  let h = '';
+  h = `<label for="fKey">API key de ${pv.label}</label><input type="password" id="fKey" value="${esc(S.keys[p] || '')}" autocomplete="off" placeholder="Pega tu key">
+      <div class="hint">La consigues en ${pv.keyHint}.</div>`;
+  $('#provFields').innerHTML = h;
+  const cur = S.model[p] || pv.models[0];
+  $('#sModel').innerHTML = pv.models.map(m => `<option${m === cur ? ' selected' : ''}>${m}</option>`).join('');
+  $('#sModelCustom').value = S.custom[p] || '';
+  const save = () => { S.keys[p] = ($('#fKey').value || '').trim(); saveS(); setBadge(); };
+  $$('#provFields input').forEach(i => { i.oninput = save; i.onkeydown = () => buzz(4); });
+}
+$('#sProv').onchange = () => { S.provider = $('#sProv').value; saveS(); renderProvFields(); setBadge(); };
+$('#sModel').onchange = () => { S.model[$('#sProv').value] = $('#sModel').value; saveS(); setBadge(); };
+$('#sModelCustom').oninput = () => { S.custom[$('#sProv').value] = $('#sModelCustom').value.trim(); saveS(); setBadge(); };
+$('#sName').oninput = () => { P.name = $('#sName').value.trim(); saveP(); };
+$('#sAbout').oninput = () => { P.about = $('#sAbout').value.trim(); saveP(); };
+$('#sFallback').onchange = e => { S.fallback = e.target.checked; saveS(); };
+$('#sFbProv').onchange = e => { S.fbProv = e.target.value; saveS(); };
+$('#sLiveModel').onchange = e => { S.live.model = e.target.value; saveS(); };
+$('#sLiveCustom').oninput = e => { S.live.custom = e.target.value.trim(); saveS(); };
+$('#sLiveVoice').onchange = e => { S.live.voice = e.target.value; saveS(); };
+$('#sLiveMute').onchange = e => { S.live.mute = e.target.checked; saveS(); };
+$('#sAutoSpeak').onchange = e => { S.autoSpeak = e.target.checked; saveS(); if (!S.autoSpeak) Speaker.stop(); };
+$('#sHaptics').onchange = e => { S.haptics = e.target.checked; saveS(); };
+$('#sRate').oninput = e => { S.rate = +e.target.value; $('#oRate').textContent = S.rate.toFixed(2); saveS(); };
+$('#sPitch').oninput = e => { S.pitch = +e.target.value; $('#oPitch').textContent = S.pitch.toFixed(2); saveS(); };
+$('#sVoice').onchange = e => { S.voice = e.target.value; saveS(); };
+$('#sVoiceEn').onchange = e => { S.voiceEn = e.target.value; saveS(); };
+$('#sLang').onchange = e => { S.lang = e.target.value; saveS(); };
+$$('.card input[type=text], .card textarea').forEach(i => i.addEventListener('keydown', () => buzz(4)));
+
+$('#btnTestVoice').onclick = () => {
+  buzz(); Voice.unlock(); Speaker.stop();
+  Speaker.push(`¡Hola${P.name ? ', ' + P.name : ''}! Así sueno. Si quieres, me haces más rápida o con un tono más alto.`);
+  if (S.voiceEn || S.mode === 'ingles') { const m = S.mode; S.mode = 'ingles'; Speaker.push("And this is how I sound in English. Nice to meet you!"); S.mode = m; }
+};
+$('#btnTestAI').onclick = async () => {
+  buzz(); const p = $('#sProv').value;
+  if (!providerReady(p)) { toast('Completa la key o el token primero'); return; }
+  toast('Probando ' + PROVIDERS[p].label + '…', 8000);
+  const c = new AbortController(); const t = setTimeout(() => c.abort('timeout'), 25000);
+  try {
+    const r = await callAI(p, 'Responde solo con: listo', [{ role: 'user', content: 'ping' }], () => {}, c.signal);
+    toast(r ? `Conexión correcta con ${curModel(p)}` : 'Conectó pero no hubo respuesta', 4000);
+  } catch (e) { toast('Falló: ' + String(e.message || e).slice(0, 140), 6000); }
+  finally { clearTimeout(t); }
+};
+
+function renderMem() {
+  const name = P.name || 'tú';
+  const out = Object.entries(MODES).map(([k, md_]) => {
+    const m = M[k]; const rows = [];
+    if (m.nivel) rows.push('nivel: ' + m.nivel);
+    if (m.tema) rows.push('último tema: ' + m.tema);
+    if (m.logros.length) rows.push('logros: ' + m.logros.slice(-4).join(' · '));
+    if (m.dificultades.length) rows.push('le cuesta: ' + m.dificultades.join(' · '));
+    return `▸ ${md_.label}\n  ${rows.length ? rows.join('\n  ') : 'sin registros aún'}`;
+  }).join('\n');
+  $('#memView').textContent = `Hablando con: ${name}\n` + out;
+}
+let forgetArmed = false;
+$('#btnForget').onclick = () => {
+  buzz();
+  if (!forgetArmed) { forgetArmed = true; toast('Toca otra vez para borrar la memoria de Colita'); setTimeout(() => forgetArmed = false, 3000); return; }
+  forgetArmed = false; M = { libre: emptyMem(), sst: emptyMem(), ingles: emptyMem(), ciencia: emptyMem() }; saveM(); renderMem(); toast('Memoria borrada');
+};
+$('#btnExport').onclick = async () => {
+  buzz();
+  const data = { app: 'colita', v: 1, date: new Date().toISOString(), profile: P, memory: M, chats: await DB.chats() };
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+  const name = `colita-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+  const file = new File([blob], name, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Respaldo de Colita' }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
+$('#btnImport').onclick = () => { buzz(); $('#fileImport').click(); };
+$('#fileImport').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (d.app !== 'colita') throw new Error('no es un respaldo de Colita');
+    if (d.profile) { P = { ...P, ...d.profile }; await saveP(); }
+    if (d.memory) { for (const k of Object.keys(MODES)) if (d.memory[k]) M[k] = { ...emptyMem(), ...d.memory[k] }; await saveM(); }
+    if (Array.isArray(d.chats)) for (const c of d.chats) if (c && c.id) await DB.saveChat(c);
+    fillSettings(); toast('Respaldo importado');
+  } catch (err) { toast('No pude importar: ' + err.message); }
+  e.target.value = '';
+};
+
+function setBadge() {
+  const p = S.provider; const b = $('#provBadge');
+  const ready = providerReady(p);
+  const fb = backupProv(p);
+  b.textContent = S.talk === 'vivo' ? 'En vivo · ' + S.live.voice : ready ? curModel(p) : fb ? PROVIDERS[fb].label + ' (respaldo)' : 'sin configurar';
+  b.classList.toggle('off', S.talk === 'vivo' ? !S.keys.gemini : (!ready && !fb));
+}
+
+/* ---------- bienvenida ---------- */
+$('#btnStart').onclick = async () => {
+  buzz(); Voice.unlock();
+  const n = $('#wName').value.trim(); const k = $('#wKey').value.trim(); const g = $('#wGem').value.trim();
+  if (!n) { toast('Dime cómo te llamo'); $('#wName').focus(); return; }
+  P.name = n; await saveP();
+  if (k) S.keys.groq = k;
+  if (g) S.keys.gemini = g;
+  if (!k && g) S.provider = 'gemini';
+  await saveS();
+  $('#welSheet').classList.remove('open'); setBadge();
+  await newChat();
+  if (S.autoSpeak) Speaker.push(`¡Hola, ${n}! Soy Colita. Mi luz se enciende cuando aprendemos algo juntos. ¿Empezamos?`);
+  if (!k && !g) { toast('Agrega una API key de Groq o Gemini en Ajustes'); }
+};
+$('#wName').addEventListener('keydown', () => buzz(4));
+
+/* ---------- arranque ---------- */
+(async function init() {
+  await DB.open();
+  const s = await DB.get('settings'); if (s) S = { ...structuredClone(DEFAULTS), ...s, keys: { ...DEFAULTS.keys, ...(s.keys || {}) }, model: { ...DEFAULTS.model, ...(s.model || {}) }, live: { ...DEFAULTS.live, ...(s.live || {}) } };
+  delete S.openclaw; if (!PROVIDERS[S.provider]) S.provider = 'groq'; if (!PROVIDERS[S.fbProv]) S.fbProv = 'gemini';
+  const p = await DB.get('profile'); if (p) P = { ...P, ...p };
+  const m = await DB.get('memory'); if (m) for (const k of Object.keys(MODES)) if (m[k]) M[k] = { ...emptyMem(), ...m[k] };
+  if (!MODES[S.mode]) S.mode = 'libre';
+  renderModes(); setTalk(S.talk); setBadge();
+  Voice.load();
+  if (!Rec.supported() && (S.talk === 'ptt' || S.talk === 'manos')) { setTalk('texto'); toast('Este navegador no permite dictado: usa Solo texto.', 4000); }
+  // retoma la última conversación del modo si es reciente (menos de 12 h)
+  const last = (await DB.chats()).filter(c => c.mode === S.mode && c.messages.length).sort((a, b) => b.updated - a.updated)[0];
+  if (last && Date.now() - last.updated < 12 * 3600e3) await loadChat(last.id); else await newChat();
+  if (!P.name) openSheet('welSheet');
+  if (!isNative && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { setHands(false); Rec.abort(); if (Live.on) Live.stop(true); } });
+})();
+</script>
+</body>
+</html>

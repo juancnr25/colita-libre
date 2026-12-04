@@ -1,0 +1,104 @@
+# Colita Libre · tutora con voz, sin OpenClaw
+
+Esta variante funciona solo con tu Xiaomi, sin laptop ni gateway. Usa dos servicios gratuitos:
+
+| Pieza | Servicio | Para qué |
+|---|---|---|
+| Cerebro principal | **Groq** (`openai/gpt-oss-120b`) | Responde rápido, y en voz eso se nota |
+| Respaldo automático | **Gemini** (`gemini-3.5-flash`) | Si Groq falla o llegas a su límite, Colita sigue con Gemini sin cortarte |
+| Modo **En vivo** (experimental) | **Gemini Live** | Conversación voz a voz con voz natural; la puedes interrumpir hablando |
+| Voz en los otros modos | Motor de voz de Android | Gratis e ilimitada, y funciona sin internet |
+
+## Qué cambió respecto a la versión con OpenClaw
+
+- Ya no tiene OpenClaw, Tailscale ni HTTP local.
+- Tiene un proveedor de respaldo configurable (Gemini por defecto) en lugar de solo Groq.
+- Agrega un cuarto modo de habla: **En vivo**.
+- Los modelos se actualizaron a los vigentes en diciembre de 2026.
+- La firma de la APK es fija, así que actualizas sin desinstalar.
+
+## 1. Saca tus dos keys (gratis)
+
+1. **Groq:** entra a console.groq.com/keys, toca *Create API Key* y cópiala (empieza con `gsk_`).
+2. **Gemini:** entra a aistudio.google.com/apikey, toca *Create API key* y cópiala (empieza con `AIza`).
+
+## 2. Sube el proyecto a GitHub desde Termux
+
+Descarga **ColitaLibre.zip** en el celular y ejecuta en Termux:
+
+```
+pkg update -y && pkg install -y git gh unzip
+termux-setup-storage
+cd ~ && unzip -o ~/storage/downloads/ColitaLibre.zip
+cd colita-libre
+git config --global user.name "juancnr25"
+git config --global user.email "tu-correo@ejemplo.com"
+gh auth login
+git init -b main && git add . && git commit -m "Colita Libre v1"
+gh repo create colita-libre --public --source=. --remote=origin
+gh secret set DEBUG_KEYSTORE_B64 < firma/debug.keystore.b64
+git push -u origin main
+```
+
+- `gh auth login`: elige *GitHub.com → HTTPS → Login with a web browser* y pega el código en el navegador.
+- `gh secret set` guarda tu firma fija como secreto del repo. La carpeta `firma/` está en `.gitignore`, así que nunca se sube. **Guarda una copia de `firma/`**: si la pierdes, la próxima APK no podrá instalarse encima de la anterior.
+- En Chrome: repo `colita-libre` → **Settings → Pages → Source: GitHub Actions**.
+
+## 3. Descarga e instala la APK
+
+```
+gh run watch
+gh run download --name Colita-apk --dir ~/storage/downloads
+```
+
+Abre **Colita.apk** desde el administrador de archivos y permite instalar desde esa fuente.
+
+**Si instalaste la versión con OpenClaw:** desinstálala primero. Tiene otra firma y Android no deja instalar encima. Si quieres conservar lo que Colita aprendió, exporta antes un respaldo desde *Ajustes → Exportar respaldo* y luego lo importas en la nueva.
+
+Si el workflow *Publicar PWA* falló en el primer push porque Pages aún no estaba activo: `gh workflow run pages.yml`. La PWA queda en `https://juancnr25.github.io/colita-libre/`.
+
+## 4. Primer uso
+
+1. Escribe tu nombre y pega las keys de Groq y Gemini. Toca **Empezar**.
+2. Acepta el permiso de micrófono cuando Android lo pida.
+3. **Voz de los modos normales:** en Play Store instala o actualiza *Servicios de voz de Google*. En Ajustes de Android busca "texto a voz", elige ese motor y descarga *Español (Estados Unidos)* o *Español (México)* en alta calidad. Luego, en Colita, ve a *Ajustes → Voz → Probar voz* y sube el tono a 1.20–1.25.
+
+## 5. Los cuatro modos de habla
+
+| Modo | Cómo se usa | Cuándo conviene |
+|---|---|---|
+| **Mantener** | Presionas el micrófono, hablas, sueltas | El más fiable, también con ruido |
+| **Manos libres** | Un toque. Colita escucha, responde y vuelve a escuchar | Cuando tienes las manos ocupadas |
+| **En vivo** | Un toque abre la sesión y otro la cierra. Hablas como en una llamada y puedes interrumpirla | Para la conversación más natural |
+| **Texto** | Escribes y ella responde con voz | Cuando no puedes hablar en voz alta |
+
+En cualquier modo, tocar la luciérnaga la calla.
+
+### Sobre el modo En vivo (léelo)
+
+- Es experimental. Google no documenta con claridad el cupo gratis de sus modelos Live. Si tu cuenta no tiene cupo, Colita te muestra un mensaje y puedes cambiar de modelo en *Ajustes → Modo En vivo*. Empieza por `gemini-2.5-flash-native-audio-latest`, y si falla prueba `gemini-3.8-live`.
+- Las sesiones duran unos minutos. Cuando Google avisa el cierre, Colita te lo dice y tocas el micrófono para abrir otra.
+- Si en altavoz Colita se interrumpe sola, usa audífonos o activa *Silenciar el micrófono mientras Colita habla*.
+- Al cerrar la sesión, Colita resume con Groq o Gemini lo que aprendiste y lo guarda en su memoria.
+- En la capa gratis, Google puede usar lo que conversas para mejorar sus productos. No le dictes datos confidenciales del trabajo.
+- Consume datos móviles de forma continua mientras la sesión está abierta.
+
+## 6. Límites gratis aproximados
+
+- **Groq gpt-oss-120b:** alrededor de 1 000 solicitudes al día. Para conversar te sobra.
+- **Gemini:** cupo diario por proyecto. Si se agota, el aviso te lo indica.
+
+## 7. Actualizar
+
+- Si cambias `www/index.html`, sube `CACHE` en `www/sw.js` (`colita-libre-v2`…).
+- Con `git add . && git commit -m "cambio" && git push` se recompila la APK, y con la firma fija la instalas encima sin perder datos.
+
+## Si algo falla
+
+| Síntoma | Qué revisar |
+|---|---|
+| El workflow sale en rojo | Ejecuta `gh run view --log-failed` y pásame el error |
+| "Falló: 401" | La key está mal copiada (revisa espacios al inicio o al final) |
+| Siempre aparece el aviso "Sigo con Gemini" | Revisa la key de Groq o espera: llegaste al límite del día |
+| En vivo dice "sin cupo" | Cambia el modelo En vivo o usa Manos libres |
+| "No se instaló la app" al actualizar | La APK salió con otra firma: confirma que el secreto `DEBUG_KEYSTORE_B64` existe (`gh secret list`) |

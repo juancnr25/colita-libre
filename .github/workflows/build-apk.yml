@@ -1,0 +1,65 @@
+name: Compilar APK de Colita
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Firma fija (permite actualizar sin desinstalar)
+        env:
+          KS: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            mkdir -p ~/.android
+            echo "$KS" | base64 -d > ~/.android/debug.keystore
+            echo "Usando tu firma fija"
+          else
+            echo "Sin secreto DEBUG_KEYSTORE_B64: firma temporal (tendrás que desinstalar para actualizar)"
+          fi
+
+      - name: Instalar dependencias
+        run: npm install
+
+      - name: Crear proyecto Android
+        run: npx cap add android
+
+      - name: Generar íconos y splash
+        run: npx capacitor-assets generate --android --iconBackgroundColor '#0b0f14' --iconBackgroundColorDark '#0b0f14' --splashBackgroundColor '#0b0f14' --splashBackgroundColorDark '#0b0f14'
+        continue-on-error: true
+
+      - name: Permisos (micrófono y voz)
+        run: python3 scripts/patch_manifest.py android/app/src/main/AndroidManifest.xml
+
+      - name: Sincronizar web y plugins
+        run: npx cap sync android
+
+      - name: Compilar APK debug
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Renombrar
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Colita.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Colita-apk
+          path: Colita.apk

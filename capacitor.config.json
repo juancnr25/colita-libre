@@ -2,5 +2,16 @@
   "appId": "pe.juancnr25.colita",
   "appName": "Colita",
   "webDir": "www",
-  "server": { "androidScheme": "https" }
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "style": "DARK"
+    }
+  },
+  "android": {
+    "backgroundColor": "#0b0f14"
+  }
 }

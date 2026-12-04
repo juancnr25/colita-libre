@@ -13,99 +13,148 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <title>Colita</title>
+<script>try{var t=localStorage.getItem('colita-theme');if(t&&t!=='negro')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{
   --bg:#0b0f14; --bg2:#111821; --panel:#151e29; --line:#233142;
   --amber:#f59e0b; --amber2:#fbbf24; --cyan:#06b6d4; --cyan2:#67e8f9;
   --txt:#e6edf3; --mut:#8b9bb0; --bad:#f87171; --ok:#34d399;
-  --sat:env(safe-area-inset-top); --sab:env(safe-area-inset-bottom);
-  --sal:env(safe-area-inset-left); --sar:env(safe-area-inset-right);
+  --onacc:#1a1206; --glow:#1a1606; --ubg:#0e2a33; --uline:#155e6e; --code:#0b1220;
+  --ebg:#2a1414; --eline:#5b2323; --etxt:#fecaca; --scrim:rgba(3,6,10,.72); --memtxt:#cbd5e1;
+  --mic1:#fcd34d; --mic3:#b45309; --accglow:rgba(245,158,11,.25); --accring:rgba(245,158,11,.5);
+  --rec1:#a5f3fc; --rec3:#0e7490; --recglow:rgba(6,182,212,.55); --recglow0:rgba(6,182,212,0);
+  --tail0:#fffbe6; --tail1:#fde68a; --tail2:#fbbf24; --tail3:#d97706; --halo1:#fbbf24; --halo2:#f59e0b; --tip:#fbbf24;
+  /* márgenes del sistema: variable inyectada por Capacitor en Android, env() en iOS y navegador */
+  --sat:var(--safe-area-inset-top,env(safe-area-inset-top,0px));
+  --sab:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));
+  --sal:var(--safe-area-inset-left,env(safe-area-inset-left,0px));
+  --sar:var(--safe-area-inset-right,env(safe-area-inset-right,0px));
+  --gut:max(0px,calc((100vw - 880px) / 2)); /* centra el contenido en tablets y laptops */
   --mono:ui-monospace,"JetBrains Mono","Cascadia Code",Consolas,monospace;
+  color-scheme:dark;
+}
+[data-theme=claro]{
+  --bg:#f4f6f9; --bg2:#ffffff; --panel:#ffffff; --line:#d3dbe6;
+  --amber:#d97706; --amber2:#b45309; --cyan:#0891b2; --cyan2:#0e7490;
+  --txt:#0f172a; --mut:#5b6b80; --bad:#dc2626; --ok:#059669;
+  --onacc:#1a1206; --glow:#fdf0cf; --ubg:#e3f5f9; --uline:#9fd8e4; --code:#eef2f7;
+  --ebg:#fdecec; --eline:#f3b4b4; --etxt:#991b1b; --scrim:rgba(15,23,42,.42); --memtxt:#334155;
+  --accglow:rgba(217,119,6,.22); --accring:rgba(217,119,6,.45);
+  color-scheme:light;
+}
+[data-theme=neon]{
+  --bg:#020804; --bg2:#06110a; --panel:#0a1a10; --line:#14432a;
+  --amber:#39ff14; --amber2:#8cff6b; --cyan:#00ffc6; --cyan2:#7dffe6;
+  --txt:#dcffe5; --mut:#6fa585; --bad:#ff5c7a; --ok:#39ff14;
+  --onacc:#021202; --glow:#05260d; --ubg:#062a1c; --uline:#0f6b45; --code:#031008;
+  --ebg:#2a0a12; --eline:#6b1a2b; --etxt:#ffc2cf; --scrim:rgba(0,8,3,.76); --memtxt:#b8f5c8;
+  --mic1:#c8ffb0; --mic3:#1d8f00; --accglow:rgba(57,255,20,.35); --accring:rgba(57,255,20,.55);
+  --rec1:#b3fff0; --rec3:#00997a; --recglow:rgba(0,255,198,.55); --recglow0:rgba(0,255,198,0);
+  --tail0:#f4ffe6; --tail1:#cfff9a; --tail2:#8cff6b; --tail3:#2fbf00; --halo1:#8cff6b; --halo2:#39ff14; --tip:#b8ff8f;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
-  font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
-body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;
-  background:radial-gradient(120% 60% at 50% 0%,#1a1606 0%,var(--bg) 55%)}
+html{height:100%;overflow:hidden;background:var(--bg)}
+html,body{margin:0;color:var(--txt);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+/* el cuerpo ocupa exactamente el área visible (se ajusta al teclado y a las barras) */
+body{position:fixed;left:0;right:0;top:0;height:var(--app-h,100dvh);transform:translateY(var(--app-y,0px));
+  display:flex;flex-direction:column;overflow:hidden;
+  background:radial-gradient(120% 60% at 50% 0%,var(--glow) 0%,var(--bg) 55%)}
 button{font:inherit;color:inherit;cursor:pointer}
 input,select,textarea{font:inherit;color:var(--txt)}
 
 /* ---------- header ---------- */
-header{display:flex;align-items:center;gap:8px;
-  padding:calc(8px + var(--sat)) calc(12px + var(--sar)) 8px calc(12px + var(--sal))}
-header h1{margin:0;font-size:20px;letter-spacing:.5px;color:var(--amber2);flex:1;display:flex;align-items:center;gap:8px}
+header{display:flex;align-items:center;gap:6px;flex:none;
+  padding:calc(8px + var(--sat)) calc(12px + var(--sar) + var(--gut)) 8px calc(12px + var(--sal) + var(--gut))}
+header h1{margin:0;font-size:20px;letter-spacing:.5px;color:var(--amber2);flex:1;min-width:0;display:flex;align-items:center;gap:8px}
 header h1 small{font:12px var(--mono);color:var(--mut);background:var(--panel);border:1px solid var(--line);
-  padding:2px 8px;border-radius:99px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
-header h1 small.off{color:var(--bad);border-color:#5b2323}
-.ib{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--panel);
-  display:grid;place-items:center;flex:none}
+  padding:2px 8px;border-radius:99px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+header h1 small.off{color:var(--bad);border-color:var(--eline)}
+[data-theme=neon] header h1>span{text-shadow:0 0 10px rgba(57,255,20,.65)}
+.ib{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--panel);
+  display:grid;place-items:center;flex:none;padding:0}
 .ib svg{width:20px;height:20px;stroke:var(--txt);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ib:active{transform:scale(.94)}
+#btnVoice.off{border-color:var(--eline)}
+#btnVoice.off svg{stroke:var(--bad)}
+#btnVoice .w{transition:opacity .2s}
+#btnVoice.off .w{opacity:0}
+#btnVoice .x{opacity:0}
+#btnVoice.off .x{opacity:1}
 
 /* ---------- modos ---------- */
-#modes{display:flex;gap:6px;overflow-x:auto;padding:0 calc(12px + var(--sar)) 6px calc(12px + var(--sal));scrollbar-width:none}
+#modes{display:flex;gap:6px;overflow-x:auto;flex:none;scrollbar-width:none;
+  padding:0 calc(12px + var(--sar) + var(--gut)) 6px calc(12px + var(--sal) + var(--gut))}
 #modes::-webkit-scrollbar{display:none}
 .chip{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--mut);
   padding:7px 12px;border-radius:99px;font-size:14px;white-space:nowrap}
-.chip.on{color:#1a1206;background:var(--amber);border-color:var(--amber);font-weight:600}
+.chip.on{color:var(--onacc);background:var(--amber);border-color:var(--amber);font-weight:600}
+[data-theme=neon] .chip.on{box-shadow:0 0 12px rgba(57,255,20,.45)}
 
 /* ---------- escenario ---------- */
-#stage{display:flex;align-items:center;gap:12px;padding:4px calc(14px + var(--sar)) 6px calc(14px + var(--sal))}
+#stage{display:flex;align-items:center;gap:12px;flex:none;padding:4px calc(14px + var(--sar) + var(--gut)) 6px calc(14px + var(--sal) + var(--gut))}
 #mascot{width:118px;height:118px;flex:none;cursor:pointer;transition:width .3s,height .3s}
 body.compact #mascot{width:84px;height:84px}
+@media (max-height:680px){#mascot,body.compact #mascot{width:72px;height:72px}}
 #statusBox{flex:1;min-width:0}
 #status{font-size:15px;color:var(--amber2);font-weight:600}
 #interim{font-size:14px;color:var(--cyan2);min-height:20px;margin-top:2px;
   overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
-#stopBtn{display:none;margin-top:6px;border:1px solid #5b2323;background:#2a1414;color:#fecaca;
+#stopBtn{display:none;margin-top:6px;border:1px solid var(--eline);background:var(--ebg);color:var(--etxt);
   border-radius:10px;padding:5px 12px;font-size:13px}
 body.busy #stopBtn{display:inline-block}
+/* con el teclado abierto se esconde la mascota para dejar sitio al chat */
+body.kb #stage{display:none}
 
 /* ---------- chat ---------- */
-#chat{flex:1;overflow-y:auto;padding:6px calc(12px + var(--sar)) 10px calc(12px + var(--sal));scroll-behavior:smooth}
-.msg{max-width:88%;margin:8px 0;padding:10px 13px;border-radius:16px;word-wrap:break-word;white-space:normal}
+#chat{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-behavior:smooth;
+  padding:6px calc(12px + var(--sar) + var(--gut)) 10px calc(12px + var(--sal) + var(--gut))}
+.msg{max-width:88%;margin:8px 0;padding:10px 13px;border-radius:16px;overflow-wrap:anywhere;white-space:normal}
 .msg p{margin:0 0 6px}.msg p:last-child{margin:0}
 .msg ul,.msg ol{margin:4px 0 6px;padding-left:20px}
-.msg code{font-family:var(--mono);font-size:13px;background:#0b1220;padding:1px 5px;border-radius:5px}
-.msg.user{margin-left:auto;background:#0e2a33;border:1px solid #155e6e;border-bottom-right-radius:5px}
+.msg code{font-family:var(--mono);font-size:13px;background:var(--code);padding:1px 5px;border-radius:5px}
+.msg.user{margin-left:auto;background:var(--ubg);border:1px solid var(--uline);border-bottom-right-radius:5px}
 .msg.bot{background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:5px;position:relative}
-.msg.bot .say{position:absolute;right:6px;bottom:-14px;width:28px;height:28px;border-radius:50%;
+.msg.bot .say{position:absolute;right:6px;bottom:-14px;width:28px;height:28px;border-radius:50%;padding:0;
   border:1px solid var(--line);background:var(--bg2);display:grid;place-items:center;opacity:.85}
 .msg.bot .say svg{width:14px;height:14px;fill:var(--amber2)}
-.msg.err{background:#2a1414;border:1px solid #5b2323;color:#fecaca;font-size:14px}
+.msg.err{background:var(--ebg);border:1px solid var(--eline);color:var(--etxt);font-size:14px}
 .msg.note{background:transparent;border:1px dashed var(--line);color:var(--mut);font-size:13px;text-align:center;max-width:100%}
 .cursor::after{content:"▍";color:var(--amber);animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:0}}
 
 /* ---------- barra inferior ---------- */
-footer{padding:6px calc(10px + var(--sar)) calc(10px + var(--sab)) calc(10px + var(--sal));
+footer{flex:none;padding:6px calc(10px + var(--sar) + var(--gut)) calc(10px + var(--sab)) calc(10px + var(--sal) + var(--gut));
   background:linear-gradient(transparent,var(--bg) 30%)}
+body.kb footer{padding-bottom:8px}
 #talk{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:8px}
-#talk button{flex:1;border:0;background:transparent;color:var(--mut);padding:7px 2px;border-radius:9px;font-size:13px;white-space:nowrap}
-body.mode-vivo #mic{background:radial-gradient(circle at 35% 30%,#fde68a,#f59e0b 45%,#0891b2)}
-#talk button.on{background:#0e2a33;color:var(--cyan2);font-weight:600}
+#talk button{flex:1;min-width:0;border:0;background:transparent;color:var(--mut);padding:7px 2px;border-radius:9px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#talk button.on{background:var(--ubg);color:var(--cyan2);font-weight:600}
+body.kb #talk{display:none}
 #row{display:flex;align-items:flex-end;gap:8px}
-#txt{flex:1;resize:none;max-height:120px;min-height:46px;border-radius:14px;border:1px solid var(--line);
+#txt{flex:1;min-width:0;resize:none;max-height:120px;min-height:46px;border-radius:14px;border:1px solid var(--line);
   background:var(--bg2);padding:12px 14px;outline:none}
 #txt:focus{border-color:var(--cyan)}
-#send{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;flex:none}
+#send{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;flex:none;padding:0}
 #send svg{width:20px;height:20px;fill:var(--amber2)}
-#mic{width:58px;height:58px;border-radius:50%;border:0;flex:none;display:grid;place-items:center;
-  background:radial-gradient(circle at 35% 30%,#fcd34d,var(--amber) 60%,#b45309);
-  box-shadow:0 0 0 0 rgba(245,158,11,.5),0 6px 18px rgba(245,158,11,.25);touch-action:none;user-select:none;-webkit-user-select:none}
-#mic svg{width:26px;height:26px;fill:#1a1206}
-#mic.rec{background:radial-gradient(circle at 35% 30%,#a5f3fc,var(--cyan) 60%,#0e7490);animation:pulse 1.2s infinite}
+#mic{width:58px;height:58px;border-radius:50%;border:0;flex:none;display:grid;place-items:center;padding:0;
+  background:radial-gradient(circle at 35% 30%,var(--mic1),var(--amber) 60%,var(--mic3));
+  box-shadow:0 0 0 0 var(--accring),0 6px 18px var(--accglow);touch-action:none;user-select:none;-webkit-user-select:none}
+#mic svg{width:26px;height:26px;fill:var(--onacc)}
+#mic.rec{background:radial-gradient(circle at 35% 30%,var(--rec1),var(--cyan) 60%,var(--rec3));animation:pulse 1.2s infinite}
 #mic.hands{outline:3px solid var(--cyan);outline-offset:3px}
+body.mode-vivo #mic{background:radial-gradient(circle at 35% 30%,var(--tail1),var(--amber) 45%,var(--rec3))}
 body.mode-texto #mic{display:none}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(6,182,212,.55)}100%{box-shadow:0 0 0 18px rgba(6,182,212,0)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 var(--recglow)}100%{box-shadow:0 0 0 18px var(--recglow0)}}
 
 /* ---------- paneles ---------- */
-.sheet{position:fixed;inset:0;z-index:20;background:rgba(3,6,10,.72);display:none;backdrop-filter:blur(4px)}
+.sheet{position:fixed;inset:0;z-index:20;background:var(--scrim);display:none;backdrop-filter:blur(4px)}
 .sheet.open{display:block}
-.card{position:absolute;left:0;right:0;bottom:0;max-height:92dvh;overflow-y:auto;background:var(--bg2);
-  border-top:1px solid var(--line);border-radius:20px 20px 0 0;
+.card{position:absolute;left:0;right:0;bottom:0;max-height:calc(var(--app-h,100dvh) - var(--sat) - 12px);overflow-y:auto;overscroll-behavior:contain;
+  background:var(--bg2);border-top:1px solid var(--line);border-radius:20px 20px 0 0;
   padding:16px calc(16px + var(--sar)) calc(20px + var(--sab)) calc(16px + var(--sal))}
-@media(min-width:720px){.card{left:50%;right:auto;width:640px;transform:translateX(-50%);bottom:24px;border-radius:20px;border:1px solid var(--line)}}
+body.kb .card{padding-bottom:16px}
+@media(min-width:720px){.card{left:50%;right:auto;width:640px;transform:translateX(-50%);bottom:24px;border-radius:20px;border:1px solid var(--line);
+  max-height:calc(var(--app-h,100dvh) - var(--sat) - 48px)}}
 .card h2{margin:0 0 12px;font-size:19px;color:var(--amber2);display:flex;align-items:center;justify-content:space-between}
 .card h3{margin:18px 0 8px;font-size:14px;color:var(--cyan2);text-transform:uppercase;letter-spacing:.8px}
 .card label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
@@ -115,24 +164,32 @@ body.mode-texto #mic{display:none}
 .card input:focus,.card select:focus,.card textarea:focus{border-color:var(--cyan)}
 .card .hint{font-size:12px;color:var(--mut);margin-top:4px}
 .card .hint a{color:var(--cyan2)}
+.card details{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:4px 12px 10px}
+.card summary{cursor:pointer;padding:8px 0;color:var(--mut);font-size:14px}
 .btn{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 14px}
-.btn.pri{background:var(--amber);border-color:var(--amber);color:#1a1206;font-weight:700}
-.btn.danger{border-color:#5b2323;color:#fecaca;background:#2a1414}
+.btn.pri{background:var(--amber);border-color:var(--amber);color:var(--onacc);font-weight:700}
+.btn.danger{border-color:var(--eline);color:var(--etxt);background:var(--ebg)}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
-.sw input{width:22px;height:22px;accent-color:var(--amber)}
+.sw input{width:22px;height:22px;flex:none;accent-color:var(--amber)}
 .range{display:flex;align-items:center;gap:10px}
 .range input{flex:1;accent-color:var(--amber)}
 .range output{font:13px var(--mono);color:var(--amber2);width:40px;text-align:right}
-.mem{font:13px/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;white-space:pre-wrap;color:#cbd5e1}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--panel);
+  border-radius:12px;padding:10px 6px;font-size:14px;color:var(--mut)}
+.seg button.on{border-color:var(--amber);color:var(--amber2);font-weight:700;box-shadow:0 0 0 1px var(--amber) inset}
+.seg i{width:16px;height:16px;border-radius:50%;flex:none;border:1px solid rgba(127,127,127,.5)}
+.mem{font:13px/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;white-space:pre-wrap;color:var(--memtxt)}
 #histList .it{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--panel)}
 #histList .it div{flex:1;min-width:0}
 #histList .it b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #histList .it span{font:12px var(--mono);color:var(--mut)}
 #toast{position:fixed;left:50%;bottom:calc(150px + var(--sab));transform:translateX(-50%);z-index:40;
-  background:#0e2a33;border:1px solid #155e6e;color:var(--cyan2);padding:9px 14px;border-radius:12px;
+  background:var(--ubg);border:1px solid var(--uline);color:var(--cyan2);padding:9px 14px;border-radius:12px;
   font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .25s}
 #toast.show{opacity:1}
+body.kb #toast{bottom:80px}
 
 /* ---------- mascota ---------- */
 .lum .wing{fill:rgba(165,243,252,.22);stroke:rgba(165,243,252,.6);stroke-width:1.5}
@@ -140,7 +197,7 @@ body.mode-texto #mic{display:none}
 .lum .bob{animation:bob 3.2s ease-in-out infinite}
 .lum .halo{transform-box:fill-box;transform-origin:center;animation:glow 3s ease-in-out infinite}
 .lum .tail{transform-box:fill-box;transform-origin:center;animation:tailglow 3s ease-in-out infinite}
-.lum .tip{fill:var(--amber2);transition:fill .3s}
+.lum .tip{fill:var(--tip);transition:fill .3s}
 .lum .eyes{transform-box:fill-box;transform-origin:center;animation:blinkEye 4.6s infinite}
 .lum .pupil{transition:transform .3s}
 .lum .happy,.lum .mouth-open,.lum .think,.lum .ring{opacity:0;transition:opacity .2s}
@@ -180,6 +237,7 @@ body.mode-texto #mic{display:none}
 
 <header>
   <h1><span>Colita</span><small id="provBadge">sin configurar</small></h1>
+  <button class="ib" id="btnVoice" aria-label="Voz de Colita" aria-pressed="true" title="Voz de Colita"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
   <button class="ib" id="btnHist" aria-label="Historial"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></button>
   <button class="ib" id="btnNew" aria-label="Nueva conversación"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   <button class="ib" id="btnSet" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -190,8 +248,8 @@ body.mode-texto #mic{display:none}
 <section id="stage">
   <svg id="mascot" class="lum" viewBox="0 0 220 220" aria-label="Colita">
     <defs>
-      <radialGradient id="gHalo"><stop offset="0" stop-color="#fbbf24" stop-opacity=".75"/><stop offset=".55" stop-color="#f59e0b" stop-opacity=".22"/><stop offset="1" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>
-      <radialGradient id="gTail" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fffbe6"/><stop offset=".35" stop-color="#fde68a"/><stop offset=".8" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></radialGradient>
+      <radialGradient id="gHalo"><stop offset="0" style="stop-color:var(--halo1)" stop-opacity=".75"/><stop offset=".55" style="stop-color:var(--halo2)" stop-opacity=".22"/><stop offset="1" style="stop-color:var(--halo2)" stop-opacity="0"/></radialGradient>
+      <radialGradient id="gTail" cx=".5" cy=".45" r=".6"><stop offset="0" style="stop-color:var(--tail0)"/><stop offset=".35" style="stop-color:var(--tail1)"/><stop offset=".8" style="stop-color:var(--tail2)"/><stop offset="1" style="stop-color:var(--tail3)"/></radialGradient>
       <radialGradient id="gHead" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#5a63a8"/><stop offset="1" stop-color="#2a2f5c"/></radialGradient>
       <filter id="fGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     </defs>
@@ -255,6 +313,13 @@ body.mode-texto #mic{display:none}
 <div class="sheet" id="setSheet"><div class="card">
   <h2>Ajustes <button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
 
+  <h3>Apariencia</h3>
+  <div class="seg" id="themeSeg">
+    <button data-theme="claro"><i style="background:#f4f6f9"></i>Claro</button>
+    <button data-theme="negro"><i style="background:#0b0f14"></i>Negro</button>
+    <button data-theme="neon"><i style="background:#39ff14;box-shadow:0 0 8px #39ff14"></i>Verde neón</button>
+  </div>
+
   <h3>Tú</h3>
   <label for="sName">¿Cómo te llama Colita?</label>
   <input type="text" id="sName" autocomplete="off">
@@ -262,9 +327,8 @@ body.mode-texto #mic{display:none}
   <textarea id="sAbout" placeholder="Ej.: supervisor HSEQ, reparo electrónica, me gusta la astronomía"></textarea>
 
   <h3>Cerebro de IA</h3>
-  <label for="sProv">Proveedor</label>
+  <label for="sProv">Proveedor principal</label>
   <select id="sProv"></select>
-  <div id="provFields"></div>
   <label for="sModel">Modelo</label>
   <select id="sModel"></select>
   <input type="text" id="sModelCustom" placeholder="Otro modelo (escribe el ID exacto)" style="margin-top:6px" autocomplete="off">
@@ -272,6 +336,9 @@ body.mode-texto #mic{display:none}
   <label for="sFbProv">Proveedor de respaldo</label>
   <select id="sFbProv"></select>
   <div class="btns"><button class="btn" id="btnTestAI">Probar conexión</button></div>
+
+  <h3>API keys</h3>
+  <div id="provFields"></div>
 
   <h3>Modo En vivo (Gemini, experimental)</h3>
   <div class="hint" style="margin-top:0">Conversación en tiempo real con voz natural: puedes interrumpirla al hablar. Usa tu API key de Gemini. Si tu cuenta gratis no tiene cupo para el modelo elegido, Colita te avisa y puedes volver a Manos libres.</div>
@@ -321,15 +388,18 @@ body.mode-texto #mic{display:none}
 <!-- Bienvenida -->
 <div class="sheet" id="welSheet"><div class="card">
   <h2>¡Hola! Soy Colita</h2>
-  <p style="margin:0 0 6px;color:var(--mut)">Una luciérnaga de la Amazonía que enseña conversando. Antes de empezar, dos datos.</p>
+  <p style="margin:0 0 6px;color:var(--mut)">Una luciérnaga de la Amazonía que enseña conversando. Antes de empezar, tu nombre y al menos una API key.</p>
   <label for="wName">¿Cómo te llamo?</label>
   <input type="text" id="wName" autocomplete="off" placeholder="Tu nombre">
-  <label for="wKey">API key de Groq (gratis)</label>
+  <label for="wKey">API key de Groq (gratis, la más rápida)</label>
   <input type="password" id="wKey" autocomplete="off" placeholder="gsk_…">
   <div class="hint">La sacas en <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>.</div>
   <label for="wGem">API key de Gemini (gratis, respaldo y modo En vivo)</label>
   <input type="password" id="wGem" autocomplete="off" placeholder="AIza…">
   <div class="hint">La sacas en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Es opcional, pero sin ella no tienes respaldo ni modo En vivo.</div>
+  <label for="wMis">API key de Mistral (capa gratis, opcional)</label>
+  <input type="password" id="wMis" autocomplete="off" placeholder="Pega tu key de Mistral">
+  <div class="hint">La sacas en <a href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener">console.mistral.ai/api-keys</a>. Sirve como cerebro principal o de respaldo.</div>
   <div class="btns"><button class="btn pri" id="btnStart">Empezar</button></div>
 </div></div>
 
@@ -382,13 +452,13 @@ const DB = {
 /* ---------- Configuración ---------- */
 const PROVIDERS = {
   groq:     { label: 'Groq (gratis)', kind: 'openai', url: 'https://api.groq.com/openai/v1/chat/completions',
-              models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'], keyHint: 'console.groq.com/keys' },
+              models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'], keyHint: 'console.groq.com/keys', free: true },
   gemini:   { label: 'Google Gemini (gratis)', kind: 'openai', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
-              models: ['gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview'], keyHint: 'aistudio.google.com/apikey' },
+              models: ['gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview'], keyHint: 'aistudio.google.com/apikey', free: true },
   openai:   { label: 'OpenAI (API key)', kind: 'openai', url: 'https://api.openai.com/v1/chat/completions',
               models: ['gpt-5.5', 'gpt-5-mini', 'gpt-4.1-mini'], keyHint: 'platform.openai.com/api-keys' },
-  mistral:  { label: 'Mistral', kind: 'openai', url: 'https://api.mistral.ai/v1/chat/completions',
-              models: ['mistral-large-latest', 'mistral-medium-latest', 'mistral-small-latest'], keyHint: 'console.mistral.ai' },
+  mistral:  { label: 'Mistral (capa gratis)', kind: 'openai', url: 'https://api.mistral.ai/v1/chat/completions',
+              models: ['mistral-small-latest', 'mistral-medium-latest', 'mistral-large-latest', 'ministral-8b-latest'], keyHint: 'console.mistral.ai/api-keys', free: true },
   anthropic:{ label: 'Anthropic Claude', kind: 'anthropic', url: 'https://api.anthropic.com/v1/messages',
               models: ['claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-opus-5-5'], keyHint: 'console.anthropic.com' }
 };
@@ -409,11 +479,11 @@ const LIVE_VOICES = [['Leda', 'juvenil'], ['Sulafat', 'cálida'], ['Aoede', 'lig
 const DEFAULTS = {
   provider: 'groq', fallback: true, fbProv: 'gemini',
   keys: { groq: '', openai: '', mistral: '', gemini: '', anthropic: '' },
-  model: { groq: 'openai/gpt-oss-120b', openai: 'gpt-5.5', mistral: 'mistral-large-latest', gemini: 'gemini-3.5-flash', anthropic: 'claude-sonnet-5-5' },
+  model: { groq: 'openai/gpt-oss-120b', openai: 'gpt-5.5', mistral: 'mistral-small-latest', gemini: 'gemini-3.5-flash', anthropic: 'claude-sonnet-5-5' },
   custom: {},
   live: { model: LIVE_MODELS[0], custom: '', voice: 'Leda', mute: false },
   autoSpeak: true, voice: '', voiceEn: '', rate: 1.0, pitch: 1.18, lang: 'es-PE',
-  haptics: true, talk: 'ptt', mode: 'libre'
+  haptics: true, talk: 'ptt', mode: 'libre', theme: 'negro'
 };
 const emptyMem = () => ({ nivel: '', tema: '', logros: [], dificultades: [] });
 
@@ -795,17 +865,14 @@ async function send(text) {
   const el = addMsg('bot', '', { noSay: true }); el.classList.add('cursor');
 
   let raw = '', spoken = 0, firstChunk = false;
-  const speak = S.autoSpeak;
   const onDelta = d => {
-    if (!firstChunk) { firstChunk = true; if (!speak) face('idle', 'Escribiendo…'); }
+    if (!firstChunk) { firstChunk = true; if (!S.autoSpeak) face('thinking', 'Escribiendo…'); }
     raw += d;
     const vis = visibleOf(raw);
     el.innerHTML = md(vis); scrollDown();
-    if (speak) {
-      const parts = splitSentences(vis.slice(spoken), false);
-      parts.forEach(s => Speaker.push(s));
-      spoken = vis.length - parts.rest.length;
-    }
+    const parts = splitSentences(vis.slice(spoken), false);
+    if (S.autoSpeak) parts.forEach(s => Speaker.push(s)); // se lee si la voz está activa en este momento
+    spoken = vis.length - parts.rest.length;
   };
 
   const history = chat.messages.slice(-20).map(m => ({ role: m.role, content: m.content }));
@@ -835,7 +902,7 @@ async function send(text) {
 
   const vis = visibleOf(raw);
   if (ok && vis) {
-    if (speak) { const parts = splitSentences(vis.slice(spoken), true); parts.forEach(s => Speaker.push(s)); }
+    if (S.autoSpeak) { const parts = splitSentences(vis.slice(spoken), true); parts.forEach(s => Speaker.push(s)); }
     addSay(el, vis);
     chat.messages.push({ role: 'assistant', content: vis, ts: Date.now(), prov: usedProv });
     if (applyMemory(raw)) happy();
@@ -851,7 +918,7 @@ async function send(text) {
 
 function backupProv(prov) {
   if (!S.fallback) return null;
-  const order = [S.fbProv, 'groq', 'gemini'].filter((p, i, a) => p && p !== prov && a.indexOf(p) === i);
+  const order = [S.fbProv, 'groq', 'gemini', 'mistral'].filter((p, i, a) => p && p !== prov && a.indexOf(p) === i);
   return order.find(p => providerReady(p)) || null;
 }
 
@@ -984,6 +1051,7 @@ const Live = {
   },
 
   play(b64) {
+    if (!S.autoSpeak) return; // voz desactivada: en vivo solo muestra el texto
     const bin = atob(b64), len = bin.length >> 1;
     if (!len) return;
     const buf = this.ctxOut.createBuffer(1, len, 24000), ch = buf.getChannelData(0);
@@ -1153,10 +1221,56 @@ async function renderHist() {
 }
 function confirmInline(it) {
   if (it.dataset.armed) return true;
-  it.dataset.armed = 1; const b = it.querySelector('[data-del]'); b.style.borderColor = '#f87171';
+  it.dataset.armed = 1; const b = it.querySelector('[data-del]'); b.style.borderColor = 'var(--bad)';
   toast('Toca otra vez la papelera para eliminar'); setTimeout(() => { delete it.dataset.armed; b.style.borderColor = ''; }, 3000);
   return false;
 }
+
+/* ---------- voz de Colita y tema ---------- */
+function setSpeak(on, quiet) {
+  S.autoSpeak = !!on; saveS();
+  const b = $('#btnVoice'); b.classList.toggle('off', !on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.title = on ? 'Colita habla (toca para silenciarla)' : 'Colita en silencio (toca para que hable)';
+  if ($('#sAutoSpeak')) $('#sAutoSpeak').checked = !!on;
+  if (!on) { Speaker.stop(); if (Live.on) Live.stopPlayback(); if (!thinking) face('idle', Live.on ? 'En vivo: solo texto' : MODES[S.mode].status); }
+  if (!quiet) toast(on ? 'Colita vuelve a hablar' : 'Colita en silencio: solo te escribe');
+}
+$('#btnVoice').onclick = () => { buzz(); Voice.unlock(); setSpeak(!S.autoSpeak); };
+
+const THEME_BAR = { negro: '#0b0f14', claro: '#f4f6f9', neon: '#020804' };
+function applyTheme(t) {
+  if (!THEME_BAR[t]) t = 'negro';
+  S.theme = t;
+  if (t === 'negro') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  $('meta[name="theme-color"]').setAttribute('content', THEME_BAR[t]);
+  try { localStorage.setItem('colita-theme', t); } catch (e) {}
+  $$('#themeSeg button').forEach(b => b.classList.toggle('on', b.dataset.theme === t));
+  const SB = isNative ? plug('SystemBars') : null; // íconos de la barra de estado legibles en cada tema
+  if (SB && SB.setStyle) SB.setStyle({ style: t === 'claro' ? 'LIGHT' : 'DARK' }).catch(() => {});
+}
+$$('#themeSeg button').forEach(b => b.onclick = () => { buzz(); applyTheme(b.dataset.theme); saveS(); });
+
+/* ---------- ajuste al área visible (teclado, barras del sistema, rotación) ---------- */
+function fitViewport() {
+  const vv = window.visualViewport;
+  const h = vv ? vv.height : window.innerHeight;
+  const root = document.documentElement.style;
+  root.setProperty('--app-h', Math.round(h) + 'px');
+  root.setProperty('--app-y', Math.round(vv ? vv.offsetTop : 0) + 'px');
+  // teclado abierto: el área visible quedó bastante más baja que la ventana, o hay un campo enfocado y la ventana se encogió
+  const ae = document.activeElement;
+  const typing = ae && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && !/checkbox|range|file/.test(ae.type)));
+  const kb = typing && (window.innerHeight - h > 120 || (fitViewport.base && fitViewport.base - window.innerHeight > 120));
+  if (!typing) fitViewport.base = Math.max(fitViewport.base || 0, window.innerHeight);
+  document.body.classList.toggle('kb', !!kb);
+  if (vv && !vv.offsetTop && window.scrollY) window.scrollTo(0, 0);
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', fitViewport); visualViewport.addEventListener('scroll', fitViewport); }
+window.addEventListener('resize', fitViewport);
+window.addEventListener('orientationchange', () => { fitViewport.base = 0; setTimeout(fitViewport, 300); });
+document.addEventListener('focusin', () => setTimeout(fitViewport, 50));
+document.addEventListener('focusout', () => setTimeout(fitViewport, 120));
+fitViewport();
 
 /* ---------- ajustes ---------- */
 function fillSettings() {
@@ -1179,19 +1293,21 @@ function fillSettings() {
     return `<option value="">Automática${auto ? ' (' + esc(auto.name) + ')' : ''}</option>` + vs.map(v => `<option value="${esc(v.name)}"${v.name === cur ? ' selected' : ''}>${esc(v.name)} · ${v.lang}</option>`).join('');
   };
   $('#sVoice').innerHTML = opts('es', S.voice); $('#sVoiceEn').innerHTML = opts('en', S.voiceEn);
+  $$('#themeSeg button').forEach(b => b.classList.toggle('on', b.dataset.theme === (S.theme || 'negro')));
   renderMem();
 }
 function renderProvFields() {
   const p = $('#sProv').value; const pv = PROVIDERS[p];
-  let h = '';
-  h = `<label for="fKey">API key de ${pv.label}</label><input type="password" id="fKey" value="${esc(S.keys[p] || '')}" autocomplete="off" placeholder="Pega tu key">
-      <div class="hint">La consigues en ${pv.keyHint}.</div>`;
-  $('#provFields').innerHTML = h;
+  const field = k => { const v = PROVIDERS[k];
+    return `<label for="key-${k}">${v.label}${k === S.provider ? ' · principal' : ''}</label><input type="password" id="key-${k}" data-k="${k}" value="${esc(S.keys[k] || '')}" autocomplete="off" placeholder="Pega tu key">
+      <div class="hint">La consigues en <a href="https://${v.keyHint}" target="_blank" rel="noopener">${v.keyHint}</a>.</div>`; };
+  const free = Object.keys(PROVIDERS).filter(k => PROVIDERS[k].free), paid = Object.keys(PROVIDERS).filter(k => !PROVIDERS[k].free);
+  $('#provFields').innerHTML = free.map(field).join('') +
+    `<details${paid.some(k => S.keys[k] || k === S.provider) ? ' open' : ''}><summary>Proveedores de pago</summary>${paid.map(field).join('')}</details>`;
   const cur = S.model[p] || pv.models[0];
   $('#sModel').innerHTML = pv.models.map(m => `<option${m === cur ? ' selected' : ''}>${m}</option>`).join('');
   $('#sModelCustom').value = S.custom[p] || '';
-  const save = () => { S.keys[p] = ($('#fKey').value || '').trim(); saveS(); setBadge(); };
-  $$('#provFields input').forEach(i => { i.oninput = save; i.onkeydown = () => buzz(4); });
+  $$('#provFields input').forEach(i => { i.oninput = () => { S.keys[i.dataset.k] = i.value.trim(); saveS(); setBadge(); }; i.onkeydown = () => buzz(4); });
 }
 $('#sProv').onchange = () => { S.provider = $('#sProv').value; saveS(); renderProvFields(); setBadge(); };
 $('#sModel').onchange = () => { S.model[$('#sProv').value] = $('#sModel').value; saveS(); setBadge(); };
@@ -1204,7 +1320,7 @@ $('#sLiveModel').onchange = e => { S.live.model = e.target.value; saveS(); };
 $('#sLiveCustom').oninput = e => { S.live.custom = e.target.value.trim(); saveS(); };
 $('#sLiveVoice').onchange = e => { S.live.voice = e.target.value; saveS(); };
 $('#sLiveMute').onchange = e => { S.live.mute = e.target.checked; saveS(); };
-$('#sAutoSpeak').onchange = e => { S.autoSpeak = e.target.checked; saveS(); if (!S.autoSpeak) Speaker.stop(); };
+$('#sAutoSpeak').onchange = e => setSpeak(e.target.checked, true);
 $('#sHaptics').onchange = e => { S.haptics = e.target.checked; saveS(); };
 $('#sRate').oninput = e => { S.rate = +e.target.value; $('#oRate').textContent = S.rate.toFixed(2); saveS(); };
 $('#sPitch').oninput = e => { S.pitch = +e.target.value; $('#oPitch').textContent = S.pitch.toFixed(2); saveS(); };
@@ -1282,19 +1398,21 @@ function setBadge() {
 /* ---------- bienvenida ---------- */
 $('#btnStart').onclick = async () => {
   buzz(); Voice.unlock();
-  const n = $('#wName').value.trim(); const k = $('#wKey').value.trim(); const g = $('#wGem').value.trim();
+  const n = $('#wName').value.trim(); const k = $('#wKey').value.trim(); const g = $('#wGem').value.trim(); const mi = $('#wMis').value.trim();
   if (!n) { toast('Dime cómo te llamo'); $('#wName').focus(); return; }
   P.name = n; await saveP();
   if (k) S.keys.groq = k;
   if (g) S.keys.gemini = g;
-  if (!k && g) S.provider = 'gemini';
+  if (mi) S.keys.mistral = mi;
+  if (!k) S.provider = g ? 'gemini' : mi ? 'mistral' : S.provider;
+  if (S.provider === 'groq' && !g && mi) S.fbProv = 'mistral';
   await saveS();
   $('#welSheet').classList.remove('open'); setBadge();
   await newChat();
   if (S.autoSpeak) Speaker.push(`¡Hola, ${n}! Soy Colita. Mi luz se enciende cuando aprendemos algo juntos. ¿Empezamos?`);
-  if (!k && !g) { toast('Agrega una API key de Groq o Gemini en Ajustes'); }
+  if (!k && !g && !mi) { toast('Agrega una API key de Groq, Gemini o Mistral en Ajustes'); }
 };
-$('#wName').addEventListener('keydown', () => buzz(4));
+$$('#welSheet input').forEach(i => i.addEventListener('keydown', () => buzz(4)));
 
 /* ---------- arranque ---------- */
 (async function init() {
@@ -1304,6 +1422,8 @@ $('#wName').addEventListener('keydown', () => buzz(4));
   const p = await DB.get('profile'); if (p) P = { ...P, ...p };
   const m = await DB.get('memory'); if (m) for (const k of Object.keys(MODES)) if (m[k]) M[k] = { ...emptyMem(), ...m[k] };
   if (!MODES[S.mode]) S.mode = 'libre';
+  if (S.model.mistral === 'mistral-large-latest' && !S.keys.mistral) S.model.mistral = DEFAULTS.model.mistral; // más rápido para conversar
+  applyTheme(S.theme); setSpeak(S.autoSpeak, true);
   renderModes(); setTalk(S.talk); setBadge();
   Voice.load();
   if (!Rec.supported() && (S.talk === 'ptt' || S.talk === 'manos')) { setTalk('texto'); toast('Este navegador no permite dictado: usa Solo texto.', 4000); }

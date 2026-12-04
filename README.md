@@ -6,6 +6,7 @@ Esta variante funciona solo con tu Xiaomi, sin laptop ni gateway. Usa dos servic
 |---|---|---|
 | Cerebro principal | **Groq** (`openai/gpt-oss-120b`) | Responde rápido, y en voz eso se nota |
 | Respaldo automático | **Gemini** (`gemini-3.5-flash`) | Si Groq falla o llegas a su límite, Colita sigue con Gemini sin cortarte |
+| Alternativa | **Mistral** (`mistral-small-latest`) | Puede ser cerebro principal o respaldo; capa gratis en console.mistral.ai |
 | Modo **En vivo** (experimental) | **Gemini Live** | Conversación voz a voz con voz natural; la puedes interrumpir hablando |
 | Voz en los otros modos | Motor de voz de Android | Gratis e ilimitada, y funciona sin internet |
 
@@ -17,10 +18,18 @@ Esta variante funciona solo con tu Xiaomi, sin laptop ni gateway. Usa dos servic
 - Los modelos se actualizaron a los vigentes en diciembre de 2026.
 - La firma de la APK es fija, así que actualizas sin desinstalar.
 
-## 1. Saca tus dos keys (gratis)
+## Novedades v1.1
+
+- **Mistral** como proveedor: pega su key al empezar o en *Ajustes → API keys*. Todas las keys quedan juntas en esa sección.
+- **Botón de voz** en la cabecera (el parlante): activa o silencia a Colita al instante. En silencio solo te escribe; el botón de cada mensaje sigue leyéndolo si lo tocas. En modo En vivo, silenciarla muestra solo el texto.
+- **Temas** claro, negro y verde neón en *Ajustes → Apariencia*.
+- **Ajuste a la pantalla**: respeta la barra de estado y la de navegación en Android (Capacitor 9, `insetsHandling: css`) y en iPhone, y con el teclado abierto esconde la mascota para que el chat y la caja de texto queden a la vista.
+
+## 1. Saca tus keys (gratis)
 
 1. **Groq:** entra a console.groq.com/keys, toca *Create API Key* y cópiala (empieza con `gsk_`).
 2. **Gemini:** entra a aistudio.google.com/apikey, toca *Create API key* y cópiala (empieza con `AIza`).
+3. **Mistral (opcional):** entra a console.mistral.ai/api-keys, crea una key y cópiala.
 
 ## 2. Sube el proyecto a GitHub desde Termux
 
@@ -90,7 +99,7 @@ En cualquier modo, tocar la luciérnaga la calla.
 
 ## 7. Actualizar
 
-- Si cambias `www/index.html`, sube `CACHE` en `www/sw.js` (`colita-libre-v2`…).
+- Si cambias `www/index.html`, sube `CACHE` en `www/sw.js` (`colita-libre-v3`…).
 - Con `git add . && git commit -m "cambio" && git push` se recompila la APK, y con la firma fija la instalas encima sin perder datos.
 
 ## Si algo falla

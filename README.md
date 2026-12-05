@@ -18,6 +18,11 @@ Esta variante funciona solo con tu Xiaomi, sin laptop ni gateway. Usa dos servic
 - Los modelos se actualizaron a los vigentes en diciembre de 2026.
 - La firma de la APK es fija, así que actualizas sin desinstalar.
 
+## Novedades v1.4
+
+- **Nueva mascota: gatita voxel** (blanca, atigrada en gris, orejas rosadas, bigotes y cola rayada). Mueve la cola todo el tiempo, sacude las orejas y mueve los bigotes al hablar. Emociones: feliz con corazón y patita que saluda, celebra saltando con las patitas arriba, sorprendida con orejas paradas, triste con orejas caídas y lágrimas azules, se cae mareada, curiosa con "?", enfocada y dormida.
+- **Tamaño de letra** de los mensajes en *Ajustes → Apariencia*: Chica, Normal, Grande y Muy grande.
+
 ## Novedades v1.3
 
 - **Nueva mascota: pingüina voxel** (bloques negro, blanco y naranja). Reacciona según la conversación: feliz con saltitos, celebra saltando con las aletas arriba, se sorprende con ojos grandes, se pone triste con lágrima, se cae mareada cuando se equivoca. Mueve el pico al hablar, ladea la cabeza con un "?" cuando te escucha, frunce las cejas al pensar y se duerme con zetas tras 90 s sin uso.
@@ -92,7 +97,7 @@ Si el workflow *Publicar PWA* falló en el primer push porque Pages aún no esta
 | **En vivo** | Un toque abre la sesión y otro la cierra. Hablas como en una llamada y puedes interrumpirla | Para la conversación más natural |
 | **Texto** | Escribes y ella responde con voz | Cuando no puedes hablar en voz alta |
 
-En cualquier modo, tocar a la pingüina la calla.
+En cualquier modo, tocar a la gatita la calla.
 
 ### Sobre el modo En vivo (léelo)
 
@@ -110,7 +115,7 @@ En cualquier modo, tocar a la pingüina la calla.
 
 ## 7. Actualizar
 
-- Si cambias `www/index.html`, sube `CACHE` en `www/sw.js` (`colita-libre-v5`…).
+- Si cambias `www/index.html`, sube `CACHE` en `www/sw.js` (`colita-libre-v7`…).
 - Con `git add . && git commit -m "cambio" && git push` se recompila la APK, y con la firma fija la instalas encima sin perder datos.
 
 ## Si algo falla

@@ -1661,13 +1661,13 @@ ${lib}
 
 Acciones posibles:
 {"tipo":"pedir_archivo","acepta":"pdf|imagen|documento|cualquiera"} muestra un botón para subir archivos. Úsala cuando te pida algo y falte el archivo; en tu texto pídele que lo suba con calidez.
-{"tipo":"convertir","archivos":["A1","A2"],"unir":true,"nombre":"…"} Word, PowerPoint, Excel, imágenes o texto a PDF. "unir":false crea un PDF por archivo.
+{"tipo":"convertir","archivos":["A1","A2"],"unir":true,"nombre":"…","orientacion":"auto|vertical|horizontal"} Word, PowerPoint, Excel, imágenes o texto a PDF. "unir":false crea un PDF por archivo. Cada hoja sale vertical u horizontal según su foto; usa "orientacion" solo si lo pide.
 {"tipo":"extraer","archivo":"A1","paginas":"3","nombre":"…"} PDF nuevo solo con esas páginas.
 {"tipo":"eliminar","archivo":"A1","paginas":"2,4"} copia sin esas páginas.
 {"tipo":"rotar","archivo":"A1","paginas":"todas","grados":90}
 {"tipo":"dividir","archivo":"A1","rangos":"1-3,4-6"} o {"tipo":"dividir","archivo":"A1","cada":1} para cada página aparte.
 {"tipo":"unir","archivos":["R1","L2"],"nombre":"…"}
-{"tipo":"comprimir","archivo":"A1","nivel":"ligera|media|fuerte"} (media si no dice; ligera conserva el texto seleccionable).
+{"tipo":"comprimir","archivo":"A1"} lo deja por debajo de 1 MB con la mejor calidad posible. Solo si pide un nivel, agrega "nivel":"ligera|media|fuerte".
 {"tipo":"numerar","archivo":"A1","formato":"n|pn|pnt|nt","posicion":"bc|br|tr","saltar_caratula":false} (n="1", pn="Página 1", pnt="Página 1 de 9", nt="1 / 9"; bc abajo centro, br abajo derecha, tr arriba derecha).
 {"tipo":"renombrar","archivo":"R1","nombre":"…"}
 {"tipo":"editar","archivo":"R1","pagina":2} abre el editor para que escriba, firme, tape, resalte o cambie texto con sus dedos.
@@ -1676,6 +1676,7 @@ Reglas de archivos:
 - Páginas: "3", "1-3,5", "8-fin", "fin" (la última), "todas".
 - Usa solo referencias de las listas. "esto", "el archivo", "el PDF" o "lo que te pasé" es el último que subió; "ese" o "el que me diste" es el último resultado; "ultimo" sirve como referencia al archivo más reciente.
 - Si el archivo no es PDF y pide páginas, comprimir o numerar, la app lo convierte primero.
+- Regla automática: cuando el archivo original o el resultado pesa más de 2 MB, la app entrega el PDF optimizado por debajo de 1 MB. Si la nota de entrega dice "optimizado", menciónalo en una frase corta en tu siguiente respuesta solo si viene al caso.
 - Para varias tareas en cadena ("conviértelo y comprímelo") pon una etiqueta por tarea, en orden; la segunda usa "ultimo".
 - Si falta un dato que cambia el resultado (qué páginas quiere, cuál de varios archivos), pregúntalo sin etiqueta. Si es obvio, hazlo directo.
 - Cuando acabe de subir archivos sin decir qué quiere, y antes no pidió nada, pregúntale qué hacer con ellos.`;
@@ -1720,6 +1721,7 @@ function addUpload(el, acepta) {
 }
 
 function deliver(entry, extra) {
+  if (entry.auto && !extra) extra = `optimizado de ${kb(entry.auto.before)}`;
   const fe = regFile('res', { id: entry.id, name: entry.name, type: 'pdf', pages: entry.pages, size: entry.size });
   renderCard(entry.id, extra, entry);
   chat.messages.push({ role: 'assistant', content: '', ts: Date.now(), card: { id: entry.id, extra: extra || '' }, note: `(Entregué ${fileLine(fe)}${extra ? ' · ' + extra : ''})` });

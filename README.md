@@ -18,6 +18,21 @@ Esta variante funciona solo con tu Xiaomi, sin laptop ni gateway. Usa dos servic
 - Los modelos se actualizaron a los vigentes en diciembre de 2026.
 - La firma de la APK es fija, así que actualizas sin desinstalar.
 
+## Novedades v1.8: fotos en su sentido y PDF livianos
+
+**Orientación según cada foto**
+- Cada hoja sale vertical u horizontal según su imagen. Si unes fotos mezcladas, cada página respeta la suya.
+- Colita lee la rotación que guarda la cámara del celular (EXIF) y corrige las fotos que llegan "acostadas".
+- En *Convertir a PDF* puedes forzar *Siempre vertical* o *Siempre horizontal*. En el chat basta decir "ponlas todas verticales".
+
+**Compresión automática con calidad**
+- Si el archivo original o el PDF resultante pesa **más de 2 MB**, Colita entrega el PDF **por debajo de 1 MB**.
+- Primero intenta reducirlo sin tocar la calidad, conservando el texto seleccionable. Si no basta, reparte el peso entre las páginas: las páginas simples gastan poco y dejan espacio a las fotos. Baja la calidad y la resolución solo lo necesario, desde 200 ppp, y nunca debajo de un mínimo legible.
+- Funciona al convertir, unir, extraer, cortar, rotar, numerar y guardar copias, desde el chat y desde las herramientas.
+- Pruebas: 3 fotos de 2.6 MB unidas → 662 KB · PDF de 12 MB → página extraída de 909 KB · "comprímelo" sobre 12 MB → 901 KB.
+- Puedes apagarlo en *Convertir a PDF → Si pesa más de 2 MB…*. El PDF que importas o adjuntas tal cual no se modifica, solo los resultados.
+- "Comprímelo" en el chat usa la misma regla (menos de 1 MB). Si pides "compresión ligera", "media" o "fuerte", usa ese nivel.
+
 ## Novedades v1.7: pídele a Colita tus PDF conversando
 
 Ya no necesitas entrar a las herramientas: le hablas o escribes y Colita lo hace en el chat.

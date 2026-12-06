@@ -95,10 +95,12 @@ async function addToLibrary(bytes, name) {
 
 /* ---------- tamaños de página (puntos PDF) ---------- */
 const SIZES = { a4: [595.28, 841.89], carta: [612, 792], oficio: [612, 1008] };
+/* hoja vertical u horizontal según cada imagen (o forzada por el usuario) */
 function pageFor(opts, w, h) {
   if (opts.size === 'auto') return [w, h];
   let [pw, ph] = SIZES[opts.size] || SIZES.a4;
-  if (w > h) [pw, ph] = [ph, pw];
+  const land = opts.orient === 'h' ? true : opts.orient === 'v' ? false : w > h * 1.02;
+  if (land) [pw, ph] = [ph, pw];
   return [pw, ph];
 }
 
@@ -139,6 +141,39 @@ function fitCanvas(src, max = 3000) {
   c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c;
 }
 
+/* lee la orientación EXIF y el tamaño real guardado en un JPEG */
+async function jpegInfo(file) {
+  const info = { o: 1, w: 0, h: 0 };
+  try {
+    const b = new DataView(await file.slice(0, 262144).arrayBuffer());
+    if (b.getUint16(0) !== 0xFFD8) return info;
+    let o = 2;
+    while (o < b.byteLength - 9) {
+      const m = b.getUint16(o); if ((m & 0xFF00) !== 0xFF00) break;
+      const len = b.getUint16(o + 2);
+      if (m === 0xFFE1 && b.getUint32(o + 4) === 0x45786966) {
+        const t = o + 10, le = b.getUint16(t) === 0x4949, ifd = t + b.getUint32(t + 4, le), n = b.getUint16(ifd, le);
+        for (let i = 0; i < n; i++) { const e = ifd + 2 + i * 12; if (b.getUint16(e, le) === 0x0112) { info.o = b.getUint16(e + 8, le); break; } }
+      }
+      if (m >= 0xFFC0 && m <= 0xFFC3) { info.h = b.getUint16(o + 5); info.w = b.getUint16(o + 7); break; }
+      o += 2 + len;
+    }
+  } catch (e) { /* sin EXIF */ }
+  return info;
+}
+/* si la foto dice "estoy girada" (EXIF 5-8) y el navegador no la giró, la giramos aquí */
+async function fixExif(file, c, bw, bh) {
+  if (!/jpe?g|jfif/i.test(file.type + extOf(file))) return c;
+  const x = await jpegInfo(file);
+  if (x.o < 5 || !x.w || x.w === x.h) return c;
+  const notRotated = bw === x.w && bh === x.h;
+  if (!notRotated) return c;
+  const r = whiteCanvas(c.height, c.width), g = r.getContext('2d');
+  if (x.o === 6 || x.o === 5) { g.translate(r.width, 0); g.rotate(Math.PI / 2); }
+  else { g.translate(0, r.height); g.rotate(-Math.PI / 2); }
+  g.drawImage(c, 0, 0); return r;
+}
+
 /* imágenes: devuelve una o varias páginas (TIFF multipágina) como canvas */
 async function imageCanvases(file) {
   const e = extOf(file);
@@ -172,7 +207,9 @@ async function imageCanvases(file) {
   }
   try {
     const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    const c = fitCanvas(bmp); bmp.close && bmp.close(); return [c];
+    let c = fitCanvas(bmp); const bw = bmp.width, bh = bmp.height; bmp.close && bmp.close();
+    c = await fixExif(file, c, bw, bh);
+    return [c];
   } catch (err) {
     const url = URL.createObjectURL(file);
     try { const img = new Image(); img.src = url; await img.decode(); return [fitCanvas(img)]; }
@@ -499,7 +536,7 @@ const I = {
   share: '<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>'
 };
 
-let ui = { tab: 'conv', queue: [], opts: { size: 'a4', margin: true, merge: true, name: '', cloud: false, excelPortrait: false } };
+let ui = { tab: 'conv', queue: [], opts: { size: 'a4', orient: 'auto', margin: true, merge: true, name: '', cloud: false, excelPortrait: false } };
 
 function build() {
   if ($p('#pdfView')) return;
@@ -545,6 +582,9 @@ function renderConv() {
       <div class="pxSeg" data-k="margin"><button data-v="1">Con margen</button><button data-v="0">Sin margen</button></div>
       <label>Hojas de Excel</label>
       <div class="pxSeg" data-k="excelPortrait"><button data-v="0">Horizontal</button><button data-v="1">Vertical</button></div>
+      <label>Orientación de la hoja (fotos e imágenes)</label>
+      <div class="pxSeg" data-k="orient"><button data-v="auto">Según cada foto</button><button data-v="v">Siempre vertical</button><button data-v="h">Siempre horizontal</button></div>
+      <div class="sw" style="border:0;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px"><span style="font-size:14px">Si pesa más de 2 MB, entregar el PDF optimizado por debajo de 1 MB</span><input type="checkbox" id="pxAuto" class="pxCheck"${ctx.getS().pdfAuto !== false ? ' checked' : ''}></div>
       <details class="pxAdv"><summary>Opciones avanzadas: alta fidelidad con CloudConvert</summary>
         <div class="pxHint">Convierte en los servidores de CloudConvert, con el mismo motor de Office. Sirve para .doc, .ppt, .odt, .rtf y otros formatos antiguos, y para que Word y PowerPoint salgan idénticos. Plan gratis con cupo diario limitado. Tus archivos se suben a sus servidores: no lo uses con documentos confidenciales.</div>
         <label for="pxCK">API key de CloudConvert</label>
@@ -571,6 +611,7 @@ function renderConv() {
   $p('#pxName').oninput = e => { o.name = e.target.value; };
   $p('#pxCK').oninput = e => ctx.setS('pdfCloudKey', e.target.value.trim());
   $p('#pxCloud').onchange = e => { o.cloud = e.target.checked; };
+  $p('#pxAuto').onchange = e => { buzz(); ctx.setS('pdfAuto', e.target.checked); };
   $p('#pxGo').onclick = convertQueue;
 }
 function renderConvOpts() {
@@ -635,15 +676,16 @@ async function convertQueue() {
     if (o.merge && results.length > 1) {
       go.textContent = 'Uniendo…';
       const name = o.name.trim() || baseName(results[0].it.file.name);
-      saved.push(await addToLibrary(await mergePdfs(results.map(r => r.bytes)), name));
+      const src = results.reduce((a, r) => a + (r.it.file.size || 0), 0);
+      saved.push(await saveOut(await mergePdfs(results.map(r => r.bytes)), name, src, t => { go.textContent = t + '…'; }));
     } else {
       for (const r of results) {
         const name = results.length === 1 && o.name.trim() ? o.name.trim() : baseName(r.it.file.name);
-        saved.push(await addToLibrary(r.bytes, name));
+        saved.push(await saveOut(r.bytes, name, r.it.file.size, t => { go.textContent = `${r.it.file.name}: ${t}…`; }));
       }
     }
     ui.queue = ui.queue.filter(it => it.err); o.name = '';
-    toast(saved.length === 1 ? `Listo: ${saved[0].name} (${saved[0].pages} págs.)` : `Listo: ${saved.length} PDF guardados en Mis PDF`, 3500);
+    toast(saved.length === 1 ? `Listo: ${saved[0].name} (${saved[0].pages} págs., ${fmtSize(saved[0].size)})${autoNote(saved[0])}` : `Listo: ${saved.length} PDF guardados en Mis PDF`, 4500);
     setTab('lib');
   } catch (e) { toast('Error al guardar: ' + (e.message || e), 5000); }
   finally { busy = false; go.disabled = false; go.textContent = 'Convertir a PDF'; }
@@ -673,7 +715,7 @@ async function renderLib() {
     buzz(); const sel = files.filter(f => libSel.has(f.id)).reverse(); // en el orden en que los creaste
     const name = await ask('Unir PDF', 'Nombre del nuevo PDF', baseName(sel[0].name) + ' unido');
     if (name === null) return;
-    try { const f = await addToLibrary(await mergePdfs(sel.map(f => f.bytes)), name); libSel.clear(); toast(`Listo: ${f.name} (${f.pages} págs.)`); renderLib(); }
+    try { const f = await saveOut(await mergePdfs(sel.map(f => f.bytes)), name, sel.reduce((a, x) => a + x.size, 0)); libSel.clear(); toast(`Listo: ${f.name} (${f.pages} págs.)${autoNote(f)}`, 4500); renderLib(); }
     catch (e) { toast('No pude unirlos: ' + e.message, 5000); }
   };
   body.querySelectorAll('.pxItem').forEach(row => {
@@ -775,6 +817,73 @@ async function compressBytes(src, lvl, prog = () => {}) {
   }
   return bytes;
 }
+
+/* =========================================================
+   COMPRESIÓN AUTOMÁTICA: si el archivo pesa más de 2 MB, Colita
+   entrega el PDF por debajo de 1 MB con la mejor calidad posible
+   ========================================================= */
+const AUTO_FROM = 2 * 1024 * 1024;   // dispara sobre 2 MB
+const AUTO_MAX = 1000 * 1000;        // entrega por debajo de 1 MB
+const autoOn = () => !ctx || ctx.getS().pdfAuto !== false;
+
+async function fitUnder(src, prog = () => {}, limit = AUTO_MAX) {
+  const before = src.byteLength;
+  if (before <= limit) return { bytes: src, before, after: before, changed: false };
+  const { PDFDocument } = await need.lib();
+  /* 1) sin tocar la calidad: reorganiza el archivo (conserva el texto) */
+  let lite = null;
+  try { lite = await compressBytes(src, 'lite'); } catch (e) { /* sigue */ }
+  if (lite && lite.byteLength <= limit) return { bytes: lite, before, after: lite.byteLength, changed: true, kept: true };
+  /* 2) páginas como imagen con presupuesto por página: las páginas simples
+        dejan espacio a las fotos; baja calidad y luego resolución solo lo necesario */
+  const pj = await pdfjsDoc(src); const n = pj.numPages;
+  let factor = 0.94, out = null, minSide = 1000;
+  for (let pass = 0; pass < 3; pass++) {
+    const doc = await PDFDocument.create(); let used = 0;
+    for (let i = 1; i <= n; i++) {
+      prog(`Optimizando página ${i} de ${n}`);
+      const page = await pj.getPage(i);
+      const v1 = page.getViewport({ scale: 1 });
+      const budget = Math.max(12000, (limit * factor - 6000 - used) / (n - i + 1) - 1800);
+      /* con presupuesto amplio usa 200 ppp para que fotos y letra pequeña se vean nítidas */
+      const dpi = budget > 300000 ? 200 : 150;
+      const sc = Math.min(dpi / 72, (dpi > 150 ? 2400 : 2000) / Math.max(v1.width, v1.height));
+      const vp = page.getViewport({ scale: sc });
+      let c = whiteCanvas(Math.ceil(vp.width), Math.ceil(vp.height));
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; page.cleanup();
+      let jpg = null;
+      for (;;) {
+        for (const q of [0.86, 0.8, 0.74, 0.68, 0.62]) { jpg = await canvasToJpg(c, q); if (jpg.byteLength <= budget) break; }
+        if (jpg.byteLength <= budget || Math.max(c.width, c.height) <= minSide) break;
+        const k = Math.max(0.6, Math.sqrt(budget / jpg.byteLength) * 1.05);
+        const sm = whiteCanvas(Math.max(1, Math.round(c.width * k)), Math.max(1, Math.round(c.height * k)));
+        const g = sm.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, sm.width, sm.height);
+        c.width = c.height = 0; c = sm;
+      }
+      if (jpg.byteLength > budget) jpg = await canvasToJpg(c, 0.55);
+      c.width = c.height = 0;
+      const img = await doc.embedJpg(jpg); used += jpg.byteLength;
+      doc.addPage([v1.width, v1.height]).drawImage(img, { x: 0, y: 0, width: v1.width, height: v1.height });
+    }
+    out = await doc.save({ useObjectStreams: true });
+    if (out.byteLength <= limit) break;
+    factor *= 0.8; minSide = Math.max(800, minSide - 100);
+  }
+  try { pj.loadingTask ? pj.loadingTask.destroy() : pj.cleanup(); } catch (e) {}
+  return { bytes: out, before, after: out.byteLength, changed: true, kept: false, over: out.byteLength > limit };
+}
+/* guarda en la biblioteca aplicando la regla de 2 MB → menos de 1 MB */
+async function saveOut(bytes, name, srcSize = 0, prog) {
+  let auto = null;
+  if (autoOn() && (srcSize > AUTO_FROM || bytes.byteLength > AUTO_FROM) && bytes.byteLength > AUTO_MAX) {
+    const r = await fitUnder(bytes, prog || (t => toast(t + '…', 20000)));
+    bytes = r.bytes; auto = { before: r.before, after: r.after, kept: r.kept, over: r.over };
+  }
+  const f = await addToLibrary(bytes, name);
+  if (auto) { f.auto = auto; await Store.put(f); }
+  return f;
+}
+const autoNote = f => f && f.auto ? ` · optimizado de ${fmtSize(f.auto.before)} a ${fmtSize(f.auto.after)}` : '';
 
 /* punto visual (origen abajo a la izquierda de la hoja como se ve) → coordenadas PDF */
 function placeOn(page, vx, vy) {
@@ -998,7 +1107,7 @@ async function tool(a) {
   if (a === 'ext') {
     const name = await ask('Extraer páginas', `Nombre del nuevo PDF con ${idx.length} página${idx.length > 1 ? 's' : ''}`, baseName(ED.file.name) + ' págs ' + compactRanges(idx.map(i => i + 1)));
     if (name === null) return;
-    const f = await addToLibrary(await buildPdf(idx.map(i => ED.pages[i])), name);
+    const f = await saveOut(await buildPdf(idx.map(i => ED.pages[i])), name, ED.file.size);
     return toast(`Listo: ${f.name} en Mis PDF`, 3500);
   }
   if (a === 'cut') return splitDialog();
@@ -1100,7 +1209,7 @@ async function splitDialog() {
   if (groups.length > 300) { toast('Son demasiados archivos (máximo 300)'); return; }
   toast(`Cortando en ${groups.length} PDF…`, 8000);
   try {
-    for (const g of groups) await addToLibrary(await buildPdf(g.idx.map(i => ED.pages[i])), `${res.base} (${groups.length === 1 && res.mode === 'one' ? 'págs ' : 'p'}${g.label})`);
+    for (const g of groups) await saveOut(await buildPdf(g.idx.map(i => ED.pages[i])), `${res.base} (${groups.length === 1 && res.mode === 'one' ? 'págs ' : 'p'}${g.label})`, ED.file.size);
     toast(`Listo: ${groups.length} PDF nuevo${groups.length > 1 ? 's' : ''} en Mis PDF`, 4000);
   } catch (e) { toast('No pude cortar: ' + e.message, 5000); }
 }
@@ -1154,7 +1263,7 @@ async function saveEditor() {
       toast('PDF actualizado'); ED.dirty = false; closeEditor();
     } else {
       const n = await ask('Guardar copia', 'Nombre', baseName(ED.file.name) + ' editado'); if (n === null) return;
-      const f = await addToLibrary(bytes, n); toast(`Listo: ${f.name}`); ED.dirty = false; closeEditor();
+      const f = await saveOut(bytes, n, ED.file.size); toast(`Listo: ${f.name}${autoNote(f)}`, 4500); ED.dirty = false; closeEditor();
     }
   } catch (e) { toast('No pude guardar: ' + e.message, 5000); }
 }
@@ -1374,45 +1483,46 @@ async function copyIdx(src, idxs) {
 const asFile = it => it instanceof Blob ? it : new File([it.bytes], it.name || 'documento.pdf', { type: 'application/pdf' });
 
 export const ops = {
-  kindOf, KIND_LABEL, fmtSize, baseName, cleanName,
+  kindOf, KIND_LABEL, fmtSize, baseName, cleanName, fitUnder, AUTO_FROM, AUTO_MAX,
   async get(id) { await Store.open(); return Store.get(id); },
   async recent(n = 8) { await Store.open(); return (await Store.all()).sort((a, b) => b.updated - a.updated).slice(0, n); },
   async importPdf(file) { return addToLibrary(new Uint8Array(await file.arrayBuffer()), baseName(file.name)); },
 
   /* items: File o entrada de la biblioteca */
   async convert(items, o = {}, prog = () => {}) {
-    const opts = { size: 'a4', margin: true, cloud: false, excelPortrait: false, ...o };
+    const opts = { size: 'a4', orient: 'auto', margin: true, cloud: false, excelPortrait: false, ...o };
+    if (o.orientacion) opts.orient = /^h/i.test(o.orientacion) ? 'h' : /^v/i.test(o.orientacion) ? 'v' : 'auto';
     const done = [], errs = [];
     for (const [i, it] of items.entries()) {
       prog(`Convirtiendo ${i + 1} de ${items.length}: ${it.name}`);
-      try { done.push({ name: it.name, bytes: it.bytes && !(it instanceof Blob) ? it.bytes : await fileToPdf(asFile(it), opts, s => prog(`${it.name}: ${s}`)) }); }
+      try { done.push({ name: it.name, size: it.size || (it.bytes && it.bytes.byteLength) || 0, bytes: it.bytes && !(it instanceof Blob) ? it.bytes : await fileToPdf(asFile(it), opts, s => prog(`${it.name}: ${s}`)) }); }
       catch (e) { errs.push(`${it.name}: ${e.message || e}`); }
     }
     clearStage();
     if (!done.length) throw new Error(errs.join('; ') || 'no pude convertir nada');
     let out;
-    if (o.merge !== false && done.length > 1) out = [await addToLibrary(await mergePdfs(done.map(d => d.bytes)), o.name || baseName(done[0].name))];
-    else { out = []; for (const d of done) out.push(await addToLibrary(d.bytes, done.length === 1 && o.name ? o.name : baseName(d.name))); }
+    if (o.merge !== false && done.length > 1) out = [await saveOut(await mergePdfs(done.map(d => d.bytes)), o.name || baseName(done[0].name), done.reduce((a, d) => a + (d.size || 0), 0), prog)];
+    else { out = []; for (const d of done) out.push(await saveOut(d.bytes, done.length === 1 && o.name ? o.name : baseName(d.name), d.size || 0, prog)); }
     out.errors = errs; return out;
   },
   async extract(f, spec, name) {
     const src = await loadPdf(f.bytes); const rs = pageList(spec, src.getPageCount());
     const idx = rs.flatMap(r => r.idx);
-    return addToLibrary(await copyIdx(src, idx), name || `${baseName(f.name)} pág ${compactRanges(idx.map(i => i + 1))}`);
+    return saveOut(await copyIdx(src, idx), name || `${baseName(f.name)} pág ${compactRanges(idx.map(i => i + 1))}`, f.size);
   },
   async remove(f, spec, name) {
     const src = await loadPdf(f.bytes); const n = src.getPageCount();
     const del = new Set(pageList(spec, n).flatMap(r => r.idx));
     const keep = [...Array(n).keys()].filter(i => !del.has(i));
     if (!keep.length) throw new Error('no puedo eliminar todas las páginas');
-    return addToLibrary(await copyIdx(src, keep), name || `${baseName(f.name)} sin pág ${compactRanges([...del].map(i => i + 1))}`);
+    return saveOut(await copyIdx(src, keep), name || `${baseName(f.name)} sin pág ${compactRanges([...del].map(i => i + 1))}`, f.size);
   },
   async rotate(f, spec, deg = 90, name) {
     const { degrees } = await need.lib();
     const doc = await loadPdf(f.bytes); const pages = doc.getPages();
     const d = ((Math.round((+deg || 90) / 90) * 90) % 360 + 360) % 360;
     pageList(spec, pages.length).flatMap(r => r.idx).forEach(i => pages[i].setRotation(degrees(((pages[i].getRotation().angle || 0) + d) % 360)));
-    return addToLibrary(await doc.save(), name || `${baseName(f.name)} rotado`);
+    return saveOut(await doc.save(), name || `${baseName(f.name)} rotado`, f.size);
   },
   async split(f, o = {}) {
     const src = await loadPdf(f.bytes); const n = src.getPageCount(); const base = o.nombre || baseName(f.name);
@@ -1421,11 +1531,16 @@ export const ops = {
     else groups = pageList(o.rangos || '1-fin', n).map(r => r.idx);
     if (groups.length > 60) throw new Error(`saldrían ${groups.length} archivos; pide grupos más grandes`);
     const out = [];
-    for (const g of groups) out.push(await addToLibrary(await copyIdx(src, g), `${base} pág ${compactRanges(g.map(i => i + 1))}`));
+    for (const g of groups) out.push(await saveOut(await copyIdx(src, g), `${base} pág ${compactRanges(g.map(i => i + 1))}`, f.size));
     return out;
   },
-  async merge(list, name) { return addToLibrary(await mergePdfs(list.map(f => f.bytes)), name || baseName(list[0].name) + ' unido'); },
-  async compress(f, lvl = 'mid', prog = () => {}) {
+  async merge(list, name) { return saveOut(await mergePdfs(list.map(f => f.bytes)), name || baseName(list[0].name) + ' unido', list.reduce((a, f) => a + f.size, 0)); },
+  async compress(f, lvl, prog = () => {}) {
+    if (!lvl || /auto|correo|1 ?mb/i.test(lvl)) {
+      const r = await fitUnder(f.bytes, prog);
+      if (!r.changed || r.after >= f.size * 0.97) return { entry: null, before: f.size, after: r.after, level: 'auto' };
+      return { entry: await addToLibrary(r.bytes, baseName(f.name) + ' comprimido'), before: f.size, after: r.after, level: 'auto' };
+    }
     const L = { ligera: 'lite', lite: 'lite', media: 'mid', mid: 'mid', fuerte: 'high', high: 'high' }[String(lvl).toLowerCase()] || 'mid';
     const bytes = await compressBytes(f.bytes, L, (i, n) => prog(`Comprimiendo página ${i} de ${n}`));
     if (bytes.byteLength >= f.size * 0.97) return { entry: null, before: f.size, after: bytes.byteLength, level: L };
@@ -1434,7 +1549,7 @@ export const ops = {
   async number(f, o = {}) {
     const fmt = { n: 'n', pn: 'pn', pnt: 'pnt', nt: 'nt' }[o.formato] || 'pnt';
     const pos = { bc: 'bc', br: 'br', tr: 'tr' }[o.posicion] || 'bc';
-    return addToLibrary(await numberBytes(f.bytes, { fmt, pos, skip: !!o.saltar_caratula, start: parseInt(o.inicio, 10) || 1 }), baseName(f.name) + ' numerado');
+    return saveOut(await numberBytes(f.bytes, { fmt, pos, skip: !!o.saltar_caratula, start: parseInt(o.inicio, 10) || 1 }), baseName(f.name) + ' numerado', f.size);
   },
   async rename(f, name) { f.name = cleanName(name); f.updated = Date.now(); await Store.put(f); return f; },
   async edit(f, page) {

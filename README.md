@@ -20,14 +20,13 @@ Esta variante funciona solo con tu Xiaomi, sin laptop ni gateway. Usa dos servic
 
 ## Novedades v1.6: más edición de PDF
 
-En **Mis PDF**, el menú ⋮ de cada archivo suma tres opciones, y el editor de página suma una herramienta:
+En **Mis PDF**, el menú ⋮ de cada archivo suma dos opciones, y el editor de página suma una herramienta:
 
 - **Cambiar texto** (en *Editar página*): las líneas con texto real se marcan en celeste. Tocas una, escribes el texto nuevo y Colita tapa el original con el mismo color de fondo y escribe el nuevo con el color del texto original, en Helvetica (con opción de negrita). Si el texto nuevo no cabe en la hoja, achica la letra. Deja el campo vacío para borrar la línea.
   - Funciona en PDF generados desde Word, Excel o sistemas. En escaneos y fotos no hay texto que leer: allí usa *Tapar* y luego *Texto*.
   - El texto original queda debajo, oculto. Si es un dato sensible, aplica después **Comprimir → Media o Fuerte**, que convierte la página en imagen y lo elimina del todo.
 - **Comprimir**: *Ligera* reorganiza el archivo y conserva el texto seleccionable. *Media* (150 ppp) y *Fuerte* (100 ppp) convierten las páginas en imagen. En una prueba con fotos, un PDF de 11.9 MB quedó en 1.7 MB. Te muestra el antes y el después.
 - **Numerar páginas**: formatos `1`, `Página 1`, `Página 1 de 9` o `1 / 9`; abajo al centro, abajo a la derecha o arriba a la derecha; tres tamaños; puedes empezar en otro número y saltarte la carátula. Respeta las páginas giradas.
-- **Marca de agua**: texto libre (viene con *COPIA NO CONTROLADA*), gris, rojo o azul, en diagonal u horizontal, con intensidad suave, media o fuerte. El tamaño se ajusta para que no se salga de la hoja.
 - Cada operación te pregunta si quieres **reemplazar el original** o crear una **copia nueva**.
 
 ## Novedades v1.5: herramientas PDF

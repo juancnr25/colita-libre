@@ -2,7 +2,7 @@
    Colita · Herramientas PDF
    Convierte Word, PowerPoint, Excel, imágenes y texto a PDF,
    y permite cortar, unir, reordenar, rotar, anotar, cambiar texto,
-   comprimir, numerar, poner marca de agua y renombrar.
+   comprimir, numerar y renombrar.
    Todo corre en el celular; CloudConvert es opcional.
    Se carga a pedido desde index.html: import('./pdf-tools.js')
    ========================================================= */
@@ -696,7 +696,7 @@ async function importPdfs(fs) {
 }
 async function fileMenu(f) {
   const a = await menu(f.name, [['open', 'Abrir y editar páginas'], ['ren', 'Renombrar'], ['cut', 'Cortar por páginas'],
-    ['cmp', 'Comprimir'], ['num', 'Numerar páginas'], ['wm', 'Marca de agua'],
+    ['cmp', 'Comprimir'], ['num', 'Numerar páginas'],
     ['save', 'Guardar en el teléfono'], ['share', 'Compartir'], ['dup', 'Duplicar'], ['del', 'Eliminar', 'danger']]);
   if (!a) return;
   if (a === 'open') return openEditor(f.id);
@@ -704,7 +704,6 @@ async function fileMenu(f) {
   if (a === 'cut') { await openEditor(f.id); return splitDialog(); }
   if (a === 'cmp') return compressFile(f);
   if (a === 'num') return numberFile(f);
-  if (a === 'wm') return watermarkFile(f);
   if (a === 'save' || a === 'share') return ctx.saveBlob(new Blob([f.bytes], { type: 'application/pdf' }), f.name, a);
   if (a === 'dup') { await addToLibrary(f.bytes, baseName(f.name) + ' copia'); return renderLib(); }
   if (a === 'del') {
@@ -721,7 +720,7 @@ async function renameFile(f) {
 }
 
 /* =========================================================
-   COMPRIMIR, NUMERAR Y MARCA DE AGUA (sobre un PDF de la biblioteca)
+   COMPRIMIR Y NUMERAR (sobre un PDF de la biblioteca)
    ========================================================= */
 /* guarda el resultado reemplazando el original o como copia */
 async function saveResult(f, bytes, suffix, msg) {
@@ -834,35 +833,6 @@ async function numberFile(f) {
     });
     await saveResult(f, await doc.save(), 'numerado');
   } catch (e) { toast('No pude numerar: ' + e.message, 5000); }
-}
-
-async function watermarkFile(f) {
-  const fields = [
-    { k: 'text', label: 'Texto', v: 'COPIA NO CONTROLADA' },
-    { k: 'color', type: 'seg', label: 'Color', v: 'gray', opts: [['gray', 'Gris'], ['red', 'Rojo'], ['blue', 'Azul']] },
-    { k: 'op', type: 'seg', label: 'Intensidad', v: '0.18', opts: [['0.1', 'Suave'], ['0.18', 'Media'], ['0.3', 'Fuerte']] },
-    { k: 'ang', type: 'seg', label: 'Dirección', v: '45', opts: [['45', 'Diagonal'], ['0', 'Horizontal']] }
-  ];
-  const o = await formDialog('Marca de agua', fields); if (!o || !o.text.trim()) return;
-  try {
-    const { PDFDocument, StandardFonts, rgb, degrees } = await need.lib();
-    const doc = await PDFDocument.load(f.bytes, { ignoreEncryption: true });
-    const font = await doc.embedFont(StandardFonts.HelveticaBold);
-    const col = { gray: rgb(0.45, 0.45, 0.45), red: rgb(0.8, 0.1, 0.1), blue: rgb(0.1, 0.25, 0.7) }[o.color];
-    const text = winAnsi(o.text.trim()); const th = +o.ang * Math.PI / 180;
-    for (const pg of doc.getPages()) {
-      const probe = placeOn(pg, 0, 0);
-      const w1 = Math.max(0.01, font.widthOfTextAtSize(text, 1)), cs = Math.abs(Math.cos(th)), sn = Math.abs(Math.sin(th));
-      const size = Math.min(110, 0.8 * probe.vw / (w1 * cs + 0.7 * sn), 0.8 * probe.vh / (w1 * sn + 0.7 * cs));
-      const tw = font.widthOfTextAtSize(text, size), ch = size * 0.7;
-      const cx = probe.vw / 2, cy = probe.vh / 2;
-      const vx = cx - Math.cos(th) * tw / 2 + Math.sin(th) * ch / 2;
-      const vy = cy - Math.sin(th) * tw / 2 - Math.cos(th) * ch / 2;
-      const pt = placeOn(pg, vx, vy);
-      pg.drawText(text, { x: pt.x, y: pt.y, size, font, color: col, opacity: +o.op, rotate: degrees(+o.ang + pt.r) });
-    }
-    await saveResult(f, await doc.save(), 'marca de agua');
-  } catch (e) { toast('No pude poner la marca de agua: ' + e.message, 5000); }
 }
 
 /* ---------- diálogos propios (funcionan igual en la APK) ---------- */
@@ -1373,4 +1343,4 @@ export function open(c, opts = {}) {
   setTab(opts.tab || ui.tab);
   if (opts.files && opts.files.length) { setTab('conv'); addFiles(opts.files); }
 }
-export const _test = { parseRanges, compactRanges, cleanName, kindOf, fileToPdf, mergePdfs, addToLibrary, Store, need, openEditor, buildPdf, getED: () => ED, compressFile, numberFile, watermarkFile, placeOn };
+export const _test = { parseRanges, compactRanges, cleanName, kindOf, fileToPdf, mergePdfs, addToLibrary, Store, need, openEditor, buildPdf, getED: () => ED, compressFile, numberFile, placeOn };

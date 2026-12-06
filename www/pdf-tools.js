@@ -1,7 +1,8 @@
 /* =========================================================
    Colita · Herramientas PDF
    Convierte Word, PowerPoint, Excel, imágenes y texto a PDF,
-   y permite cortar, unir, reordenar, rotar, anotar y renombrar.
+   y permite cortar, unir, reordenar, rotar, anotar, cambiar texto,
+   comprimir, numerar, poner marca de agua y renombrar.
    Todo corre en el celular; CloudConvert es opcional.
    Se carga a pedido desde index.html: import('./pdf-tools.js')
    ========================================================= */
@@ -694,11 +695,16 @@ async function importPdfs(fs) {
   if (n) { toast(`${n} PDF importado${n > 1 ? 's' : ''}`); renderLib(); }
 }
 async function fileMenu(f) {
-  const a = await menu(f.name, [['open', 'Abrir y editar páginas'], ['ren', 'Renombrar'], ['cut', 'Cortar por páginas'], ['save', 'Guardar en el teléfono'], ['share', 'Compartir'], ['dup', 'Duplicar'], ['del', 'Eliminar', 'danger']]);
+  const a = await menu(f.name, [['open', 'Abrir y editar páginas'], ['ren', 'Renombrar'], ['cut', 'Cortar por páginas'],
+    ['cmp', 'Comprimir'], ['num', 'Numerar páginas'], ['wm', 'Marca de agua'],
+    ['save', 'Guardar en el teléfono'], ['share', 'Compartir'], ['dup', 'Duplicar'], ['del', 'Eliminar', 'danger']]);
   if (!a) return;
   if (a === 'open') return openEditor(f.id);
   if (a === 'ren') return renameFile(f);
   if (a === 'cut') { await openEditor(f.id); return splitDialog(); }
+  if (a === 'cmp') return compressFile(f);
+  if (a === 'num') return numberFile(f);
+  if (a === 'wm') return watermarkFile(f);
   if (a === 'save' || a === 'share') return ctx.saveBlob(new Blob([f.bytes], { type: 'application/pdf' }), f.name, a);
   if (a === 'dup') { await addToLibrary(f.bytes, baseName(f.name) + ' copia'); return renderLib(); }
   if (a === 'del') {
@@ -712,6 +718,151 @@ async function renameFile(f) {
   f.name = cleanName(n); f.updated = Date.now(); await Store.put(f);
   toast('Nombre actualizado'); if (ui.tab === 'lib' && $p('#pdfView.open') && !$p('#pxEd.open')) renderLib();
   return f.name;
+}
+
+/* =========================================================
+   COMPRIMIR, NUMERAR Y MARCA DE AGUA (sobre un PDF de la biblioteca)
+   ========================================================= */
+/* guarda el resultado reemplazando el original o como copia */
+async function saveResult(f, bytes, suffix, msg) {
+  const w = await menu('Guardar resultado', [['copy', `Copia nueva: "${baseName(f.name)} ${suffix}"`], ['over', 'Reemplazar el original']]);
+  if (!w) return null;
+  let out;
+  if (w === 'over') { f.bytes = new Uint8Array(bytes); f.size = f.bytes.byteLength; f.pages = await countPages(f.bytes); f.updated = Date.now(); await Store.put(f); out = f; }
+  else out = await addToLibrary(bytes, baseName(f.name) + ' ' + suffix);
+  toast(msg || `Listo: ${out.name}`, 4000); if (ui.tab === 'lib') renderLib();
+  return out;
+}
+
+async function compressFile(f) {
+  const lvl = await menu('Comprimir ' + f.name, [
+    ['lite', 'Ligera: conserva el texto seleccionable'],
+    ['mid', 'Media: páginas como imagen (150 ppp), ideal para correo'],
+    ['high', 'Fuerte: páginas como imagen (100 ppp), máximo ahorro']]);
+  if (!lvl) return;
+  const { PDFDocument } = await need.lib();
+  let bytes;
+  try {
+    if (lvl === 'lite') {
+      const doc = await PDFDocument.load(f.bytes, { ignoreEncryption: true });
+      bytes = await doc.save({ useObjectStreams: true });
+    } else {
+      const dpi = lvl === 'mid' ? 150 : 100, q = lvl === 'mid' ? 0.72 : 0.55;
+      const pj = await pdfjsDoc(f.bytes); const out = await PDFDocument.create();
+      for (let i = 1; i <= pj.numPages; i++) {
+        toast(`Comprimiendo página ${i} de ${pj.numPages}…`, 60000);
+        const page = await pj.getPage(i);
+        const vp1 = page.getViewport({ scale: 1 });
+        const sc = Math.min(dpi / 72, 2400 / Math.max(vp1.width, vp1.height));
+        const vp = page.getViewport({ scale: sc });
+        const c = whiteCanvas(Math.ceil(vp.width), Math.ceil(vp.height));
+        await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+        const img = await out.embedJpg(await canvasToJpg(c, q)); c.width = c.height = 0;
+        out.addPage([vp1.width, vp1.height]).drawImage(img, { x: 0, y: 0, width: vp1.width, height: vp1.height });
+        page.cleanup();
+      }
+      try { pj.loadingTask ? pj.loadingTask.destroy() : pj.cleanup(); } catch (e) {}
+      bytes = await out.save({ useObjectStreams: true });
+    }
+  } catch (e) { toast('No pude comprimir: ' + e.message, 5000); return; }
+  const before = f.size, after = bytes.byteLength;
+  if (after >= before * 0.97) { toast(`Este PDF ya está optimizado (${fmtSize(before)}). Prueba el nivel ${lvl === 'lite' ? 'Media' : 'Fuerte'}.`, 5000); return; }
+  const pct = Math.round((1 - after / before) * 100);
+  await saveResult(f, bytes, 'comprimido', `Listo: ${fmtSize(before)} → ${fmtSize(after)} (${pct}% menos)`);
+}
+
+/* punto visual (origen abajo a la izquierda de la hoja como se ve) → coordenadas PDF */
+function placeOn(page, vx, vy) {
+  const r = ((page.getRotation().angle || 0) % 360 + 360) % 360;
+  const box = page.getCropBox ? page.getCropBox() : { x: 0, y: 0, ...page.getSize() };
+  const w = box.width, h = box.height;
+  let x, y;
+  if (r === 90) { x = w - vy; y = vx; }
+  else if (r === 180) { x = w - vx; y = h - vy; }
+  else if (r === 270) { x = vy; y = h - vx; }
+  else { x = vx; y = vy; }
+  return { x: x + box.x, y: y + box.y, r, vw: r % 180 ? h : w, vh: r % 180 ? w : h };
+}
+
+function formDialog(title, fields, okText = 'Aplicar') {
+  const html = `<h3>${esc(title)}</h3>` + fields.map(fd => {
+    if (fd.type === 'seg') return `<label>${esc(fd.label)}</label><div class="pxSeg" data-f="${fd.k}">${fd.opts.map(([v, t]) => `<button data-v="${v}"${v === fd.v ? ' class="on"' : ''}>${esc(t)}</button>`).join('')}</div>`;
+    if (fd.type === 'check') return `<div class="sw" style="border:0;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px"><span style="font-size:14px">${esc(fd.label)}</span><input type="checkbox" class="pxCheck" data-f="${fd.k}"${fd.v ? ' checked' : ''}></div>`;
+    return `<label>${esc(fd.label)}</label><input type="${fd.type || 'text'}" class="pxField" data-f="${fd.k}" value="${esc(fd.v)}"${fd.min !== undefined ? ` min="${fd.min}"` : ''} autocomplete="off">`;
+  }).join('') + (fields.hint ? `<div class="pxHint">${esc(fields.hint)}</div>` : '') +
+    `<div class="pxRow"><button class="btn" data-x>Cancelar</button><button class="btn pri" data-ok>${esc(okText)}</button></div>`;
+  return dialog(html, (d, done) => {
+    d.querySelectorAll('.pxSeg').forEach(sg => sg.querySelectorAll('button').forEach(b => b.onclick = () => { buzz(); sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
+    d.querySelectorAll('input.pxField').forEach(i => i.onkeydown = () => buzz(4));
+    d.querySelector('[data-x]').onclick = () => done(null);
+    d.querySelector('[data-ok]').onclick = () => {
+      buzz(); const v = {};
+      fields.forEach(fd => {
+        const el = d.querySelector(`[data-f="${fd.k}"]`);
+        v[fd.k] = fd.type === 'seg' ? (el.querySelector('.on') || el.querySelector('button')).dataset.v : fd.type === 'check' ? el.checked : el.value;
+      });
+      done(v);
+    };
+  });
+}
+
+async function numberFile(f) {
+  const fields = [
+    { k: 'fmt', type: 'seg', label: 'Formato', v: 'n', opts: [['n', '1'], ['pn', 'Página 1'], ['pnt', 'Página 1 de 9'], ['nt', '1 / 9']] },
+    { k: 'pos', type: 'seg', label: 'Posición', v: 'bc', opts: [['bc', 'Abajo centro'], ['br', 'Abajo derecha'], ['tr', 'Arriba derecha']] },
+    { k: 'size', type: 'seg', label: 'Tamaño de letra', v: '10', opts: [['8', 'Pequeña'], ['10', 'Normal'], ['13', 'Grande']] },
+    { k: 'start', type: 'number', label: 'Empezar a contar en', v: '1', min: 0 },
+    { k: 'skip', type: 'check', label: 'No numerar la primera página (carátula)', v: false }
+  ];
+  const o = await formDialog('Numerar páginas', fields); if (!o) return;
+  try {
+    const { PDFDocument, StandardFonts, rgb, degrees } = await need.lib();
+    const doc = await PDFDocument.load(f.bytes, { ignoreEncryption: true });
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const pages = doc.getPages(); const size = +o.size; const start = parseInt(o.start, 10) || 1;
+    const total = pages.length - (o.skip ? 1 : 0) + start - 1;
+    pages.forEach((pg, i) => {
+      if (o.skip && i === 0) return;
+      const n = i - (o.skip ? 1 : 0) + start;
+      const t = { n: `${n}`, pn: `Página ${n}`, pnt: `Página ${n} de ${total}`, nt: `${n} / ${total}` }[o.fmt];
+      const tw = font.widthOfTextAtSize(winAnsi(t), size);
+      const probe = placeOn(pg, 0, 0); const m = 28;
+      const vx = o.pos === 'bc' ? (probe.vw - tw) / 2 : probe.vw - m - tw;
+      const vy = o.pos === 'tr' ? probe.vh - m : m - size / 2;
+      const pt = placeOn(pg, vx, vy);
+      pg.drawText(winAnsi(t), { x: pt.x, y: pt.y, size, font, color: rgb(0.15, 0.15, 0.15), rotate: degrees(pt.r) });
+    });
+    await saveResult(f, await doc.save(), 'numerado');
+  } catch (e) { toast('No pude numerar: ' + e.message, 5000); }
+}
+
+async function watermarkFile(f) {
+  const fields = [
+    { k: 'text', label: 'Texto', v: 'COPIA NO CONTROLADA' },
+    { k: 'color', type: 'seg', label: 'Color', v: 'gray', opts: [['gray', 'Gris'], ['red', 'Rojo'], ['blue', 'Azul']] },
+    { k: 'op', type: 'seg', label: 'Intensidad', v: '0.18', opts: [['0.1', 'Suave'], ['0.18', 'Media'], ['0.3', 'Fuerte']] },
+    { k: 'ang', type: 'seg', label: 'Dirección', v: '45', opts: [['45', 'Diagonal'], ['0', 'Horizontal']] }
+  ];
+  const o = await formDialog('Marca de agua', fields); if (!o || !o.text.trim()) return;
+  try {
+    const { PDFDocument, StandardFonts, rgb, degrees } = await need.lib();
+    const doc = await PDFDocument.load(f.bytes, { ignoreEncryption: true });
+    const font = await doc.embedFont(StandardFonts.HelveticaBold);
+    const col = { gray: rgb(0.45, 0.45, 0.45), red: rgb(0.8, 0.1, 0.1), blue: rgb(0.1, 0.25, 0.7) }[o.color];
+    const text = winAnsi(o.text.trim()); const th = +o.ang * Math.PI / 180;
+    for (const pg of doc.getPages()) {
+      const probe = placeOn(pg, 0, 0);
+      const w1 = Math.max(0.01, font.widthOfTextAtSize(text, 1)), cs = Math.abs(Math.cos(th)), sn = Math.abs(Math.sin(th));
+      const size = Math.min(110, 0.8 * probe.vw / (w1 * cs + 0.7 * sn), 0.8 * probe.vh / (w1 * sn + 0.7 * cs));
+      const tw = font.widthOfTextAtSize(text, size), ch = size * 0.7;
+      const cx = probe.vw / 2, cy = probe.vh / 2;
+      const vx = cx - Math.cos(th) * tw / 2 + Math.sin(th) * ch / 2;
+      const vy = cy - Math.sin(th) * tw / 2 - Math.cos(th) * ch / 2;
+      const pt = placeOn(pg, vx, vy);
+      pg.drawText(text, { x: pt.x, y: pt.y, size, font, color: col, opacity: +o.op, rotate: degrees(+o.ang + pt.r) });
+    }
+    await saveResult(f, await doc.save(), 'marca de agua');
+  } catch (e) { toast('No pude poner la marca de agua: ' + e.message, 5000); }
 }
 
 /* ---------- diálogos propios (funcionan igual en la APK) ---------- */
@@ -978,7 +1129,7 @@ async function buildPdf(pages) {
   const { PDFDocument, degrees, rgb, StandardFonts, LineCapStyle } = await need.lib();
   const out = await PDFDocument.create();
   const libs = {};
-  let font = null;
+  let font = null; const fonts = {};
   for (const p of pages) {
     if (!libs[p.src]) libs[p.src] = await PDFDocument.load(ED.sources[p.src], { ignoreEncryption: true });
     const [cp] = await out.copyPages(libs[p.src], [p.idx]);
@@ -991,6 +1142,12 @@ async function buildPdf(pages) {
       if (a.t === 'rect' || a.t === 'hl') {
         const x = Math.min(a.a[0], a.b[0]), y = Math.min(a.a[1], a.b[1]);
         cp.drawRectangle({ x, y, width: Math.abs(a.a[0] - a.b[0]), height: Math.abs(a.a[1] - a.b[1]), color: col, opacity: a.t === 'hl' ? 0.35 : 1 });
+      }
+      if (a.t === 'retext') {
+        cp.drawRectangle({ x: a.box[0], y: a.box[1], width: a.box[2], height: a.box[3], color: hexRgb(a.bg, rgb) });
+        const fk = a.bold ? 'bold' : 'reg';
+        if (!fonts[fk]) fonts[fk] = await out.embedFont(a.bold ? StandardFonts.HelveticaBold : StandardFonts.Helvetica);
+        if (a.text) cp.drawText(winAnsi(a.text), { x: a.at[0], y: a.at[1], size: a.size, font: fonts[fk], color: col, rotate: degrees(a.angle || 0) });
       }
       if (a.t === 'text') {
         if (!font) font = await out.embedFont(StandardFonts.Helvetica);
@@ -1033,7 +1190,7 @@ async function annotate(k) {
       <button class="btn pri" id="pxAnOk" style="padding:8px 14px">Listo</button></div>
     <div class="wrapC" id="pxWrap"><div class="layer" id="pxLayer"><canvas id="pxBase"></canvas><canvas class="ov" id="pxOv"></canvas></div></div>
     <div class="pxAnnBar">
-      <div class="r" id="pxAT"><button data-t="text" class="on">Texto</button><button data-t="pen">Firma / lápiz</button><button data-t="rect">Tapar</button><button data-t="hl">Resaltar</button><button data-t="pan">Mover hoja</button><button id="pxAU">Deshacer</button></div>
+      <div class="r" id="pxAT"><button data-t="retext">Cambiar texto</button><button data-t="text" class="on">Texto</button><button data-t="pen">Firma / lápiz</button><button data-t="rect">Tapar</button><button data-t="hl">Resaltar</button><button data-t="pan">Mover hoja</button><button id="pxAU">Deshacer</button></div>
       <div class="r" id="pxAC"><button class="col on" data-c="#111111" style="background:#111"></button><button class="col" data-c="#1d4ed8" style="background:#1d4ed8"></button><button class="col" data-c="#dc2626" style="background:#dc2626"></button><button class="col" data-c="#16a34a" style="background:#16a34a"></button><button class="col" data-c="#ffffff" style="background:#fff"></button>
         <button data-s="s">Fino</button><button data-s="m" class="on">Medio</button><button data-s="l">Grueso</button></div>
     </div>`;
@@ -1054,8 +1211,53 @@ async function annotate(k) {
   const toView = (x, y) => vp.convertToViewportPoint(x, y);
   const sizes = { s: { pen: 1.2, text: 11 }, m: { pen: 2.2, text: 16 }, l: { pen: 4, text: 26 } };
   const g = ov.getContext('2d');
+  /* líneas de texto existentes (solo PDF con texto real) */
+  let lines = null;
+  const vbox = b => { const [x1, y1] = toView(b[0], b[1]), [x2, y2] = toView(b[0] + b[2], b[1] + b[3]); return [Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)]; };
+  async function loadLines() {
+    if (lines) return lines;
+    const tc = await page.getTextContent();
+    const items = tc.items.filter(it => it.str && it.str.trim() && it.transform);
+    const out = [];
+    for (const it of items) {
+      const [a, b, c, d, e, f] = it.transform;
+      const size = Math.hypot(c, d) || it.height || 10; const angle = Math.round(Math.atan2(b, a) * 180 / Math.PI);
+      const last = out[out.length - 1];
+      const gap = last ? e - (last.x + last.w) : 0;
+      if (last && last.angle === angle && Math.abs(last.y - f) < size * 0.3 && Math.abs(last.size - size) < 1 && gap > -size * 0.5 && gap < size * 0.8) {
+        last.str += (gap > size * 0.15 && !/\s$/.test(last.str) && !/^\s/.test(it.str) ? ' ' : '') + it.str;
+        last.w = Math.max(last.w, e + it.width - last.x);
+      } else out.push({ str: it.str, x: e, y: f, w: it.width, size, angle });
+    }
+    lines = out.map(l => ({ ...l, str: l.str.replace(/\s+/g, ' ').trim(), box: [l.x - 1, l.y - l.size * 0.28, l.w + 2, l.size * 1.22] }));
+    return lines;
+  }
+  function sample(b) {
+    /* color de fondo (borde de la caja) y color del texto (pixel más distinto al fondo) */
+    const [x, y, w, h] = vbox(b).map(v => Math.round(v * dpr));
+    const W = base.width, H = base.height, bx = Math.max(0, x - 3), by = Math.max(0, y - 3);
+    const bw = Math.min(W - bx, w + 6), bh = Math.min(H - by, h + 6);
+    if (bw < 2 || bh < 2) return { bg: '#ffffff', fg: '#111111' };
+    const d = base.getContext('2d').getImageData(bx, by, bw, bh).data;
+    let r = 0, gg = 0, bl = 0, n = 0;
+    const px = (i, j) => (j * bw + i) * 4;
+    for (let i = 0; i < bw; i++) for (const j of [0, bh - 1]) { const k = px(i, j); r += d[k]; gg += d[k + 1]; bl += d[k + 2]; n++; }
+    for (let j = 0; j < bh; j++) for (const i of [0, bw - 1]) { const k = px(i, j); r += d[k]; gg += d[k + 1]; bl += d[k + 2]; n++; }
+    r /= n; gg /= n; bl /= n;
+    let best = 0, fg = [17, 17, 17];
+    for (let k = 0; k < d.length; k += 4) { const dist = Math.abs(d[k] - r) + Math.abs(d[k + 1] - gg) + Math.abs(d[k + 2] - bl); if (dist > best) { best = dist; fg = [d[k], d[k + 1], d[k + 2]]; } }
+    const hex = a => '#' + a.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+    return { bg: hex([r, gg, bl]), fg: best > 60 ? hex(fg) : '#111111' };
+  }
+  const meas = document.createElement('canvas').getContext('2d');
+  const textW = (t, size, bold) => { meas.font = `${bold ? 'bold ' : ''}${size}px Helvetica, Arial, sans-serif`; return meas.measureText(t).width; };
+
   function paint() {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, vp.width, vp.height);
+    if (tool === 'retext' && lines) {
+      g.strokeStyle = 'rgba(6,182,212,.75)'; g.lineWidth = 1; g.setLineDash([3, 2]);
+      lines.forEach(l => { const [x, y, w, h] = vbox(l.box); g.strokeRect(x, y, w, h); }); g.setLineDash([]);
+    }
     for (const a of [...ann, ...(cur ? [cur] : [])]) {
       if (a.t === 'pen') {
         g.strokeStyle = a.color; g.lineWidth = a.w * scale; g.lineCap = g.lineJoin = 'round'; g.beginPath();
@@ -1066,6 +1268,11 @@ async function annotate(k) {
         g.globalAlpha = a.t === 'hl' ? 0.35 : 1; g.fillStyle = a.color;
         g.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); g.globalAlpha = 1;
         if (a.t === 'rect' && a.color === '#ffffff') { g.strokeStyle = 'rgba(245,158,11,.6)'; g.setLineDash([4, 3]); g.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); g.setLineDash([]); }
+      }
+      if (a.t === 'retext') {
+        const [x, y, w, h] = vbox(a.box); g.fillStyle = a.bg; g.fillRect(x, y, w, h);
+        g.fillStyle = a.color; g.font = `${a.bold ? 'bold ' : ''}${a.size * scale}px Helvetica, Arial, sans-serif`; g.textBaseline = 'alphabetic';
+        const [tx, ty] = toView(...a.at); g.fillText(a.text, tx, ty);
       }
       if (a.t === 'text') {
         g.fillStyle = a.color; g.font = `${a.size * scale}px Helvetica, Arial, sans-serif`; g.textBaseline = 'alphabetic';
@@ -1078,6 +1285,24 @@ async function annotate(k) {
   ov.onpointerdown = async e => {
     if (tool === 'pan') return;
     e.preventDefault(); const [x, y] = pos(e);
+    if (tool === 'retext') {
+      const ls = await loadLines();
+      const hit = ls.filter(l => { const [bx, by, bw, bh] = vbox(l.box); return x >= bx - 4 && x <= bx + bw + 4 && y >= by - 4 && y <= by + bh + 4; })
+        .sort((a, b) => vbox(a.box)[2] * vbox(a.box)[3] - vbox(b.box)[2] * vbox(b.box)[3])[0];
+      if (!hit) { toast(ls.length ? 'Toca dentro de un recuadro celeste' : 'Esta página no tiene texto editable (es imagen o escaneo). Usa Tapar y luego Texto.', 3500); return; }
+      const prev = ann.find(a => a.t === 'retext' && a.src === hit.box.join());
+      const r = await askRetext(prev ? prev.text : hit.str, prev ? prev.bold : false); if (r === null) return;
+      const col = sample(hit.box);
+      /* mantiene el tamaño original; solo achica si el texto se saldría de la hoja */
+      let size = hit.size; const w0 = textW(r.text, size, r.bold);
+      const maxW = Math.max(hit.w, (page.view[2] - page.view[0]) - (hit.x - page.view[0]) - 24);
+      if (w0 > maxW) size = Math.max(hit.size * 0.6, hit.size * maxW / w0);
+      const wNew = textW(r.text, size, r.bold);
+      const item = { t: 'retext', src: hit.box.join(), text: r.text, bold: r.bold, size, angle: hit.angle, color: col.fg, bg: col.bg,
+        at: [hit.x, hit.y], box: [hit.box[0], hit.box[1], Math.max(hit.box[2], wNew + 2), hit.box[3]] };
+      if (prev) ann.splice(ann.indexOf(prev), 1, item); else ann.push(item);
+      buzz(); paint(); return;
+    }
     if (tool === 'text') {
       const t = await askText(); if (!t) return;
       const s = sizes[sz].text; const lines = t.split('\n').map((_, i) => toPdf(x, y + s * scale * (1 + i * 1.25)));
@@ -1098,8 +1323,13 @@ async function annotate(k) {
     const tiny = cur.t !== 'pen' && Math.abs(cur.a[0] - cur.b[0]) < 2 && Math.abs(cur.a[1] - cur.b[1]) < 2;
     if (!tiny) ann.push(cur); cur = null; paint();
   };
-  $$p('#pxAT button[data-t]').forEach(b => b.onclick = () => {
+  $$p('#pxAT button[data-t]').forEach(b => b.onclick = async () => {
     buzz(); tool = b.dataset.t; $$p('#pxAT button[data-t]').forEach(x => x.classList.toggle('on', x === b));
+    if (tool === 'retext') {
+      try { const ls = await loadLines(); toast(ls.length ? 'Toca una línea marcada en celeste para cambiar su texto' : 'Esta página no tiene texto editable (es imagen o escaneo). Usa Tapar y luego Texto.', 4000); }
+      catch (e) { toast('No pude leer el texto de esta página'); }
+      paint();
+    } else paint();
     wrap.classList.toggle('pan', tool === 'pan'); ov.style.pointerEvents = tool === 'pan' ? 'none' : 'auto';
     if (tool === 'rect') toast('Tapar usa blanco: arrastra sobre lo que quieres ocultar');
   });
@@ -1112,6 +1342,16 @@ async function annotate(k) {
     an.classList.remove('open'); an.innerHTML = ''; drawGrid();
     if (p.ann.length) toast('Cambios listos: toca Guardar para crear el PDF');
   };
+}
+function askRetext(cur, bold) {
+  return dialog(`<h3>Cambiar texto</h3><textarea class="pxField" rows="3">${esc(cur)}</textarea>
+    <div class="sw" style="border:0;display:flex;align-items:center;justify-content:space-between;margin-top:8px"><span style="font-size:14px">Negrita</span><input type="checkbox" class="pxCheck" id="pxRB"${bold ? ' checked' : ''}></div>
+    <div class="pxHint">Colita tapa el texto original con el color de fondo y escribe el nuevo en Helvetica. Si el texto nuevo es más largo, achica la letra para que quepa. Para borrar la línea, deja el campo vacío. El texto original queda oculto debajo: si es un dato sensible, después usa Comprimir Media o Fuerte para que desaparezca del todo.</div>
+    <div class="pxRow"><button class="btn" data-x>Cancelar</button><button class="btn pri" data-ok>Cambiar</button></div>`, (d, done) => {
+    const t = d.querySelector('textarea'); setTimeout(() => { t.focus(); t.select(); }, 60); t.onkeydown = () => buzz(4);
+    d.querySelector('[data-x]').onclick = () => done(null);
+    d.querySelector('[data-ok]').onclick = () => { buzz(); done({ text: t.value.replace(/\s+/g, ' ').trim(), bold: d.querySelector('#pxRB').checked }); };
+  });
 }
 function askText() {
   return dialog(`<h3>Agregar texto</h3><textarea class="pxField" rows="3" placeholder="Escribe aquí"></textarea>
@@ -1133,4 +1373,4 @@ export function open(c, opts = {}) {
   setTab(opts.tab || ui.tab);
   if (opts.files && opts.files.length) { setTab('conv'); addFiles(opts.files); }
 }
-export const _test = { parseRanges, compactRanges, cleanName, kindOf, fileToPdf, mergePdfs, addToLibrary, Store, need, openEditor, buildPdf, getED: () => ED };
+export const _test = { parseRanges, compactRanges, cleanName, kindOf, fileToPdf, mergePdfs, addToLibrary, Store, need, openEditor, buildPdf, getED: () => ED, compressFile, numberFile, watermarkFile, placeOn };

@@ -315,6 +315,7 @@ body.kb #toast{bottom:80px}
 <header>
   <h1><span>Colita</span><small id="provBadge">sin configurar</small></h1>
   <button class="ib" id="btnVoice" aria-label="Voz de Colita" aria-pressed="true" title="Voz de Colita"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button class="ib" id="btnPdf" aria-label="Herramientas PDF" title="Herramientas PDF"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></button>
   <button class="ib" id="btnHist" aria-label="Historial"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></button>
   <button class="ib" id="btnNew" aria-label="Nueva conversación"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   <button class="ib" id="btnSet" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -524,6 +525,36 @@ const isNative = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
 const plug = n => CAP ? (CAP.Plugins && CAP.Plugins[n]) || (CAP.registerPlugin && CAP.registerPlugin(n)) : null;
 const NTTS = isNative ? plug('TextToSpeech') : null;
 const NSTT = isNative ? plug('SpeechRecognition') : null;
+const NFS = isNative ? plug('Filesystem') : null;
+const NSHARE = isNative ? plug('Share') : null;
+const NAPP = isNative ? plug('App') : null;
+
+/* ---------- guardar y compartir archivos (en la APK no existen las descargas del navegador) ---------- */
+function blobToB64(blob) {
+  return new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => ko(r.error); r.readAsDataURL(blob); });
+}
+async function saveBlob(blob, name, mode = 'save') {
+  if (NFS) {
+    try {
+      const data = await blobToB64(blob);
+      if (mode === 'save') {
+        try {
+          await NFS.writeFile({ path: 'Colita/' + name, data, directory: 'DOCUMENTS', recursive: true });
+          toast('Guardado en Documentos/Colita/' + name, 4000); return;
+        } catch (e) { toast('No pude guardar en Documentos: elige dónde guardarlo', 3500); }
+      }
+      const w = await NFS.writeFile({ path: name, data, directory: 'CACHE', recursive: true });
+      await NSHARE.share({ title: name, files: [w.uri], dialogTitle: 'Compartir ' + name });
+    } catch (e) { if (!/cancel/i.test(String(e && e.message))) toast('No pude compartir: ' + (e.message || e), 4000); }
+    return;
+  }
+  const file = new File([blob], name, { type: blob.type });
+  if (mode === 'share' && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
 
 /* ---------- IndexedDB (repositorio) ---------- */
 const DB = {
@@ -1536,10 +1567,31 @@ $('#btnExport').onclick = async () => {
   const data = { app: 'colita', v: 1, date: new Date().toISOString(), profile: P, memory: M, chats: await DB.chats() };
   const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
   const name = `colita-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
-  const file = new File([blob], name, { type: 'application/json' });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Respaldo de Colita' }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  saveBlob(blob, name, isNative ? 'save' : 'share');
 };
+
+/* ---------- herramientas PDF (módulo cargado a pedido) ---------- */
+let pdfMod = null;
+async function openPdf(opts) {
+  try {
+    if (!pdfMod) { toast('Abriendo herramientas PDF…', 1500); pdfMod = await import('./pdf-tools.js'); }
+    if (Live.on) Live.stop(true);
+    pdfMod.open({ toast, buzz, saveBlob, getS: () => S, setS: (k, v) => { S[k] = v; saveS(); } }, opts);
+  } catch (e) { toast('No pude abrir las herramientas PDF: ' + e.message, 5000); }
+}
+$('#btnPdf').onclick = () => { buzz(); openPdf(); };
+
+/* botón Atrás de Android: cierra lo que esté encima antes de salir */
+if (NAPP) NAPP.addListener('backButton', () => {
+  const top = ['.pxDlg', '#pxAnn.open', '#pxEd.open', '#pdfView.open', '.sheet.open'].map(q => [q, document.querySelector(q)]).find(([, el]) => el);
+  if (!top) { NAPP.minimizeApp ? NAPP.minimizeApp() : NAPP.exitApp(); return; }
+  const [q, el] = top;
+  if (q === '.pxDlg') el.click && el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  else if (q === '#pxAnn.open') el.querySelector('#pxAnX').click();
+  else if (q === '#pxEd.open') el.querySelector('#pxEdBack').click();
+  else if (q === '#pdfView.open') el.querySelector('#pxClose').click();
+  else if (el.id !== 'welSheet') { el.classList.remove('open'); setBadge(); }
+});
 $('#btnImport').onclick = () => { buzz(); $('#fileImport').click(); };
 $('#fileImport').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;

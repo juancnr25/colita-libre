@@ -18,6 +18,38 @@ Esta variante funciona solo con tu Xiaomi, sin laptop ni gateway. Usa dos servic
 - Los modelos se actualizaron a los vigentes en diciembre de 2026.
 - La firma de la APK es fija, así que actualizas sin desinstalar.
 
+## Novedades v1.5: herramientas PDF
+
+Toca el ícono de documento en la cabecera (al lado del parlante).
+
+**Convertir a PDF** (todo dentro del celular, sin internet):
+
+| Tipo | Extensiones |
+|---|---|
+| Word | .docx, .docm, .dotx, .dotm |
+| PowerPoint | .pptx, .pptm, .ppsx, .potx |
+| Excel | .xlsx, .xlsm, .xlsb, .xls, .ods, .csv, .tsv |
+| Imágenes | .jpg, .jpeg, .png, .webp, .gif, .bmp, .heic/.heif (iPhone), .tif/.tiff (multipágina), .svg, .avif, .ico |
+| Texto | .txt, .md, .json, .xml, .html, .log |
+| PDF | se importa tal cual (sirve para unir) |
+
+- Eliges varios archivos, los ordenas con las flechas y sacas **un solo PDF** o **uno por archivo**.
+- Hoja A4, Carta, Oficio o del tamaño de la imagen; con o sin margen. Excel en horizontal o vertical, con la fila de títulos repetida en cada hoja.
+- Las fotos respetan la orientación del celular (EXIF).
+- Word, PowerPoint y Excel salen como imagen de alta resolución: se ven igual que en pantalla, pero el texto no se puede seleccionar. Las fuentes raras o las animaciones de PowerPoint pueden variar.
+- **.doc, .ppt, .odt, .rtf** (formatos antiguos): necesitan la opción avanzada **CloudConvert** (API key gratis con cupo diario). Si no, ábrelos en Office y guárdalos como .docx o .pptx.
+
+**Mis PDF** (biblioteca dentro de Colita):
+- Importar PDF, unir varios, renombrar, duplicar, eliminar.
+- **Guardar en el teléfono**: queda en *Documentos/Colita/*. **Compartir**: WhatsApp, Gmail, Drive, etc.
+
+**Editor de páginas** (toca un PDF):
+- Selecciona páginas con un toque y luego: **rotar**, **mover**, **duplicar**, **eliminar**, **extraer** a un PDF nuevo, **insertar** archivos o una página en blanco, **deshacer**.
+- **Cortar**: escribe rangos como `1-3, 5, 8-fin` y elige un PDF con esas páginas, un PDF por rango, cada página aparte o cada N páginas.
+- **Editar página**: agrega texto, firma o trazos a mano, **tapa** datos con un rectángulo blanco o **resalta** en amarillo. Elige color y grosor.
+- **Guardar**: reemplaza el original o crea una copia.
+- El botón Atrás de Android cierra la ventana que tengas encima antes de salir de la app.
+
 ## Novedades v1.4
 
 - **Nueva mascota: gatita voxel** (blanca, atigrada en gris, orejas rosadas, bigotes y cola rayada). Mueve la cola todo el tiempo, sacude las orejas y mueve los bigotes al hablar. Emociones: feliz con corazón y patita que saluda, celebra saltando con las patitas arriba, sorprendida con orejas paradas, triste con orejas caídas y lágrimas azules, se cae mareada, curiosa con "?", enfocada y dormida.

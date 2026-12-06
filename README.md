@@ -18,6 +18,17 @@ Esta variante funciona solo con tu Xiaomi, sin laptop ni gateway. Usa dos servic
 - Los modelos se actualizaron a los vigentes en diciembre de 2026.
 - La firma de la APK es fija, así que actualizas sin desinstalar.
 
+## Novedades v2.0: Colita más brillante y se adelanta a la jugada
+
+- **Cerebro adaptativo.** En cada mensaje Colita decide cuánto pensar. En la charla responde al toque. Si le pides analizar, comparar, calcular, planificar o "a fondo", razona más antes de hablar (verás "Pensando bien…" o "Pensando a fondo…"). Lo ajustas en Ajustes → Inteligencia: Rápida, Automática o Profunda.
+- **Gemini 3.8 Flash para lo difícil.** Si tienes las keys de Groq y Gemini, la charla rápida va por Groq y lo difícil o lo actual va por Gemini 3.8 Flash, el Flash más listo de Google. Si Gemini falla, sigue con Groq sin que hagas nada.
+- **Búsqueda en internet.** Cuando preguntas algo que cambia con el tiempo (si una norma sigue vigente, precios, noticias, versiones nuevas), Colita busca en Google con Gemini o en la web con Groq y te muestra las fuentes debajo de la respuesta. Las preguntas cortas de seguimiento siguen buscando.
+- **Siguientes jugadas.** Debajo de cada respuesta aparecen 2 o 3 botones con lo que probablemente querrás decir después. Un toque y se envía.
+- **Se adelanta con tus archivos.** Si subes un archivo sin escribir nada, Colita te ofrece al instante lo más probable (pasar a PDF, comprimir, sacar una página, unir), sin gastar consultas a la IA.
+- **Piensa como asesora.** Busca la meta real detrás de tu pregunta, te avisa de errores, riesgos u oportunidades que no mencionaste, revisa números y normas antes de darlos y te recomienda una opción cuando hay varias.
+- **Memoria más útil.** Además de tu nivel, logros y dificultades, recuerda lo que quieres lograr, lo que quedó pendiente y datos estables tuyos (tu trabajo, tus equipos). Al abrir una conversación nueva te propone retomar lo pendiente.
+- **Modelos al día.** Gemini 3.8 Flash por defecto (si tenías Gemini 3.5 se cambia solo) y Gemini 3.8 Live en la lista del modo En vivo.
+
 ## Novedades v1.9: conversión de Office con calidad de oficina
 
 Todo sigue funcionando dentro del celular, sin cuentas ni servidores.

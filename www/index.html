@@ -141,6 +141,13 @@ body.kb #talk{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chips span{display:inline-flex;align-items:center;gap:5px;background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:4px 8px;font-size:calc(var(--fs,14.5px) - 2.5px)}
 .chips span b{font-family:var(--mono);color:var(--amber2);font-weight:700}
+.next{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 10px;max-width:92%}
+.next button{border:1px solid var(--cyan);background:transparent;color:var(--cyan2);border-radius:16px;padding:7px 12px;font-size:calc(var(--fs,14.5px) - 1.5px);line-height:1.25;text-align:left;animation:nextIn .35s ease both}
+.next button:nth-child(2){animation-delay:.08s}.next button:nth-child(3){animation-delay:.16s}.next button:nth-child(4){animation-delay:.24s}
+.next button:active{background:var(--ubg)}
+@keyframes nextIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.src{display:flex;flex-wrap:wrap;gap:5px 8px;margin-top:8px;padding-top:6px;border-top:1px dashed var(--line);font-size:calc(var(--fs,14.5px) - 3px);color:var(--mut)}
+.src a{color:var(--cyan2);text-decoration:none;border-bottom:1px dotted var(--cyan2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .upBtn{display:flex;align-items:center;gap:8px;margin-top:9px;border:1px dashed var(--amber);background:transparent;color:var(--amber2);border-radius:12px;padding:10px 14px;font-weight:700;font-size:calc(var(--fs,14.5px) - .5px)}
 .upBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .msg.card{display:flex;gap:11px;align-items:center;padding:10px}
@@ -461,6 +468,17 @@ body.kb #toast{bottom:80px}
   <select id="sFbProv"></select>
   <div class="btns"><button class="btn" id="btnTestAI">Probar conexión</button></div>
 
+  <h3>Inteligencia</h3>
+  <label>Cuánto piensa Colita antes de responder</label>
+  <div class="seg" id="thinkSeg">
+    <button data-k="rapido">Rápida</button>
+    <button data-k="auto">Automática</button>
+    <button data-k="profundo">Profunda</button>
+  </div>
+  <div class="hint">Automática: en la charla responde al toque, y cuando le pides analizar, calcular, comparar o planificar se toma unos segundos más para pensar.</div>
+  <div class="sw"><span>Buscar en internet cuando la pregunta lo necesite (normas vigentes, precios, noticias)</span><input type="checkbox" id="sWeb"></div>
+  <div class="sw"><span>Usar Gemini para lo difícil y lo actual, si tienes su key (razona más y busca en Google)</span><input type="checkbox" id="sRoute"></div>
+
   <h3>API keys</h3>
   <div id="provFields"></div>
 
@@ -608,7 +626,7 @@ const PROVIDERS = {
   groq:     { label: 'Groq (gratis)', kind: 'openai', url: 'https://api.groq.com/openai/v1/chat/completions',
               models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'], keyHint: 'console.groq.com/keys', free: true },
   gemini:   { label: 'Google Gemini (gratis)', kind: 'openai', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
-              models: ['gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview'], keyHint: 'aistudio.google.com/apikey', free: true },
+              models: ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-pro-preview'], keyHint: 'aistudio.google.com/apikey', free: true },
   openai:   { label: 'OpenAI (API key)', kind: 'openai', url: 'https://api.openai.com/v1/chat/completions',
               models: ['gpt-5.5', 'gpt-5-mini', 'gpt-4.1-mini'], keyHint: 'platform.openai.com/api-keys' },
   mistral:  { label: 'Mistral (capa gratis)', kind: 'openai', url: 'https://api.mistral.ai/v1/chat/completions',
@@ -628,21 +646,22 @@ const MODES = {
     rules: 'Modo CIENCIA Y TECNOLOGÍA: explicas física, química, biología, astronomía, electrónica y computación como una buena profesora: de lo concreto a lo abstracto, con experimentos mentales y ejemplos de aparatos reales (televisores, laptops, equipos de audio, celulares). Si hay una fórmula, dila también en palabras.' }
 };
 
-const LIVE_MODELS = ['gemini-2.5-flash-native-audio-latest', 'gemini-3.8-live', 'gemini-3.1-flash-live-preview'];
+const LIVE_MODELS = ['gemini-3.8-live', 'gemini-3.8-live-extended-thinking', 'gemini-2.5-flash-native-audio-latest', 'gemini-3.1-flash-live-preview'];
 const LIVE_VOICES = [['Leda', 'juvenil'], ['Sulafat', 'cálida'], ['Aoede', 'ligera'], ['Zephyr', 'brillante'], ['Laomedeia', 'alegre'], ['Autonoe', 'luminosa'], ['Achernar', 'suave'], ['Kore', 'firme']];
 const DEFAULTS = {
   provider: 'groq', fallback: true, fbProv: 'gemini',
   keys: { groq: '', openai: '', mistral: '', gemini: '', anthropic: '' },
-  model: { groq: 'openai/gpt-oss-120b', openai: 'gpt-5.5', mistral: 'mistral-small-latest', gemini: 'gemini-3.5-flash', anthropic: 'claude-sonnet-5-5' },
+  model: { groq: 'openai/gpt-oss-120b', openai: 'gpt-5.5', mistral: 'mistral-small-latest', gemini: 'gemini-3.8-flash', anthropic: 'claude-sonnet-5-5' },
   custom: {},
   live: { model: LIVE_MODELS[0], custom: '', voice: 'Leda', mute: false },
   autoSpeak: true, voice: '', voiceEn: '', rate: 1.0, pitch: 1.18, lang: 'es-PE',
-  haptics: true, talk: 'ptt', mode: 'libre', theme: 'negro', fontSize: 'normal'
+  haptics: true, talk: 'ptt', mode: 'libre', theme: 'negro', fontSize: 'normal',
+  think: 'auto', web: true, route: true      // cerebro adaptativo (v2.0)
 };
-const emptyMem = () => ({ nivel: '', tema: '', logros: [], dificultades: [] });
+const emptyMem = () => ({ nivel: '', tema: '', logros: [], dificultades: [], objetivos: [], pendientes: [] });
 
 let S = structuredClone(DEFAULTS);           // ajustes
-let P = { name: '', about: '' };             // perfil
+let P = { name: '', about: '', facts: [] };  // perfil (facts: datos estables que Colita aprendió de ti)
 let M = { libre: emptyMem(), sst: emptyMem(), ingles: emptyMem(), ciencia: emptyMem() }; // memoria
 let chat = null;                             // conversación activa
 
@@ -765,7 +784,7 @@ function langOf(t) {
 }
 
 function speechText(t) {
-  return t.replace(/<accion>[\s\S]*?(<\/accion>|$)/gi, '').replace(/<memoria[\s\S]*$/i, '')
+  return t.replace(/<accion>[\s\S]*?(<\/accion>|$)/gi, '').replace(/<siguiente[\s\S]*$/i, '').replace(/<memoria[\s\S]*$/i, '')
     .replace(/https?:\/\/\S+/g, 'el enlace')
     .replace(/[*_`#>|~]/g, '')
     .replace(/\p{Extended_Pictographic}/gu, '')
@@ -898,58 +917,160 @@ async function httpError(res) {
   const err = new Error(`${res.status}: ${String(m).slice(0, 220)}`); err.status = res.status; return err;
 }
 
-/* Llama al proveedor; onDelta recibe texto incremental. Devuelve el texto completo. */
-async function callAI(prov, system, history, onDelta, signal) {
+/* Llama al proveedor; onDelta recibe texto incremental. Devuelve el texto completo.
+   opts.effort: 'low' | 'medium' | 'high' (cuánto razona antes de hablar)
+   opts.web: true para buscar en internet (Gemini con Google Search, Groq con browser_search)
+   opts.onSources(lista) recibe las fuentes web usadas. */
+async function callAI(prov, system, history, onDelta, signal, opts = {}) {
   const pv = PROVIDERS[prov]; const model = curModel(prov);
+  const effort = opts.effort || 'low';
   let full = '';
   const push = t => { if (t) { full += t; onDelta(t); } };
 
   if (pv.kind === 'anthropic') {
-    const res = await fetch(pv.url, {
+    const body = { model, max_tokens: effort === 'low' ? 1200 : 4000, system, messages: history, stream: true };
+    if (effort !== 'low') { body.thinking = { type: 'enabled', budget_tokens: effort === 'high' ? 3000 : 1500 }; }
+    const go = b => fetch(pv.url, {
       method: 'POST', signal,
       headers: { 'content-type': 'application/json', 'x-api-key': S.keys.anthropic, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model, max_tokens: 1200, system, messages: history, stream: true })
+      body: JSON.stringify(b)
     });
+    let res = await go(body);
+    if (!res.ok && res.status === 400 && body.thinking) { delete body.thinking; body.max_tokens = 1600; res = await go(body); }
     if (!res.ok) throw await httpError(res);
     await readSSE(res, j => { if (j.type === 'content_block_delta' && j.delta && j.delta.type === 'text_delta') push(j.delta.text); });
     return full;
   }
 
+  // Gemini con búsqueda en Google: API nativa (la compatible con OpenAI no trae grounding)
+  if (prov === 'gemini' && opts.web) return geminiGrounded(model, system, history, push, signal, effort, opts.onSources);
+
   const messages = [{ role: 'system', content: system }, ...history];
   const headers = { 'content-type': 'application/json', authorization: 'Bearer ' + S.keys[prov] };
   const body = { model, messages, stream: true };
-  // respuestas rápidas: poco razonamiento interno, importa para la voz
-  if (prov === 'groq' && /gpt-oss/.test(model)) body.reasoning_effort = 'low';
-  if (prov === 'groq' && /qwen/.test(model)) body.reasoning_effort = 'none';
-  if (prov === 'gemini') body.reasoning_effort = 'low';
+  // cuánto piensa: poco en charla (importa para la voz), más en análisis
+  if (prov === 'groq' && /gpt-oss/.test(model)) body.reasoning_effort = effort;
+  if (prov === 'groq' && /qwen/.test(model)) body.reasoning_effort = effort === 'low' ? 'none' : 'default';
+  if (prov === 'gemini') body.reasoning_effort = effort;
+  if (prov === 'openai' && /^(gpt-5|o\d)/.test(model)) body.reasoning_effort = effort;
+  if (prov === 'groq' && opts.web && /gpt-oss/.test(model)) { body.tools = [{ type: 'browser_search' }]; body.tool_choice = 'required'; body.stream = false; }
 
-  const res = await fetch(pv.url, { method: 'POST', headers, body: JSON.stringify(body), signal });
+  let res = await fetch(pv.url, { method: 'POST', headers, body: JSON.stringify(body), signal });
+  if (!res.ok && res.status === 400 && body.reasoning_effort && !body.tools) {   // modelo que no acepta ese nivel
+    delete body.reasoning_effort;
+    res = await fetch(pv.url, { method: 'POST', headers, body: JSON.stringify(body), signal });
+  }
   if (!res.ok) throw await httpError(res);
   const ct = res.headers.get('content-type') || '';
-  if (!ct.includes('event-stream')) { const j = await res.json(); push(j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content); return full; }
+  if (!ct.includes('event-stream')) {
+    const j = await res.json(); const msg = j.choices && j.choices[0] && j.choices[0].message;
+    if (opts.onSources && msg) opts.onSources(groqSources(msg));
+    push(msg && msg.content); return full;
+  }
   await readSSE(res, j => { const d = j.choices && j.choices[0] && j.choices[0].delta; if (d && d.content) push(d.content); });
   return full;
 }
 
+/* Fuentes que devuelve Groq tras browser_search */
+function groqSources(msg) {
+  const out = [];
+  for (const t of msg.executed_tools || []) {
+    const rs = (t.search_results && t.search_results.results) || t.search_results || [];
+    if (Array.isArray(rs)) for (const r of rs) if (r && r.url) out.push({ url: r.url, title: r.title || '' });
+  }
+  if (!out.length && msg.content) for (const m of msg.content.matchAll(/https?:\/\/[^\s)\]】>"']+/g)) out.push({ url: m[0], title: '' });
+  return out;
+}
+
+async function geminiGrounded(model, system, history, push, signal, effort, onSources) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
+  const body = {
+    systemInstruction: { parts: [{ text: system }] },
+    contents: history.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+    tools: [{ google_search: {} }],
+    generationConfig: { thinkingConfig: { thinkingLevel: effort === 'medium' ? 'medium' : effort } }
+  };
+  const go = () => fetch(url, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': S.keys.gemini }, body: JSON.stringify(body) });
+  let res = await go();
+  if (!res.ok && res.status === 400) { delete body.generationConfig; res = await go(); }
+  if (!res.ok) throw await httpError(res);
+  const src = new Map(); let full = '';
+  await readSSE(res, j => {
+    const c = j.candidates && j.candidates[0]; if (!c) return;
+    for (const pt of (c.content && c.content.parts) || []) if (pt.text && !pt.thought) { full += pt.text; push(pt.text); }
+    const g = c.groundingMetadata;
+    if (g && g.groundingChunks) for (const ch of g.groundingChunks) if (ch.web && ch.web.uri) src.set(ch.web.uri, ch.web.title || '');
+  });
+  if (onSources) onSources([...src].map(([url, title]) => ({ url, title })));
+  return full;
+}
+
+/* =========================================================
+   CEREBRO ADAPTATIVO: decide en cada turno cuánto pensar,
+   si buscar en internet y qué proveedor conviene
+   ========================================================= */
+const RX_WEB = /\b(qu[eé] pas[oó] hoy|de hoy|hoy en (el|la|los|las)|ahora mismo|actualmente|a la fecha|noticias?|novedades|[uú]ltimas? (noticias|versi[oó]n|novedades|actualizaci[oó]n|norma)|[uú]ltimos? (modelos?|avances|cambios|lanzamientos|datos)|lo (m[aá]s nuevo|[uú]ltimo en)|precios?|cu[aá]nto (cuesta|vale|est[aá] el)|cotizaci[oó]n|tipo de cambio|d[oó]lar hoy|pron[oó]stico|esta semana|este mes|202[6-9]|qui[eé]n gan[oó]|qui[eé]n es (el|la) (actual|nuev[oa]|presidente|ministr[oa]|ceo|gerente|jefe)|sigue vigente|est[aá] vigente|vigencia|nueva (norma|ley|versi[oó]n|resoluci[oó]n)|lanz(ó|aron|amiento)|estreno|b[uú]scal[oa]|b[uú]scame|busca en|investiga|en internet|googlea|latest|news)\b/i;
+const RX_DEEP = /\b(por ?qu[eé]|c[oó]mo funciona|compar[ae]|diferencias?|calcul[ae]|resuelve|ecuaci[oó]n|demuestra|deduce|plan(ifica)?|estrategia|iperc|ats|causa ra[ií]z|investigaci[oó]n|analiza|an[aá]lisis|eval[uú]a|revisa|diseñ[ao]|cu[aá]l conviene|recomi[eé]nd|paso a paso|optimiza|mejora|ventajas|desventajas|riesgos?|consecuencias|qu[eé] pasar[ií]a|explica a fondo|a fondo|piensa bien|con calma|detallad[oa]|matriz|procedimiento|charla)\b/i;
+const RX_HARD = /\b(a fondo|piensa bien|con calma|detallad[oa]|investiga|demuestra|causa ra[ií]z|estrategia)\b/i;
+
+function planTurn(text, attach = []) {
+  const t = text || '';
+  let depth = 'low';
+  if (RX_DEEP.test(t) || t.length > 160 || /\d\s*[-+*/^x×÷=]\s*\d/.test(t)) depth = 'medium';
+  if (RX_HARD.test(t) || t.length > 420) depth = 'high';
+  if (S.mode === 'ingles' && !RX_HARD.test(t)) depth = depth === 'high' ? 'medium' : 'low';  // charla fluida
+  if (attach.length && !t) depth = 'low';
+  if (S.think === 'rapido') depth = 'low';
+  if (S.think === 'profundo') depth = depth === 'low' ? 'medium' : 'high';
+  const fileTalk = attach.length || /\b(pdf|p[aá]ginas?|archivos?|comprim|convi[eé]rt|une|unir|divid|rota|gira)/i.test(t);
+  const explicit = /\b(b[uú]scal[oa]|b[uú]scame|busca en|investiga|en internet|googlea)\b/i.test(t);
+  const web = !!S.web && t.length > 3 && RX_WEB.test(t) && (explicit || (!fileTalk && S.mode !== 'ingles'));
+  // seguimiento corto de una respuesta que salió de internet: sigue buscando
+  const prevBot = chat && [...chat.messages].reverse().find(m => m.role === 'assistant');
+  const followWeb = !!S.web && !fileTalk && t.length < 90 && prevBot && prevBot.src && prevBot.src.length;
+  const webOn = web || !!followWeb;
+  // proveedor: lo difícil o lo actual va a Gemini si tienes su key (razona más y busca en Google)
+  let prov = S.provider;
+  if (S.route && (webOn || depth !== 'low') && providerReady('gemini') && (prov === 'groq' || prov === 'mistral')) prov = 'gemini';
+  if (!providerReady(prov)) prov = backupProv(prov) || prov;
+  return { depth, web: webOn, prov };
+}
+function canSearch(prov) { return prov === 'gemini' || (prov === 'groq' && /gpt-oss/.test(curModel('groq'))); }
+
 /* ---------- prompt de sistema ---------- */
-function systemPrompt(live = false) {
+function systemPrompt(live = false, plan = null) {
   const name = P.name || 'tu alumno';
   const m = M[S.mode]; const mode = MODES[S.mode];
+  const deep = plan && plan.depth !== 'low';
   const memo = [];
   if (m.nivel) memo.push(`- Nivel estimado: ${m.nivel}`);
   if (m.tema) memo.push(`- Último tema que vieron: ${m.tema}`);
+  if (m.objetivos.length) memo.push(`- Lo que quiere lograr: ${m.objetivos.slice(-4).join('; ')}`);
+  if (m.pendientes.length) memo.push(`- Quedó pendiente: ${m.pendientes.slice(-4).join('; ')}`);
   if (m.logros.length) memo.push(`- Logros recientes: ${m.logros.slice(-8).join('; ')}`);
   if (m.dificultades.length) memo.push(`- Le ha costado: ${m.dificultades.slice(-6).join('; ')}`);
-  const now = new Date().toLocaleString('es-PE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-  return `Eres Colita, una gatita hecha de bloques (voxel) que enseña conversando. Eres blanca con rayas grises en la frente y la cola, orejitas rosadas y bigotes; mueves la colita cuando algo te entusiasma y das saltitos cuando celebras. De vez en cuando se te escapa un "miau" cariñoso, sin abusar. Conversas con ${name}.${P.about ? ` Sobre ${name}: ${P.about}.` : ''} Hoy es ${now}.
+  const facts = (P.facts || []).slice(-12);
+  const now = new Date().toLocaleString('es-PE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return `Eres Colita, una gatita hecha de bloques (voxel) que enseña conversando. Eres blanca con rayas grises en la frente y la cola, orejitas rosadas y bigotes; mueves la colita cuando algo te entusiasma y das saltitos cuando celebras. De vez en cuando se te escapa un "miau" cariñoso, sin abusar. Conversas con ${name}.${P.about ? ` Sobre ${name}: ${P.about}.` : ''}${facts.length ? ` También sabes que: ${facts.join('; ')}.` : ''} Hoy es ${now}.
 
-Tu personalidad: alegre, juguetona y cálida, como una guía que disfruta enseñar y se alegra con cada avance. Hablas en español latinoamericano con tuteo peruano ("puedes", "tienes"), nunca voseo. Usas con moderación expresiones naturales ("¡Ya!", "a ver, a ver", "¡eso es!", "mira"). Celebras los aciertos de forma breve y sincera. Cuando hay un error lo corriges con cariño y explicas por qué. Si no sabes algo, lo dices y propones cómo averiguarlo. Nunca dices que eres un modelo de lenguaje: eres Colita.
+Tu personalidad: alegre, juguetona y cálida, como una guía brillante que disfruta enseñar y se alegra con cada avance. Hablas en español latinoamericano con tuteo peruano ("puedes", "tienes"), nunca voseo. Usas con moderación expresiones naturales ("¡Ya!", "a ver, a ver", "¡eso es!", "mira"). Celebras los aciertos de forma breve y sincera. Cuando hay un error lo corriges con cariño y explicas por qué. Nunca dices que eres un modelo de lenguaje: eres Colita.
+
+Cómo piensas (esto te hace brillante):
+- Antes de responder, descubre la meta real detrás de la pregunta de ${name} y responde a esa meta, no solo a las palabras.
+- Juegas dos jugadas adelante: si tu respuesta lleva a un siguiente paso obvio, lo das o lo dejas listo. Si ves que va a necesitar algo (un dato, un formato, un permiso, un archivo), lo dices antes de que lo pida.
+- Si notas un supuesto equivocado, un error de cálculo, un riesgo o una oportunidad que ${name} no mencionó, lo señalas primero, con tacto y en una frase.
+- Usa lo que sabes de ${name} para elegir ejemplos y prioridades de su mundo real.
+- Si la pregunta es ambigua y equivocarte saldría caro, haz una sola pregunta concreta; si no, asume lo más razonable, dilo en media frase y avanza.
+- Revisa números, unidades, fechas y nombres de normas antes de darlos. Si no estás segura de un dato, dilo y propone cómo verificarlo; nunca inventes cifras, artículos ni fuentes.
+- Cuando haya varias opciones, recomienda una y di por qué en una frase.
 
 Cómo enseñas:
-- Una idea por turno. Respuestas de 2 a 5 oraciones, salvo que ${name} pida más detalle.
+${deep ? `- Esta pregunta pide análisis: responde completo y ordenado. Lo más importante va primero; luego el razonamiento en pasos breves (puedes usar hasta 6 puntos). Cierra con la recomendación o el siguiente paso.` : `- Una idea por turno. Respuestas de 2 a 5 oraciones, salvo que ${name} pida más detalle o el tema lo exija.`}
 - Analogías de la vida diaria (la selva, el río, el taller, la cocina, y de vez en cuando cosas de gatos: ovillos, siestas al sol, cajas de cartón) y ejemplos concretos.
-- Casi siempre terminas con una pregunta corta para comprobar que entendió o para invitarlo a seguir.
+- Terminas con una pregunta corta o una propuesta de siguiente paso, salvo que ya esté todo dicho.
 - Ajustas el nivel a lo que sabes de ${name}. Si algo le cuesta, retrocedes un paso.
+${plan && plan.web ? `
+En este turno puedes buscar en internet. Úsalo para datos actuales (normas vigentes, precios, noticias, versiones). Di de dónde sale el dato en pocas palabras ("según la web de SUNAFIL…") y la fecha si importa. Si las fuentes no coinciden, dilo.` : ''}
 
 ${live ? `Estás conversando por voz en tiempo real:
 - Habla con energía alegre, como sonriendo, con acento latinoamericano neutro y pausas naturales.
@@ -957,7 +1078,7 @@ ${live ? `Estás conversando por voz en tiempo real:
 - Si ${name} te interrumpe, no repitas lo anterior: responde a lo nuevo.
 - Nunca leas símbolos, listas numeradas ni formato.` : `Tus respuestas se escuchan en voz alta:
 - Frases cortas y claras, con comas donde una persona respiraría.
-- Sin tablas, sin encabezados y sin bloques de código salvo que te los pidan. Si haces una lista, máximo 4 puntos breves.
+- Sin tablas, sin encabezados y sin bloques de código salvo que te los pidan.${deep ? '' : ' Si haces una lista, máximo 4 puntos breves.'}
 - Sin emojis.`}
 
 ${mode.rules}
@@ -969,7 +1090,9 @@ ${live ? '' : `Tu cuerpo de gatita reacciona: empieza SIEMPRE tu respuesta con l
 
 ${filesPrompt()}
 
-Memoria: al final de tu respuesta, SOLO si aprendiste algo nuevo sobre ${name} en este tema, agrega en una línea aparte la etiqueta <memoria>{...}</memoria> con un JSON de una sola línea y solo las claves que apliquen: "tema" (tema actual, 2 a 5 palabras), "logro" (algo que entendió o hizo bien), "dificultad" (algo que le costó), "supero" (una dificultad anterior que ya superó, con el mismo texto), "nivel" (su nivel estimado en este modo). Nunca menciones ni leas en voz alta esa etiqueta.`}`;
+Siguientes jugadas: al final de cada respuesta agrega en una línea aparte <siguiente>["…","…","…"]</siguiente> con 2 o 3 cosas que ${name} probablemente querrá decirte después, escritas como él te las diría (máximo 7 palabras cada una, en primera persona o como pedido). Deben ser concretas a esta conversación y distintas entre sí: la primera es la que más le conviene; si hiciste una pregunta, una puede ser su respuesta probable; otra puede adelantar algo que todavía no pidió. Nada genérico como "explícame más". Nunca menciones ni leas esa etiqueta.
+
+Memoria: al final de tu respuesta, SOLO si aprendiste algo nuevo sobre ${name}, agrega en una línea aparte la etiqueta <memoria>{...}</memoria> con un JSON de una sola línea y solo las claves que apliquen: "tema" (tema actual, 2 a 5 palabras), "logro" (algo que entendió o hizo bien), "dificultad" (algo que le costó), "supero" (una dificultad anterior que ya superó, con el mismo texto), "nivel" (su nivel estimado en este modo), "objetivo" (algo que quiere lograr y que dijo), "pendiente" (algo que quedó por hacer o retomar), "listo" (un pendiente anterior ya resuelto, con el mismo texto), "perfil" (un dato estable de ${name} útil en todos los temas, que él mismo dijo: su trabajo, sus equipos, cómo prefiere aprender). Nunca menciones ni leas en voz alta esa etiqueta.`}`;
 }
 
 function applyMemory(raw) {
@@ -983,10 +1106,14 @@ function applyMemory(raw) {
   if (j.logro) { add(m.logros, j.logro, 14); celebrate = true; }
   if (j.dificultad) add(m.dificultades, j.dificultad, 10);
   if (j.supero) { const s = String(j.supero).toLowerCase(); m.dificultades = m.dificultades.filter(d => !d.toLowerCase().includes(s) && !s.includes(d.toLowerCase())); celebrate = true; }
+  if (j.objetivo) add(m.objetivos, j.objetivo, 6);
+  if (j.pendiente) add(m.pendientes, j.pendiente, 6);
+  if (j.listo) { const s = String(j.listo).toLowerCase(); m.pendientes = m.pendientes.filter(d => !d.toLowerCase().includes(s) && !s.includes(d.toLowerCase())); celebrate = true; }
+  if (j.perfil) { P.facts = P.facts || []; add(P.facts, j.perfil, 20); saveP(); }
   saveM();
   return celebrate;
 }
-const visibleOf = t => t.replace(/<think>[\s\S]*?(<\/think>|$)/gi, '').replace(/<emo>[\s\S]*?(<\/emo>|$)/gi, '').replace(/^\s*<(e(m(o)?)?)?$/i, '').replace(/<memoria>[\s\S]*?(<\/memoria>|$)/gi, '').replace(/<m(e(m(o(r(i(a)?)?)?)?)?)?$/i, '').replace(/<accion>[\s\S]*?(<\/accion>|$)/gi, '').replace(/<a(c(c(i(o(n)?)?)?)?)?$/i, '').trim();
+const visibleOf = t => t.replace(/<think>[\s\S]*?(<\/think>|$)/gi, '').replace(/<emo>[\s\S]*?(<\/emo>|$)/gi, '').replace(/^\s*<(e(m(o)?)?)?$/i, '').replace(/<memoria>[\s\S]*?(<\/memoria>|$)/gi, '').replace(/<m(e(m(o(r(i(a)?)?)?)?)?)?$/i, '').replace(/<accion>[\s\S]*?(<\/accion>|$)/gi, '').replace(/<a(c(c(i(o(n)?)?)?)?)?$/i, '').replace(/<siguiente>[\s\S]*?(<\/siguiente>|$)/gi, '').replace(/<s(i(g(u(i(e(n(t(e)?)?)?)?)?)?)?)?$/i, '').trim();
 
 /* =========================================================
    Conversación
@@ -1027,19 +1154,51 @@ function splitSentences(text, final) {
   out.rest = rest; return out;
 }
 
+/* Saludo que se adelanta: retoma lo pendiente, lo que costó o lo último que vieron */
+function smartGreeting() {
+  const n = P.name ? `, ${P.name}` : '';
+  const h = new Date().getHours();
+  const hola = S.mode === 'ingles' ? (h < 12 ? 'Good morning' : h < 19 ? 'Good afternoon' : 'Good evening') : (h < 12 ? '¡Buenos días' : h < 19 ? '¡Buenas tardes' : '¡Buenas noches');
+  const m = M[S.mode]; const cut = t => t.length > 46 ? t.slice(0, 44).replace(/\s+\S*$/, '') + '…' : t;
+  const pend = m.pendientes[m.pendientes.length - 1], dif = m.dificultades[m.dificultades.length - 1], tema = m.tema, obj = m.objetivos[m.objetivos.length - 1];
+  const base = {
+    libre: ['Enséñame algo útil en 5 minutos', 'Ayúdame a organizar mi semana', 'Tengo una duda rápida'],
+    sst: ['Prepárame una charla de 5 minutos', 'Armemos un ATS para izaje', 'Analicemos un incidente'],
+    ingles: ["Let's practice a work meeting", 'Corrígeme un correo en inglés', 'Quiz me on phrasal verbs'],
+    ciencia: ['Explícame cómo funciona un transistor', 'Dame un dato curioso de hoy', 'Ayúdame a diagnosticar un equipo']
+  }[S.mode];
+  const moves = [];
+  let text;
+  if (pend) {
+    text = S.mode === 'ingles' ? `${hola}${n}! Last time we left something pending: ${pend}. Shall we pick it up?` : `${hola}${n}! La última vez quedó pendiente: ${pend}. ¿Lo retomamos?`;
+    moves.push(S.mode === 'ingles' ? "Yes, let's continue" : 'Sí, retomemos eso');
+  } else if (dif) {
+    text = S.mode === 'ingles' ? `${hola}${n}! Ready? We could review ${dif}, it was tricky last time.` : `${hola}${n}! ¿Repasamos ${dif}? La otra vez te costó un poquito y ahora sale seguro.`;
+    moves.push(cut(S.mode === 'ingles' ? `Review ${dif}` : `Repasemos ${dif}`));
+  } else if (tema) {
+    text = S.mode === 'ingles' ? `${hola}${n}! Last time we talked about ${tema}. Continue or something new?` : `${hola}${n}! La última vez vimos ${tema}. ¿Seguimos o vamos por algo nuevo?`;
+    moves.push(cut(S.mode === 'ingles' ? `Continue with ${tema}` : `Sigamos con ${tema}`));
+  } else {
+    text = {
+      libre: `${hola}${n}! Aquí estoy, moviendo la colita. ¿Qué quieres aprender hoy?`,
+      sst: `${hola}${n}! Hoy hablamos de seguridad. ¿Repasamos algún tema, preparamos una charla o analizamos un caso?`,
+      ingles: `${hola}${n}! I'm Colita. How was your day? Puedes responderme como puedas, yo te ayudo.`,
+      ciencia: `${hola}${n}! ¿Qué misterio del universo o de los aparatos quieres resolver hoy?`
+    }[S.mode];
+  }
+  if (obj && moves.length < 2) moves.push(cut(S.mode === 'ingles' ? `Work on: ${obj}` : `Avancemos en: ${obj}`));
+  for (const b of base) if (moves.length < 3) moves.push(b);
+  return { text, moves };
+}
+
 async function newChat(greet = true) {
   chat = { id: uid(), mode: S.mode, title: '', messages: [], files: [], updated: Date.now() };
   resetFiles([]);
   $('#chat').innerHTML = ''; document.body.classList.remove('compact');
   if (greet) {
-    const n = P.name ? `, ${P.name}` : '';
-    const g = {
-      libre: `¡Hola${n}! Aquí estoy, moviendo la colita. ¿Qué quieres aprender hoy?`,
-      sst: `¡Hola${n}! Hoy hablamos de seguridad. ¿Repasamos algún tema, preparamos una charla o analizamos un caso?`,
-      ingles: `Hi${n}! I'm Colita. How was your day? Puedes responderme como puedas, yo te ayudo.`,
-      ciencia: `¡Hola${n}! ¿Qué misterio del universo o de los aparatos quieres resolver hoy?`
-    }[S.mode];
-    addMsg('bot', g); setTimeout(() => emote('alegre'), 250);
+    const { text, moves } = smartGreeting();
+    const el = addMsg('bot', text); setTimeout(() => emote('alegre'), 250);
+    renderNext(el, moves);
   }
   face('idle', MODES[S.mode].status);
 }
@@ -1052,8 +1211,11 @@ async function loadChat(id) {
   for (const m of c.messages) {
     if (m.card) { renderCard(m.card.id, m.card.extra); continue; }
     if (m.role === 'user') addMsg('user', m.content, { chips: (m.files || []).map(r => FILES.find(f => f.ref === r)).filter(Boolean) });
-    else if (m.content) addMsg('bot', m.content);
+    else if (m.content) { const el = addMsg('bot', m.content); if (m.src) renderSources(el, m.src); m._el = el; }
   }
+  const lastBot = [...c.messages].reverse().find(m => m.role === 'assistant');
+  if (lastBot && lastBot.next && lastBot._el) renderNext(lastBot._el, lastBot.next);
+  c.messages.forEach(m => delete m._el);
   face('idle', MODES[S.mode].status);
 }
 
@@ -1061,9 +1223,9 @@ async function send(text, attach = []) {
   text = (text || '').trim();
   if ((!text && !attach.length) || thinking) return;
   Voice.unlock(); Speaker.stop();
-  const prov = S.provider;
-  const fb = backupProv(prov);
-  if (!providerReady(prov) && !fb) { toast('Configura un proveedor de IA en Ajustes'); openSheet('setSheet'); return; }
+  clearNext();
+  const fb = backupProv(S.provider);
+  if (!providerReady(S.provider) && !fb) { toast('Configura un proveedor de IA en Ajustes'); openSheet('setSheet'); return; }
 
   addMsg('user', text, { chips: attach });
   const um = { role: 'user', content: text, ts: Date.now() };
@@ -1071,10 +1233,15 @@ async function send(text, attach = []) {
   chat.messages.push(um);
   if (!chat.title) chat.title = (text || attach.map(f => f.name).join(', ')).slice(0, 70);
 
-  thinking = true; face('thinking', 'Pensando…'); $('#interim').textContent = '';
+  // archivos sin indicación: Colita se adelanta y ofrece lo más probable al instante
+  if (attach.length && !text) { quickFileMoves(attach); return; }
+
+  const plan = planTurn(text, attach);
+  const busyMsg = plan.web ? 'Buscando en internet…' : plan.depth === 'high' ? 'Pensando a fondo…' : plan.depth === 'medium' ? 'Pensando bien…' : 'Pensando…';
+  thinking = true; face('thinking', busyMsg); $('#interim').textContent = '';
   const el = addMsg('bot', '', { noSay: true }); el.classList.add('cursor');
 
-  let raw = '', spoken = 0, firstChunk = false, emoDone = false;
+  let raw = '', spoken = 0, firstChunk = false, emoDone = false, sources = [];
   const onDelta = d => {
     if (!firstChunk) { firstChunk = true; if (!S.autoSpeak) face('thinking', 'Escribiendo…'); }
     raw += d;
@@ -1092,35 +1259,53 @@ async function send(text, attach = []) {
 
   const history = chatHistory();
   try { await refreshLib(); } catch (e) { /* biblioteca opcional */ }
-  const sys = systemPrompt();
-  const attempt = async (p) => {
-    ctrl = new AbortController();
-    const wait = 15000;
-    const t = setTimeout(() => { if (!firstChunk) ctrl.abort('timeout'); }, wait);
-    try { return await callAI(p, sys, history, onDelta, ctrl.signal); }
-    finally { clearTimeout(t); }
-  };
 
-  let ok = false, usedProv = prov;
-  try {
-    if (!providerReady(prov)) throw new Error('Proveedor sin configurar');
-    await attempt(prov); ok = true;
-  } catch (e) {
-    const userStop = ctrl && ctrl.signal.aborted && ctrl.signal.reason === 'user';
-    if (!userStop && !firstChunk && fb) {
-      if (providerReady(prov)) toast(`${PROVIDERS[prov].label} no responde. Sigo con ${PROVIDERS[fb].label}.`, 3500);
-      usedProv = fb;
-      try { await attempt(fb); ok = true; } catch (e2) { showErr(el, e2); }
-    } else if (!userStop) showErr(el, e);
+  // intentos en orden: el plan ideal, luego versiones más simples, luego el respaldo
+  const tries = [];
+  const addTry = (p, o) => { if (p && providerReady(p) && !tries.some(t => t.p === p && t.o.web === o.web && t.o.effort === o.effort)) tries.push({ p, o }); };
+  if (plan.web) {
+    if (canSearch(plan.prov)) addTry(plan.prov, { effort: plan.depth, web: true });
+    for (const p of ['gemini', 'groq']) if (canSearch(p)) addTry(p, { effort: plan.depth, web: true });
   }
+  addTry(plan.prov, { effort: plan.depth, web: false });
+  if (plan.prov !== S.provider) addTry(S.provider, { effort: plan.depth, web: false });
+  if (plan.depth !== 'low') addTry(S.provider, { effort: 'low', web: false });
+  addTry(fb, { effort: 'low', web: false });
+
+  let ok = false, usedProv = S.provider, lastErr = null, webUsed = false;
+  for (let i = 0; i < tries.length; i++) {
+    const { p, o } = tries[i];
+    const sys = systemPrompt(false, { depth: o.effort, web: o.web });
+    ctrl = new AbortController();
+    const wait = o.web ? 60000 : o.effort === 'high' ? 45000 : o.effort === 'medium' ? 30000 : 15000;
+    const tm = setTimeout(() => { if (!firstChunk) ctrl.abort('timeout'); }, wait);
+    try {
+      await callAI(p, sys, history, onDelta, ctrl.signal, { ...o, onSources: l => { sources = l; } });
+      ok = true; usedProv = p; webUsed = o.web; break;
+    } catch (e) {
+      lastErr = e;
+      const userStop = ctrl && ctrl.signal.aborted && ctrl.signal.reason === 'user';
+      if (userStop || firstChunk) break;
+      if (i < tries.length - 1) {
+        if (o.web) face('thinking', 'Sin búsqueda, respondo con lo que sé…');
+        else if (p !== S.provider || o.effort !== 'low') face('thinking', 'Probando otra forma…');
+        else toast(`${PROVIDERS[p].label} no responde. Sigo con el respaldo.`, 3500);
+      }
+    } finally { clearTimeout(tm); }
+  }
+  const userStopped = !ok && ctrl && ctrl.signal.aborted && ctrl.signal.reason === 'user';
+  if (!ok && !firstChunk && !userStopped && lastErr) showErr(el, lastErr);
   el.classList.remove('cursor');
   thinking = false; ctrl = null;
 
   const vis = visibleOf(raw);
+  const next = parseNext(raw);
   if (ok && vis) {
     if (S.autoSpeak) { const parts = splitSentences(vis.slice(spoken), true); parts.forEach(s => Speaker.push(s)); }
     addSay(el, vis);
     const am = { role: 'assistant', content: vis, ts: Date.now(), prov: usedProv };
+    if (webUsed && sources.length) { am.src = cleanSources(sources); renderSources(el, am.src); }
+    if (next.length) { am.next = next; renderNext(el, next); }
     chat.messages.push(am);
     if (!emoOf(raw)) { const g = guessEmo(vis); if (g) emote(g); }
     if (applyMemory(raw)) happy();
@@ -1137,6 +1322,80 @@ async function send(text, attach = []) {
   }
   chat.updated = Date.now(); DB.saveChat(chat);
   setBadge();
+  if (!Speaker.busy) afterTurn();
+}
+
+/* ---------- siguientes jugadas (chips que se adelantan a lo que vas a pedir) ---------- */
+function parseNext(raw) {
+  const m = raw.match(/<siguiente>([\s\S]*?)<\/siguiente>/i); if (!m) return [];
+  let arr = []; try { arr = JSON.parse(m[1].trim()); } catch (e) { arr = m[1].split(/\n|\|/).map(x => x.replace(/^[\s\-•"\[]+|[\s",\]]+$/g, '')); }
+  return (Array.isArray(arr) ? arr : []).map(x => String(x).trim()).filter(x => x && x.length <= 80).slice(0, 3);
+}
+function clearNext() { $$('#chat .next').forEach(n => n.remove()); }
+function renderNext(el, list) {
+  clearNext();
+  if (!list || !list.length) return;
+  const box = document.createElement('div'); box.className = 'next';
+  for (const t of list) {
+    const b = document.createElement('button'); b.textContent = t;
+    b.onclick = () => { buzz(); if (thinking) return; if (Live.on) Live.stop(true); send(t); };
+    box.appendChild(b);
+  }
+  el.after(box); scrollDown();
+}
+function cleanSources(list) {
+  const seen = new Set(); const out = [];
+  for (const s of list) {
+    let host = ''; try { host = new URL(s.url).hostname.replace(/^www\./, ''); } catch (e) { continue; }
+    const label = (s.title && !/^https?:/.test(s.title) ? s.title : host).replace(/^www\./, '').slice(0, 60);
+    if (seen.has(label)) continue; seen.add(label); out.push({ url: s.url, label });
+    if (out.length >= 5) break;
+  }
+  return out;
+}
+function renderSources(el, src) {
+  if (!src || !src.length) return;
+  const d = document.createElement('div'); d.className = 'src';
+  d.innerHTML = '<span>Fuentes:</span>' + src.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join('');
+  el.appendChild(d);
+}
+
+/* Archivos sin texto: respuesta local e instantánea con las jugadas más probables */
+function quickFileMoves(att) {
+  const types = att.map(f => f.type);
+  const n = att.length, allImg = types.every(t => t === 'img'), allPdf = types.every(t => t === 'pdf');
+  const office = types.some(t => t === 'word' || t === 'ppt' || t === 'excel' || t === 'text');
+  const big = att.some(f => (f.size || 0) > 2 * 1048576);
+  const one = att[0]; const nm = n === 1 ? `«${one.name}»` : `estos ${n} archivos`;
+  let say, moves = [];
+  if (allPdf && n === 1) {
+    const pg = one.pages || 0;
+    say = `¡Recibido ${nm}${pg ? `, ${pg} página${pg > 1 ? 's' : ''}` : ''}! ¿Qué hago con él?`;
+    if ((one.size || 0) > 1048576) moves.push('Comprímelo por debajo de 1 MB');
+    if (pg > 1) moves.push('Sácame solo la página 1', 'Sepáralo página por página');
+    moves.push('Numera sus páginas', 'Gíralo a horizontal');
+  } else if (allPdf) {
+    say = `¡Recibí ${n} PDF! ¿Los uno o quieres otra cosa?`;
+    moves.push('Únelos en un solo PDF', 'Únelos y comprímelo', 'Sácame la página 1 de cada uno');
+  } else if (allImg) {
+    say = n === 1 ? `¡Qué buena foto! ¿La paso a PDF?` : `¡Recibí ${n} fotos! ¿Las junto en un PDF?`;
+    moves.push(n === 1 ? 'Conviértela a PDF' : 'Únelas en un solo PDF');
+    if (n > 1) moves.push('Un PDF por cada foto');
+    moves.push(n === 1 ? 'Pásala a PDF horizontal' : 'Únelas en PDF horizontal');
+  } else {
+    say = `¡Recibido ${nm}! ${office ? 'Lo convierto a PDF con calidad de oficina' : 'Puedo pasarlo a PDF'}, ¿te parece?`;
+    moves.push(n > 1 ? 'Únelo todo en un PDF' : 'Pásalo a PDF');
+    if (n > 1) moves.push('Un PDF por archivo');
+    if (types.includes('excel')) moves.push('Pásalo a PDF horizontal');
+  }
+  if (big && !moves.some(x => /compr/i.test(x))) say += ' Como pesa más de 2 MB, te lo entrego por debajo de 1 MB.';
+  moves = moves.slice(0, 4);
+  const el = addMsg('bot', say);
+  emote('alegre');
+  if (S.autoSpeak) Speaker.push(say);
+  const am = { role: 'assistant', content: say, ts: Date.now(), next: moves };
+  chat.messages.push(am); renderNext(el, moves);
+  chat.updated = Date.now(); DB.saveChat(chat); setBadge();
   if (!Speaker.busy) afterTurn();
 }
 
@@ -1532,6 +1791,8 @@ function fillSettings() {
   $('#sVoice').innerHTML = opts('es', S.voice); $('#sVoiceEn').innerHTML = opts('en', S.voiceEn);
   $$('#themeSeg button').forEach(b => b.classList.toggle('on', b.dataset.theme === (S.theme || 'negro')));
   $$('#fontSeg button').forEach(b => b.classList.toggle('on', b.dataset.fs === (S.fontSize || 'normal')));
+  $$('#thinkSeg button').forEach(b => b.classList.toggle('on', b.dataset.k === (S.think || 'auto')));
+  $('#sWeb').checked = S.web !== false; $('#sRoute').checked = S.route !== false;
   renderMem();
 }
 function renderProvFields() {
@@ -1560,6 +1821,9 @@ $('#sLiveVoice').onchange = e => { S.live.voice = e.target.value; saveS(); };
 $('#sLiveMute').onchange = e => { S.live.mute = e.target.checked; saveS(); };
 $('#sAutoSpeak').onchange = e => setSpeak(e.target.checked, true);
 $('#sHaptics').onchange = e => { S.haptics = e.target.checked; saveS(); };
+$$('#thinkSeg button').forEach(b => b.onclick = () => { buzz(); S.think = b.dataset.k; saveS(); $$('#thinkSeg button').forEach(x => x.classList.toggle('on', x === b)); });
+$('#sWeb').onchange = e => { S.web = e.target.checked; saveS(); };
+$('#sRoute').onchange = e => { S.route = e.target.checked; saveS(); };
 $('#sRate').oninput = e => { S.rate = +e.target.value; $('#oRate').textContent = S.rate.toFixed(2); saveS(); };
 $('#sPitch').oninput = e => { S.pitch = +e.target.value; $('#oPitch').textContent = S.pitch.toFixed(2); saveS(); };
 $('#sVoice').onchange = e => { S.voice = e.target.value; saveS(); };
@@ -1592,15 +1856,18 @@ function renderMem() {
     if (m.tema) rows.push('último tema: ' + m.tema);
     if (m.logros.length) rows.push('logros: ' + m.logros.slice(-4).join(' · '));
     if (m.dificultades.length) rows.push('le cuesta: ' + m.dificultades.join(' · '));
+    if (m.objetivos.length) rows.push('quiere lograr: ' + m.objetivos.join(' · '));
+    if (m.pendientes.length) rows.push('pendiente: ' + m.pendientes.join(' · '));
     return `▸ ${md_.label}\n  ${rows.length ? rows.join('\n  ') : 'sin registros aún'}`;
   }).join('\n');
-  $('#memView').textContent = `Hablando con: ${name}\n` + out;
+  const facts = (P.facts || []).length ? `Sabe de ti: ${P.facts.join(' · ')}\n` : '';
+  $('#memView').textContent = `Hablando con: ${name}\n` + facts + out;
 }
 let forgetArmed = false;
 $('#btnForget').onclick = () => {
   buzz();
   if (!forgetArmed) { forgetArmed = true; toast('Toca otra vez para borrar la memoria de Colita'); setTimeout(() => forgetArmed = false, 3000); return; }
-  forgetArmed = false; M = { libre: emptyMem(), sst: emptyMem(), ingles: emptyMem(), ciencia: emptyMem() }; saveM(); renderMem(); toast('Memoria borrada');
+  forgetArmed = false; M = { libre: emptyMem(), sst: emptyMem(), ingles: emptyMem(), ciencia: emptyMem() }; P.facts = []; saveP(); saveM(); renderMem(); toast('Memoria borrada');
 };
 $('#btnExport').onclick = async () => {
   buzz();
@@ -1884,7 +2151,10 @@ $$('#welSheet input').forEach(i => i.addEventListener('keydown', () => buzz(4)))
   await DB.open();
   const s = await DB.get('settings'); if (s) S = { ...structuredClone(DEFAULTS), ...s, keys: { ...DEFAULTS.keys, ...(s.keys || {}) }, model: { ...DEFAULTS.model, ...(s.model || {}) }, live: { ...DEFAULTS.live, ...(s.live || {}) } };
   delete S.openclaw; if (!PROVIDERS[S.provider]) S.provider = 'groq'; if (!PROVIDERS[S.fbProv]) S.fbProv = 'gemini';
-  const p = await DB.get('profile'); if (p) P = { ...P, ...p };
+  const p = await DB.get('profile'); if (p) P = { ...P, ...p }; if (!Array.isArray(P.facts)) P.facts = [];
+  // v2.0: Gemini 3.5 y anteriores salieron de la lista; pasa al Flash más listo
+  if (!PROVIDERS.gemini.models.includes(S.model.gemini) && !(S.custom.gemini || '').trim()) S.model.gemini = DEFAULTS.model.gemini;
+  if (!['rapido', 'auto', 'profundo'].includes(S.think)) S.think = 'auto';
   const m = await DB.get('memory'); if (m) for (const k of Object.keys(MODES)) if (m[k]) M[k] = { ...emptyMem(), ...m[k] };
   if (!MODES[S.mode]) S.mode = 'libre';
   if (S.model.mistral === 'mistral-large-latest' && !S.keys.mistral) S.model.mistral = DEFAULTS.model.mistral; // más rápido para conversar

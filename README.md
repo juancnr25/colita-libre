@@ -18,6 +18,33 @@ Esta variante funciona solo con tu Xiaomi, sin laptop ni gateway. Usa dos servic
 - Los modelos se actualizaron a los vigentes en diciembre de 2026.
 - La firma de la APK es fija, así que actualizas sin desinstalar.
 
+## Novedades v1.7: pídele a Colita tus PDF conversando
+
+Ya no necesitas entrar a las herramientas: le hablas o escribes y Colita lo hace en el chat.
+
+- **Clip** al lado del cuadro de texto: adjuntas fotos, Word, PowerPoint, Excel o PDF. Cada archivo recibe una etiqueta (A1, A2…) para que Colita sepa de cuál hablas.
+- Si pides algo y falta el archivo ("convierte esta foto a PDF"), Colita te lo pide y te muestra el botón **Subir archivo**. Lo eliges y ella sigue sola.
+- Te entrega el resultado como **tarjeta** con miniatura, páginas y peso, y botones **Guardar**, **Compartir** y **Abrir** (editor).
+- Encadenas pedidos: "ahora comprímelo", "ponle número de página", "únelo con el de ayer". Colita también ve tus PDF recientes de *Mis PDF* (L1, L2…).
+
+Ejemplos que entiende:
+
+| Le dices | Hace |
+|---|---|
+| "Convierte esto a PDF" + foto | PDF de la imagen |
+| "De este PDF solo quiero la página 3" | PDF con esa página |
+| "Sácame de la 2 a la 5 y la última" | PDF con páginas 2-5 y la final |
+| "Quítale la página 4" | copia sin esa página |
+| "Sepáralo hoja por hoja" | un PDF por página |
+| "Une estas tres fotos en un solo PDF" | un PDF con las tres |
+| "Comprímelo para mandarlo por correo" | compresión media |
+| "Ponle Página 1 de N abajo a la derecha" | numeración |
+| "Gíralo" | rota 90° |
+| "Llámalo Informe de inspección muelle" | renombra |
+| "Quiero firmarlo" | abre el editor en esa página |
+
+Si le pides páginas de un Word o una foto, Colita lo convierte a PDF primero. En modo *En vivo* estas acciones no están disponibles: usa Mantener, Manos libres o Texto.
+
 ## Novedades v1.6: más edición de PDF
 
 En **Mis PDF**, el menú ⋮ de cada archivo suma dos opciones, y el editor de página suma una herramienta:

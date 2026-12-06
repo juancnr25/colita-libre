@@ -136,6 +136,21 @@ body.kb #talk{display:none}
 #txt:focus{border-color:var(--cyan)}
 #send{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;flex:none;padding:0}
 #send svg{width:20px;height:20px;fill:var(--amber2)}
+#attach{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;flex:none;padding:0}
+#attach svg{width:21px;height:21px;fill:none;stroke:var(--cyan2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips span{display:inline-flex;align-items:center;gap:5px;background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:4px 8px;font-size:calc(var(--fs,14.5px) - 2.5px)}
+.chips span b{font-family:var(--mono);color:var(--amber2);font-weight:700}
+.upBtn{display:flex;align-items:center;gap:8px;margin-top:9px;border:1px dashed var(--amber);background:transparent;color:var(--amber2);border-radius:12px;padding:10px 14px;font-weight:700;font-size:calc(var(--fs,14.5px) - .5px)}
+.upBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.msg.card{display:flex;gap:11px;align-items:center;padding:10px}
+.msg.card .th{width:52px;height:68px;flex:none;border-radius:6px;background:#fff center/cover no-repeat;border:1px solid var(--line);display:grid;place-items:center;color:#b91c1c;font:700 11px var(--mono)}
+.msg.card .inf{flex:1;min-width:0}
+.msg.card .inf b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msg.card .inf small{display:block;color:var(--mut);font-family:var(--mono);font-size:calc(var(--fs,14.5px) - 3px);margin-top:2px}
+.msg.card .acts{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.msg.card .acts button{border:1px solid var(--line);background:var(--bg2);color:var(--txt);border-radius:9px;padding:6px 10px;font-size:calc(var(--fs,14.5px) - 2.5px)}
+.msg.card .acts button.pri{background:var(--amber);border-color:var(--amber);color:#1a1206;font-weight:700}
 #mic{width:52px;height:52px;border-radius:50%;border:0;flex:none;display:grid;place-items:center;padding:0;
   background:radial-gradient(circle at 35% 30%,var(--mic1),var(--amber) 60%,var(--mic3));
   box-shadow:0 0 0 0 var(--accring),0 6px 18px var(--accglow);touch-action:none;user-select:none;-webkit-user-select:none}
@@ -403,7 +418,9 @@ body.kb #toast{bottom:80px}
   </div>
   <div id="row">
     <button id="mic" aria-label="Micrófono"><svg viewBox="0 0 24 24"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-12 0H4.2a7.8 7.8 0 0 0 6.9 7.7V22h1.8v-2.8a7.8 7.8 0 0 0 6.9-7.7z"/></svg></button>
+    <button id="attach" aria-label="Adjuntar archivo" title="Adjuntar archivo"><svg viewBox="0 0 24 24"><path d="M21 11.5 12.6 19.9a5.5 5.5 0 0 1-7.8-7.8l8.4-8.4a3.7 3.7 0 0 1 5.2 5.2l-8.4 8.4a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg></button>
     <textarea id="txt" rows="1" placeholder="Escríbele a Colita…" enterkeyhint="send"></textarea>
+    <input type="file" id="chatFile" multiple hidden>
     <button id="send" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-8.5 18-2-7.5z"/></svg></button>
   </div>
 </footer>
@@ -748,7 +765,7 @@ function langOf(t) {
 }
 
 function speechText(t) {
-  return t.replace(/<memoria[\s\S]*$/i, '')
+  return t.replace(/<accion>[\s\S]*?(<\/accion>|$)/gi, '').replace(/<memoria[\s\S]*$/i, '')
     .replace(/https?:\/\/\S+/g, 'el enlace')
     .replace(/[*_`#>|~]/g, '')
     .replace(/\p{Extended_Pictographic}/gu, '')
@@ -950,6 +967,8 @@ ${memo.length ? memo.join('\n') : '- Aún no hay registros en este modo. Descubr
 
 ${live ? '' : `Tu cuerpo de gatita reacciona: empieza SIEMPRE tu respuesta con la etiqueta <emo>…</emo> y una sola palabra: "alegre" (saludas, animas o algo salió bien), "salto" (celebras un acierto o un logro de ${name}), "asombro" (un dato curioso o una pregunta que te sorprende), "triste" (${name} cuenta algo difícil, se frustra o algo salió mal; respondes con empatía), "caida" (te equivocaste tú, te pillaron en un despiste o algo es muy gracioso) o "neutral". Elige según el momento y varía; no repitas siempre la misma. Nunca menciones ni leas esa etiqueta.
 
+${filesPrompt()}
+
 Memoria: al final de tu respuesta, SOLO si aprendiste algo nuevo sobre ${name} en este tema, agrega en una línea aparte la etiqueta <memoria>{...}</memoria> con un JSON de una sola línea y solo las claves que apliquen: "tema" (tema actual, 2 a 5 palabras), "logro" (algo que entendió o hizo bien), "dificultad" (algo que le costó), "supero" (una dificultad anterior que ya superó, con el mismo texto), "nivel" (su nivel estimado en este modo). Nunca menciones ni leas en voz alta esa etiqueta.`}`;
 }
 
@@ -967,7 +986,7 @@ function applyMemory(raw) {
   saveM();
   return celebrate;
 }
-const visibleOf = t => t.replace(/<think>[\s\S]*?(<\/think>|$)/gi, '').replace(/<emo>[\s\S]*?(<\/emo>|$)/gi, '').replace(/^\s*<(e(m(o)?)?)?$/i, '').replace(/<memoria>[\s\S]*?(<\/memoria>|$)/gi, '').replace(/<m(e(m(o(r(i(a)?)?)?)?)?)?$/i, '').trim();
+const visibleOf = t => t.replace(/<think>[\s\S]*?(<\/think>|$)/gi, '').replace(/<emo>[\s\S]*?(<\/emo>|$)/gi, '').replace(/^\s*<(e(m(o)?)?)?$/i, '').replace(/<memoria>[\s\S]*?(<\/memoria>|$)/gi, '').replace(/<m(e(m(o(r(i(a)?)?)?)?)?)?$/i, '').replace(/<accion>[\s\S]*?(<\/accion>|$)/gi, '').replace(/<a(c(c(i(o(n)?)?)?)?)?$/i, '').trim();
 
 /* =========================================================
    Conversación
@@ -978,6 +997,11 @@ function addMsg(role, text, opts = {}) {
   const el = document.createElement('div');
   el.className = 'msg ' + role;
   if (role === 'bot') el.innerHTML = md(text); else el.textContent = text;
+  if (opts.chips && opts.chips.length) {
+    const c = document.createElement('div'); c.className = 'chips';
+    c.innerHTML = opts.chips.map(f => `<span><b>${esc(f.ref)}</b>${esc(f.name)}</span>`).join('');
+    el.appendChild(c);
+  }
   if (role === 'bot' && !opts.noSay) addSay(el, text);
   $('#chat').appendChild(el); scrollDown();
   document.body.classList.toggle('compact', $('#chat').children.length > 2);
@@ -1004,7 +1028,8 @@ function splitSentences(text, final) {
 }
 
 async function newChat(greet = true) {
-  chat = { id: uid(), mode: S.mode, title: '', messages: [], updated: Date.now() };
+  chat = { id: uid(), mode: S.mode, title: '', messages: [], files: [], updated: Date.now() };
+  resetFiles([]);
   $('#chat').innerHTML = ''; document.body.classList.remove('compact');
   if (greet) {
     const n = P.name ? `, ${P.name}` : '';
@@ -1023,21 +1048,28 @@ async function loadChat(id) {
   const c = await DB.chat(id); if (!c) return;
   stopAll(); chat = c; S.mode = c.mode; saveS(); renderModes();
   $('#chat').innerHTML = '';
-  c.messages.forEach(m => addMsg(m.role === 'user' ? 'user' : 'bot', m.content));
+  resetFiles(c.files || []);
+  for (const m of c.messages) {
+    if (m.card) { renderCard(m.card.id, m.card.extra); continue; }
+    if (m.role === 'user') addMsg('user', m.content, { chips: (m.files || []).map(r => FILES.find(f => f.ref === r)).filter(Boolean) });
+    else if (m.content) addMsg('bot', m.content);
+  }
   face('idle', MODES[S.mode].status);
 }
 
-async function send(text) {
+async function send(text, attach = []) {
   text = (text || '').trim();
-  if (!text || thinking) return;
+  if ((!text && !attach.length) || thinking) return;
   Voice.unlock(); Speaker.stop();
   const prov = S.provider;
   const fb = backupProv(prov);
   if (!providerReady(prov) && !fb) { toast('Configura un proveedor de IA en Ajustes'); openSheet('setSheet'); return; }
 
-  addMsg('user', text);
-  chat.messages.push({ role: 'user', content: text, ts: Date.now() });
-  if (!chat.title) chat.title = text.slice(0, 70);
+  addMsg('user', text, { chips: attach });
+  const um = { role: 'user', content: text, ts: Date.now() };
+  if (attach.length) { um.files = attach.map(f => f.ref); um.note = '[Adjuntó: ' + attach.map(fileLine).join('; ') + ']'; }
+  chat.messages.push(um);
+  if (!chat.title) chat.title = (text || attach.map(f => f.name).join(', ')).slice(0, 70);
 
   thinking = true; face('thinking', 'Pensando…'); $('#interim').textContent = '';
   const el = addMsg('bot', '', { noSay: true }); el.classList.add('cursor');
@@ -1058,7 +1090,8 @@ async function send(text) {
     spoken = vis.length - parts.rest.length;
   };
 
-  const history = chat.messages.slice(-20).map(m => ({ role: m.role, content: m.content }));
+  const history = chatHistory();
+  try { await refreshLib(); } catch (e) { /* biblioteca opcional */ }
   const sys = systemPrompt();
   const attempt = async (p) => {
     ctrl = new AbortController();
@@ -1087,10 +1120,17 @@ async function send(text) {
   if (ok && vis) {
     if (S.autoSpeak) { const parts = splitSentences(vis.slice(spoken), true); parts.forEach(s => Speaker.push(s)); }
     addSay(el, vis);
-    chat.messages.push({ role: 'assistant', content: vis, ts: Date.now(), prov: usedProv });
+    const am = { role: 'assistant', content: vis, ts: Date.now(), prov: usedProv };
+    chat.messages.push(am);
     if (!emoOf(raw)) { const g = guessEmo(vis); if (g) emote(g); }
     if (applyMemory(raw)) happy();
-  } else if (ok && !vis) { el.remove(); }
+    const acts = parseActions(raw);
+    if (acts.length) await runActions(acts, el, am);
+  } else if (ok && !vis) {
+    const acts = parseActions(raw);
+    if (acts.length) { el.innerHTML = md('¡Listo!'); const am = { role: 'assistant', content: '¡Listo!', ts: Date.now(), prov: usedProv }; chat.messages.push(am); await runActions(acts, el, am); }
+    else el.remove();
+  }
   else if (!ok && vis && !el.classList.contains('err')) {
     // detenida por ti a mitad de respuesta: se guarda lo que alcanzó a decir
     addSay(el, vis); chat.messages.push({ role: 'assistant', content: vis, ts: Date.now(), prov: usedProv });
@@ -1572,11 +1612,214 @@ $('#btnExport').onclick = async () => {
 
 /* ---------- herramientas PDF (módulo cargado a pedido) ---------- */
 let pdfMod = null;
+/* =========================================================
+   ARCHIVOS EN LA CONVERSACIÓN: Colita convierte y edita PDF
+   cuando se lo pides en el chat
+   ========================================================= */
+let FILES = [];          // { ref:'A1'|'R1', kind:'adj'|'res', id?, file?, name, type, pages?, size? }
+let LIB = [];            // PDF recientes de Mis PDF (L1, L2…)
+const pdfCtx = () => ({ toast, buzz, saveBlob, getS: () => S, setS: (k, v) => { S[k] = v; saveS(); } });
+async function PDFX() { if (!pdfMod) pdfMod = await import('./pdf-tools.js'); pdfMod.init(pdfCtx()); return pdfMod.ops; }
+const TYPE_ES = { pdf: 'PDF', img: 'imagen', word: 'Word', ppt: 'PowerPoint', excel: 'Excel', text: 'texto', cloud: 'formato antiguo', unknown: 'formato desconocido' };
+const kb = b => !b ? '' : b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+const fileLine = f => `${f.ref} «${f.name}» (${TYPE_ES[f.type] || f.type}${f.pages ? ', ' + f.pages + ' pág' + (f.pages > 1 ? 's' : '') : ''}${f.size ? ', ' + kb(f.size) : ''}${f.kind === 'adj' && !f.id && !f.file ? ', ya no disponible' : ''})`;
+
+function resetFiles(list) { FILES = list.map(f => ({ ...f })); }
+function regFile(kind, data) {
+  const pre = kind === 'res' ? 'R' : 'A';
+  const n = FILES.filter(f => f.ref[0] === pre).reduce((m, f) => Math.max(m, +f.ref.slice(1) || 0), 0) + 1;
+  const e = { ref: pre + n, kind, ...data }; FILES.push(e);
+  chat.files = FILES.map(({ file, ...r }) => r);
+  return e;
+}
+async function refreshLib() {
+  const ops = await PDFX(); const mine = new Set(FILES.map(f => f.id).filter(Boolean));
+  LIB = (await ops.recent(10)).filter(f => !mine.has(f.id)).slice(0, 6);
+}
+function chatHistory() {
+  const out = [];
+  for (const m of chat.messages.slice(-24)) {
+    const c = [m.content, m.note].filter(Boolean).join('\n');
+    if (!c) continue;
+    const last = out[out.length - 1];
+    if (last && last.role === m.role) last.content += '\n' + c; else out.push({ role: m.role, content: c });
+  }
+  while (out.length && out[0].role !== 'user') out.shift();
+  return out;
+}
+
+function filesPrompt() {
+  const name = P.name || 'tu alumno';
+  const here = FILES.length ? FILES.map(f => '- ' + fileLine(f) + (f.kind === 'res' ? ' [resultado que entregaste]' : ' [lo subió ' + name + ']')).join('\n') : '- Ninguno todavía.';
+  const lib = LIB.length ? LIB.map((f, i) => `- L${i + 1} «${f.name}» (PDF, ${f.pages || '?'} págs, ${kb(f.size)})`).join('\n') : '- Vacía.';
+  return `Manejo de archivos: además de enseñar, puedes convertir archivos a PDF y trabajar con PDF de verdad, dentro del teléfono de ${name}. Para hacerlo escribe al FINAL de tu respuesta una o más etiquetas <accion>{JSON de una línea}</accion>. La app las ejecuta y le entrega el archivo en el chat con botones para guardar, compartir y abrir. En tu texto solo anuncias en una frase corta lo que haces ("¡Listo, aquí tienes la página 3!"); no expliques pasos técnicos ni leas la etiqueta. Nunca digas que no puedes manejar archivos.
+
+Archivos de esta conversación:
+${here}
+Mis PDF (biblioteca, recientes):
+${lib}
+
+Acciones posibles:
+{"tipo":"pedir_archivo","acepta":"pdf|imagen|documento|cualquiera"} muestra un botón para subir archivos. Úsala cuando te pida algo y falte el archivo; en tu texto pídele que lo suba con calidez.
+{"tipo":"convertir","archivos":["A1","A2"],"unir":true,"nombre":"…"} Word, PowerPoint, Excel, imágenes o texto a PDF. "unir":false crea un PDF por archivo.
+{"tipo":"extraer","archivo":"A1","paginas":"3","nombre":"…"} PDF nuevo solo con esas páginas.
+{"tipo":"eliminar","archivo":"A1","paginas":"2,4"} copia sin esas páginas.
+{"tipo":"rotar","archivo":"A1","paginas":"todas","grados":90}
+{"tipo":"dividir","archivo":"A1","rangos":"1-3,4-6"} o {"tipo":"dividir","archivo":"A1","cada":1} para cada página aparte.
+{"tipo":"unir","archivos":["R1","L2"],"nombre":"…"}
+{"tipo":"comprimir","archivo":"A1","nivel":"ligera|media|fuerte"} (media si no dice; ligera conserva el texto seleccionable).
+{"tipo":"numerar","archivo":"A1","formato":"n|pn|pnt|nt","posicion":"bc|br|tr","saltar_caratula":false} (n="1", pn="Página 1", pnt="Página 1 de 9", nt="1 / 9"; bc abajo centro, br abajo derecha, tr arriba derecha).
+{"tipo":"renombrar","archivo":"R1","nombre":"…"}
+{"tipo":"editar","archivo":"R1","pagina":2} abre el editor para que escriba, firme, tape, resalte o cambie texto con sus dedos.
+
+Reglas de archivos:
+- Páginas: "3", "1-3,5", "8-fin", "fin" (la última), "todas".
+- Usa solo referencias de las listas. "esto", "el archivo", "el PDF" o "lo que te pasé" es el último que subió; "ese" o "el que me diste" es el último resultado; "ultimo" sirve como referencia al archivo más reciente.
+- Si el archivo no es PDF y pide páginas, comprimir o numerar, la app lo convierte primero.
+- Para varias tareas en cadena ("conviértelo y comprímelo") pon una etiqueta por tarea, en orden; la segunda usa "ultimo".
+- Si falta un dato que cambia el resultado (qué páginas quiere, cuál de varios archivos), pregúntalo sin etiqueta. Si es obvio, hazlo directo.
+- Cuando acabe de subir archivos sin decir qué quiere, y antes no pidió nada, pregúntale qué hacer con ellos.`;
+}
+
+function parseActions(raw) {
+  const out = [];
+  for (const m of raw.matchAll(/<accion>([\s\S]*?)<\/accion>/gi)) {
+    try { const j = JSON.parse(m[1].trim()); (Array.isArray(j) ? j : [j]).forEach(a => a && a.tipo && out.push(a)); } catch (e) { /* etiqueta mal formada */ }
+  }
+  return out;
+}
+function resolveRef(r) {
+  r = String(r == null ? '' : r).trim().toUpperCase();
+  if (!r || /^(ULTIMO|ÚLTIMO|LAST|ESTO|ESE)$/.test(r)) return FILES[FILES.length - 1] || null;
+  if (/^L\d+$/.test(r)) { const l = LIB[+r.slice(1) - 1]; return l ? { ref: r, kind: 'lib', id: l.id, name: l.name, type: 'pdf', pages: l.pages, size: l.size } : null; }
+  return FILES.find(f => f.ref === r) || null;
+}
+async function entryOf(fe) {
+  const ops = await PDFX();
+  if (fe.id) { const e = await ops.get(fe.id); if (e) return e; throw new Error(`«${fe.name}» ya no está en Mis PDF`); }
+  if (fe.file) return fe.file;
+  throw new Error(`ya no tengo «${fe.name}» en memoria; súbelo otra vez con el clip`);
+}
+/* devuelve el PDF de la biblioteca; si es otro formato lo convierte antes */
+async function pdfOf(fe, prog) {
+  const e = await entryOf(fe);
+  if (!(e instanceof Blob)) return e;
+  const ops = await PDFX();
+  const [r] = await ops.convert([e], {}, prog);
+  deliver(r, 'convertido a PDF');
+  return r;
+}
+
+function addUpload(el, acepta) {
+  if (!el || el.querySelector('.upBtn')) return;
+  const acc = { pdf: 'application/pdf,.pdf', imagen: 'image/*,.heic,.heif,.tif,.tiff', documento: '.doc,.docx,.ppt,.pptx,.pps,.ppsx,.xls,.xlsx,.xlsm,.csv,.ods,.odt,.odp,.rtf,.txt,application/pdf' }[String(acepta || '').toLowerCase()] || '';
+  const b = document.createElement('button'); b.className = 'upBtn';
+  b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>Subir archivo';
+  b.onclick = () => { buzz(); const i = $('#chatFile'); i.accept = acc; i.click(); };
+  el.appendChild(b); scrollDown();
+}
+
+function deliver(entry, extra) {
+  const fe = regFile('res', { id: entry.id, name: entry.name, type: 'pdf', pages: entry.pages, size: entry.size });
+  renderCard(entry.id, extra, entry);
+  chat.messages.push({ role: 'assistant', content: '', ts: Date.now(), card: { id: entry.id, extra: extra || '' }, note: `(Entregué ${fileLine(fe)}${extra ? ' · ' + extra : ''})` });
+  return fe;
+}
+async function renderCard(id, extra, entry) {
+  const el = document.createElement('div'); el.className = 'msg bot card';
+  el.innerHTML = `<div class="th">PDF</div><div class="inf"><b>…</b><small></small><div class="acts">
+    <button class="pri" data-a="save">Guardar</button><button data-a="share">Compartir</button><button data-a="open">Abrir</button></div></div>`;
+  $('#chat').appendChild(el); scrollDown();
+  const ops = await PDFX();
+  const f = entry || await ops.get(id);
+  if (!f) { el.querySelector('b').textContent = 'Archivo eliminado de Mis PDF'; el.querySelector('.acts').remove(); return el; }
+  el.querySelector('b').textContent = f.name;
+  el.querySelector('small').textContent = `${f.pages || '?'} pág${f.pages === 1 ? '' : 's'} · ${kb(f.size)}${extra ? ' · ' + extra : ''}`;
+  el.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
+    buzz(); const cur = await ops.get(id); if (!cur) { toast('Ese PDF ya no está en Mis PDF'); return; }
+    if (b.dataset.a === 'open') { if (Live.on) Live.stop(true); ops.edit(cur); } else ops.save(cur, b.dataset.a);
+  });
+  ops.thumb(f).then(u => { if (u) { const t = el.querySelector('.th'); t.style.backgroundImage = `url(${u})`; t.textContent = ''; } });
+  return el;
+}
+
+async function runActions(acts, el, am) {
+  const ops = await PDFX(); const notes = []; let delivered = 0;
+  const prog = t => face('thinking', String(t).slice(0, 70));
+  const one = r => { const fe = resolveRef(r); if (!fe) throw new Error(`no encuentro ${r ? '«' + r + '»' : 'el archivo'}; súbelo con el clip`); return fe; };
+  const many = rs => (Array.isArray(rs) && rs.length ? rs : ['ultimo']).map(one);
+  for (const a of acts.slice(0, 6)) {
+    const tipo = String(a.tipo || '').toLowerCase().replace(/\s+/g, '_');
+    try {
+      if (tipo === 'pedir_archivo') { addUpload(el, a.acepta); continue; }
+      face('thinking', 'Preparando tu archivo…');
+      if (tipo === 'convertir') {
+        const items = await Promise.all(many(a.archivos).map(entryOf));
+        const out = await ops.convert(items, { merge: a.unir !== false, name: a.nombre }, prog);
+        out.forEach(r => deliver(r)); delivered += out.length;
+        if (out.errors && out.errors.length) { addMsg('err', 'No pude convertir: ' + out.errors.join('; ')); notes.push('(Falló al convertir: ' + out.errors.join('; ') + ')'); }
+        continue;
+      }
+      if (tipo === 'unir') {
+        const list = []; for (const fe of many(a.archivos)) list.push(await pdfOf(fe, prog));
+        if (list.length < 2) throw new Error('para unir necesito al menos dos archivos');
+        deliver(await ops.merge(list, a.nombre)); delivered++; continue;
+      }
+      const fe = one(a.archivo);
+      if (tipo === 'renombrar') {
+        const f = await pdfOf(fe, prog); await ops.rename(f, a.nombre || f.name);
+        fe.name = f.name; chat.files = FILES.map(({ file, ...r }) => r);
+        deliver(f, 'renombrado'); delivered++; continue;
+      }
+      const f = await pdfOf(fe, prog);
+      if (tipo === 'extraer') { deliver(await ops.extract(f, a.paginas, a.nombre)); delivered++; }
+      else if (tipo === 'eliminar') { deliver(await ops.remove(f, a.paginas, a.nombre)); delivered++; }
+      else if (tipo === 'rotar') { deliver(await ops.rotate(f, a.paginas || 'todas', a.grados || 90, a.nombre)); delivered++; }
+      else if (tipo === 'dividir') { const out = await ops.split(f, { rangos: a.rangos || a.paginas, cada: a.cada, nombre: a.nombre }); out.forEach(r => deliver(r)); delivered += out.length; }
+      else if (tipo === 'comprimir') {
+        const r = await ops.compress(f, a.nivel, prog);
+        if (r.entry) { deliver(r.entry, `antes ${kb(r.before)}`); delivered++; }
+        else { const t = `Ese PDF ya estaba optimizado (${kb(r.before)}). Pídeme compresión fuerte si necesitas que pese menos.`; addMsg('bot', t); notes.push('(' + t + ')'); }
+      }
+      else if (tipo === 'numerar') { deliver(await ops.number(f, a)); delivered++; }
+      else if (tipo === 'editar') { if (Live.on) Live.stop(true); await ops.edit(f, a.pagina); notes.push(`(Abrí el editor con «${f.name}»)`); }
+      else throw new Error(`no conozco la acción "${a.tipo}"`);
+    } catch (e) {
+      const msg = String(e && e.message || e);
+      addMsg('err', 'No pude hacerlo: ' + msg); notes.push(`(Falló ${tipo}: ${msg})`); emote('caida');
+    }
+  }
+  if (notes.length) am.note = [am.note, ...notes].filter(Boolean).join('\n');
+  if (delivered) { happy(); buzz(20); }
+  face('idle', MODES[S.mode].status);
+  chat.updated = Date.now(); DB.saveChat(chat);
+}
+
+async function attachFiles(fs) {
+  if (thinking) { toast('Espera que Colita termine de responder'); return; }
+  let ops;
+  try { ops = await PDFX(); } catch (e) { toast('No pude preparar los archivos: ' + e.message, 4000); return; }
+  const regs = [];
+  for (const f of fs) {
+    const t = ops.kindOf(f);
+    try {
+      if (t === 'pdf') { const en = await ops.importPdf(f); regs.push(regFile('adj', { id: en.id, name: en.name, type: 'pdf', pages: en.pages, size: en.size })); }
+      else regs.push(regFile('adj', { file: f, name: f.name, type: t, size: f.size }));
+    } catch (e) { toast(`No pude leer ${f.name}: ${e.message}`, 4000); }
+  }
+  if (!regs.length) return;
+  const t = txt.value.trim(); txt.value = ''; txt.style.height = '';
+  if (Live.on) Live.stop(true);
+  send(t, regs);
+}
+$('#attach').onclick = () => { buzz(); const i = $('#chatFile'); i.accept = ''; i.click(); };
+$('#chatFile').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) attachFiles(fs); };
+
 async function openPdf(opts) {
   try {
     if (!pdfMod) { toast('Abriendo herramientas PDF…', 1500); pdfMod = await import('./pdf-tools.js'); }
     if (Live.on) Live.stop(true);
-    pdfMod.open({ toast, buzz, saveBlob, getS: () => S, setS: (k, v) => { S[k] = v; saveS(); } }, opts);
+    pdfMod.open(pdfCtx(), opts);
   } catch (e) { toast('No pude abrir las herramientas PDF: ' + e.message, 5000); }
 }
 $('#btnPdf').onclick = () => { buzz(); openPdf(); };

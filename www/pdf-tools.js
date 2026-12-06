@@ -739,17 +739,26 @@ async function compressFile(f) {
     ['mid', 'Media: páginas como imagen (150 ppp), ideal para correo'],
     ['high', 'Fuerte: páginas como imagen (100 ppp), máximo ahorro']]);
   if (!lvl) return;
+  let bytes;
+  try { bytes = await compressBytes(f.bytes, lvl, (i, n) => toast(`Comprimiendo página ${i} de ${n}…`, 60000)); }
+  catch (e) { toast('No pude comprimir: ' + e.message, 5000); return; }
+  const before = f.size, after = bytes.byteLength;
+  if (after >= before * 0.97) { toast(`Este PDF ya está optimizado (${fmtSize(before)}). Prueba el nivel ${lvl === 'lite' ? 'Media' : 'Fuerte'}.`, 5000); return; }
+  const pct = Math.round((1 - after / before) * 100);
+  await saveResult(f, bytes, 'comprimido', `Listo: ${fmtSize(before)} → ${fmtSize(after)} (${pct}% menos)`);
+}
+async function compressBytes(src, lvl, prog = () => {}) {
   const { PDFDocument } = await need.lib();
   let bytes;
-  try {
+  {
     if (lvl === 'lite') {
-      const doc = await PDFDocument.load(f.bytes, { ignoreEncryption: true });
+      const doc = await PDFDocument.load(src, { ignoreEncryption: true });
       bytes = await doc.save({ useObjectStreams: true });
     } else {
       const dpi = lvl === 'mid' ? 150 : 100, q = lvl === 'mid' ? 0.72 : 0.55;
-      const pj = await pdfjsDoc(f.bytes); const out = await PDFDocument.create();
+      const pj = await pdfjsDoc(src); const out = await PDFDocument.create();
       for (let i = 1; i <= pj.numPages; i++) {
-        toast(`Comprimiendo página ${i} de ${pj.numPages}…`, 60000);
+        prog(i, pj.numPages);
         const page = await pj.getPage(i);
         const vp1 = page.getViewport({ scale: 1 });
         const sc = Math.min(dpi / 72, 2400 / Math.max(vp1.width, vp1.height));
@@ -763,11 +772,8 @@ async function compressFile(f) {
       try { pj.loadingTask ? pj.loadingTask.destroy() : pj.cleanup(); } catch (e) {}
       bytes = await out.save({ useObjectStreams: true });
     }
-  } catch (e) { toast('No pude comprimir: ' + e.message, 5000); return; }
-  const before = f.size, after = bytes.byteLength;
-  if (after >= before * 0.97) { toast(`Este PDF ya está optimizado (${fmtSize(before)}). Prueba el nivel ${lvl === 'lite' ? 'Media' : 'Fuerte'}.`, 5000); return; }
-  const pct = Math.round((1 - after / before) * 100);
-  await saveResult(f, bytes, 'comprimido', `Listo: ${fmtSize(before)} → ${fmtSize(after)} (${pct}% menos)`);
+  }
+  return bytes;
 }
 
 /* punto visual (origen abajo a la izquierda de la hoja como se ve) → coordenadas PDF */
@@ -814,9 +820,14 @@ async function numberFile(f) {
     { k: 'skip', type: 'check', label: 'No numerar la primera página (carátula)', v: false }
   ];
   const o = await formDialog('Numerar páginas', fields); if (!o) return;
-  try {
+  try { await saveResult(f, await numberBytes(f.bytes, o), 'numerado'); }
+  catch (e) { toast('No pude numerar: ' + e.message, 5000); }
+}
+async function numberBytes(src, o) {
+  o = { fmt: 'n', pos: 'bc', size: 10, start: 1, skip: false, ...o };
+  {
     const { PDFDocument, StandardFonts, rgb, degrees } = await need.lib();
-    const doc = await PDFDocument.load(f.bytes, { ignoreEncryption: true });
+    const doc = await PDFDocument.load(src, { ignoreEncryption: true });
     const font = await doc.embedFont(StandardFonts.Helvetica);
     const pages = doc.getPages(); const size = +o.size; const start = parseInt(o.start, 10) || 1;
     const total = pages.length - (o.skip ? 1 : 0) + start - 1;
@@ -831,8 +842,8 @@ async function numberFile(f) {
       const pt = placeOn(pg, vx, vy);
       pg.drawText(winAnsi(t), { x: pt.x, y: pt.y, size, font, color: rgb(0.15, 0.15, 0.15), rotate: degrees(pt.r) });
     });
-    await saveResult(f, await doc.save(), 'numerado');
-  } catch (e) { toast('No pude numerar: ' + e.message, 5000); }
+    return doc.save();
+  }
 }
 
 /* ---------- diálogos propios (funcionan igual en la APK) ---------- */
@@ -1332,6 +1343,118 @@ function askText() {
     d.querySelector('[data-ok]').onclick = () => done(t.value.replace(/\s+$/, ''));
   });
 }
+
+
+/* =========================================================
+   OPERACIONES PARA EL CHAT (sin interfaz): Colita las ejecuta
+   cuando le pides algo en la conversación
+   ========================================================= */
+export function init(c) { ctx = c; }
+
+function pageList(spec, total) {
+  let t = String(spec == null ? 'todas' : spec).toLowerCase().trim()
+    .replace(/todas?|todo|all/g, '1-fin').replace(/[úu]ltima|last/g, String(total)).replace(/primera|first/g, '1')
+    .replace(/\s+(y|a|al|hasta)\s+/g, m => /y/.test(m) ? ',' : '-').replace(/p[áa]g(inas?|s?\.?)/g, '')
+    .replace(/(^|,)\s*(fin|final|end)\b/g, `$1${total}`);
+  const { out, bad } = parseRanges(t, total);
+  if (bad.length || !out.length) throw new Error(`no entendí las páginas "${spec}" (el PDF tiene ${total})`);
+  return out;
+}
+async function loadPdf(bytes) {
+  const { PDFDocument } = await need.lib();
+  try { return await PDFDocument.load(bytes, { ignoreEncryption: true }); }
+  catch (e) { throw new Error('no pude abrir ese PDF (¿tiene contraseña o está dañado?)'); }
+}
+async function copyIdx(src, idxs) {
+  const { PDFDocument } = await need.lib();
+  const out = await PDFDocument.create();
+  (await out.copyPages(src, idxs)).forEach(p => out.addPage(p));
+  return out.save();
+}
+const asFile = it => it instanceof Blob ? it : new File([it.bytes], it.name || 'documento.pdf', { type: 'application/pdf' });
+
+export const ops = {
+  kindOf, KIND_LABEL, fmtSize, baseName, cleanName,
+  async get(id) { await Store.open(); return Store.get(id); },
+  async recent(n = 8) { await Store.open(); return (await Store.all()).sort((a, b) => b.updated - a.updated).slice(0, n); },
+  async importPdf(file) { return addToLibrary(new Uint8Array(await file.arrayBuffer()), baseName(file.name)); },
+
+  /* items: File o entrada de la biblioteca */
+  async convert(items, o = {}, prog = () => {}) {
+    const opts = { size: 'a4', margin: true, cloud: false, excelPortrait: false, ...o };
+    const done = [], errs = [];
+    for (const [i, it] of items.entries()) {
+      prog(`Convirtiendo ${i + 1} de ${items.length}: ${it.name}`);
+      try { done.push({ name: it.name, bytes: it.bytes && !(it instanceof Blob) ? it.bytes : await fileToPdf(asFile(it), opts, s => prog(`${it.name}: ${s}`)) }); }
+      catch (e) { errs.push(`${it.name}: ${e.message || e}`); }
+    }
+    clearStage();
+    if (!done.length) throw new Error(errs.join('; ') || 'no pude convertir nada');
+    let out;
+    if (o.merge !== false && done.length > 1) out = [await addToLibrary(await mergePdfs(done.map(d => d.bytes)), o.name || baseName(done[0].name))];
+    else { out = []; for (const d of done) out.push(await addToLibrary(d.bytes, done.length === 1 && o.name ? o.name : baseName(d.name))); }
+    out.errors = errs; return out;
+  },
+  async extract(f, spec, name) {
+    const src = await loadPdf(f.bytes); const rs = pageList(spec, src.getPageCount());
+    const idx = rs.flatMap(r => r.idx);
+    return addToLibrary(await copyIdx(src, idx), name || `${baseName(f.name)} pág ${compactRanges(idx.map(i => i + 1))}`);
+  },
+  async remove(f, spec, name) {
+    const src = await loadPdf(f.bytes); const n = src.getPageCount();
+    const del = new Set(pageList(spec, n).flatMap(r => r.idx));
+    const keep = [...Array(n).keys()].filter(i => !del.has(i));
+    if (!keep.length) throw new Error('no puedo eliminar todas las páginas');
+    return addToLibrary(await copyIdx(src, keep), name || `${baseName(f.name)} sin pág ${compactRanges([...del].map(i => i + 1))}`);
+  },
+  async rotate(f, spec, deg = 90, name) {
+    const { degrees } = await need.lib();
+    const doc = await loadPdf(f.bytes); const pages = doc.getPages();
+    const d = ((Math.round((+deg || 90) / 90) * 90) % 360 + 360) % 360;
+    pageList(spec, pages.length).flatMap(r => r.idx).forEach(i => pages[i].setRotation(degrees(((pages[i].getRotation().angle || 0) + d) % 360)));
+    return addToLibrary(await doc.save(), name || `${baseName(f.name)} rotado`);
+  },
+  async split(f, o = {}) {
+    const src = await loadPdf(f.bytes); const n = src.getPageCount(); const base = o.nombre || baseName(f.name);
+    let groups;
+    if (o.cada) { const k = Math.max(1, parseInt(o.cada, 10) || 1); groups = []; for (let i = 0; i < n; i += k) groups.push([...Array(Math.min(k, n - i)).keys()].map(j => i + j)); }
+    else groups = pageList(o.rangos || '1-fin', n).map(r => r.idx);
+    if (groups.length > 60) throw new Error(`saldrían ${groups.length} archivos; pide grupos más grandes`);
+    const out = [];
+    for (const g of groups) out.push(await addToLibrary(await copyIdx(src, g), `${base} pág ${compactRanges(g.map(i => i + 1))}`));
+    return out;
+  },
+  async merge(list, name) { return addToLibrary(await mergePdfs(list.map(f => f.bytes)), name || baseName(list[0].name) + ' unido'); },
+  async compress(f, lvl = 'mid', prog = () => {}) {
+    const L = { ligera: 'lite', lite: 'lite', media: 'mid', mid: 'mid', fuerte: 'high', high: 'high' }[String(lvl).toLowerCase()] || 'mid';
+    const bytes = await compressBytes(f.bytes, L, (i, n) => prog(`Comprimiendo página ${i} de ${n}`));
+    if (bytes.byteLength >= f.size * 0.97) return { entry: null, before: f.size, after: bytes.byteLength, level: L };
+    return { entry: await addToLibrary(bytes, baseName(f.name) + ' comprimido'), before: f.size, after: bytes.byteLength, level: L };
+  },
+  async number(f, o = {}) {
+    const fmt = { n: 'n', pn: 'pn', pnt: 'pnt', nt: 'nt' }[o.formato] || 'pnt';
+    const pos = { bc: 'bc', br: 'br', tr: 'tr' }[o.posicion] || 'bc';
+    return addToLibrary(await numberBytes(f.bytes, { fmt, pos, skip: !!o.saltar_caratula, start: parseInt(o.inicio, 10) || 1 }), baseName(f.name) + ' numerado');
+  },
+  async rename(f, name) { f.name = cleanName(name); f.updated = Date.now(); await Store.put(f); return f; },
+  async edit(f, page) {
+    open(ctx, { tab: 'lib' }); await openEditor(f.id);
+    const p = ED && ED.pages[Math.max(0, Math.min(ED.pages.length - 1, (parseInt(page, 10) || 1) - 1))];
+    if (page && p) annotate(p.k);
+  },
+  async thumb(f, max = 180) {
+    try {
+      const pj = await pdfjsDoc(f.bytes); const page = await pj.getPage(1);
+      const v0 = page.getViewport({ scale: 1 }); const vp = page.getViewport({ scale: max / Math.max(v0.width, v0.height) });
+      const c = whiteCanvas(Math.ceil(vp.width), Math.ceil(vp.height));
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      const url = c.toDataURL('image/jpeg', 0.8); try { pj.loadingTask ? pj.loadingTask.destroy() : pj.cleanup(); } catch (e) {}
+      return url;
+    } catch (e) { return ''; }
+  },
+  save(f, mode) { return ctx.saveBlob(new Blob([f.bytes], { type: 'application/pdf' }), f.name, mode); },
+  openLibrary() { open(ctx, { tab: 'lib' }); }
+};
 
 /* =========================================================
    API pública

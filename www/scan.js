@@ -98,19 +98,110 @@ export function orderQuad(q) {
   return [0, 1, 2, 3].map(i => s[(k + i) % 4]);
 }
 
-/* Busca la hoja de papel en la foto. Devuelve 4 esquinas normalizadas (0..1) o null si no la ve clara. */
-export function detectQuad(src) {
-  const { c } = shrink(src, 420); const w = c.width, h = c.height, n = w * h;
-  const d = ctx2d(c).getImageData(0, 0, w, h).data;
-  const v = new Float32Array(n);
-  for (let i = 0, p = 0; i < n; i++, p += 4) {   // papel: claro y poco saturado
-    const r = d[p], g = d[p + 1], b = d[p + 2];
-    v[i] = 0.299 * r + 0.587 * g + 0.114 * b - 0.55 * (Math.max(r, g, b) - Math.min(r, g, b));
+/* ---------- detección de la hoja ----------
+   1) líneas rectas fuertes (Hough guiado por la dirección del borde)
+   2) se arman cuadriláteros con 2 líneas casi horizontales y 2 casi verticales
+      (el borde de la foto cuenta como lado cuando la hoja se sale del encuadre)
+   3) cada lado se califica: adentro debe haber papel más claro que afuera.
+      Así se descartan las líneas de tablas impresas y los fondos claros. */
+export let _dbg = null;
+
+function lineAt(theta, rho) { return { c: Math.cos(theta), s: Math.sin(theta), rho, theta }; }
+function cross2(l1, l2) {
+  const det = l1.c * l2.s - l1.s * l2.c; if (Math.abs(det) < 1e-6) return null;
+  return { x: (l1.rho * l2.s - l2.rho * l1.s) / det, y: (l1.c * l2.rho - l2.c * l1.rho) / det };
+}
+function houghLines(g, w, h) {
+  const n = w * h, gx = new Float32Array(n), gy = new Float32Array(n), mag = new Float32Array(n);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x;
+    const a = g[i - w - 1], b = g[i - w], c = g[i - w + 1], d = g[i - 1], f = g[i + 1], gg = g[i + w - 1], hh = g[i + w], ii = g[i + w + 1];
+    const sx = (c + 2 * f + ii) - (a + 2 * d + gg), sy = (gg + 2 * hh + ii) - (a + 2 * b + c);
+    gx[i] = sx; gy[i] = sy; mag[i] = Math.hypot(sx, sy);
   }
-  boxBlur(v, w, h, Math.max(2, Math.round(Math.max(w, h) / 140)));
-  const th = otsu(v);
+  // umbral: el 12 % de píxeles con más borde, con un mínimo para fotos lisas
+  const hist = new Uint32Array(512); for (let i = 0; i < n; i++) hist[Math.min(511, mag[i] >> 1)]++;
+  let acc = 0, th = 511; for (; th > 0; th--) { acc += hist[th]; if (acc > n * 0.12) break; }
+  const T = Math.max(40, th * 2);
+  const NT = 180, diag = Math.ceil(Math.hypot(w, h)), NR = 2 * diag + 1, H = new Float32Array(NT * NR);
+  const cosT = new Float32Array(NT), sinT = new Float32Array(NT);
+  for (let t = 0; t < NT; t++) { cosT[t] = Math.cos(t * Math.PI / NT); sinT[t] = Math.sin(t * Math.PI / NT); }
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x; if (mag[i] < T) continue;
+    let ang = Math.atan2(gy[i], gx[i]) * 180 / Math.PI; if (ang < 0) ang += 180; const t0 = Math.round(ang);
+    for (let dt = -5; dt <= 5; dt++) {
+      const t = (t0 + dt + NT) % NT; const r = Math.round(x * cosT[t] + y * sinT[t]) + diag;
+      H[t * NR + r] += mag[i] / 255;
+    }
+  }
+  const peaks = [];
+  for (let t = 0; t < NT; t++) for (let r = 0; r < NR; r++) {
+    const v = H[t * NR + r]; if (v < Math.min(w, h) * 0.18) continue;
+    let ok = true;
+    for (let dt = -4; dt <= 4 && ok; dt++) for (let dr = -7; dr <= 7; dr++) {
+      if (!dt && !dr) continue; const tt = (t + dt + NT) % NT, rr = dt + t < 0 || dt + t >= NT ? NR - 1 - (r + dr) : r + dr;
+      if (rr < 0 || rr >= NR) continue; if (H[tt * NR + rr] > v) { ok = false; break; }
+    }
+    if (ok) peaks.push({ t, r: r - diag, v });
+  }
+  peaks.sort((a, b) => b.v - a.v);
+  const hor = [], ver = [];
+  for (const pk of peaks) {
+    const th = pk.t * Math.PI / NT, L = lineAt(th, pk.r); L.v = pk.v;
+    if (pk.t >= 55 && pk.t <= 125) { if (hor.length < 9) hor.push(L); }
+    else if (pk.t <= 35 || pk.t >= 145) { if (ver.length < 9) ver.push(L); }
+    if (hor.length >= 9 && ver.length >= 9) break;
+  }
+  return { hor, ver };
+}
+
+/* qué tanto un lado separa papel claro (adentro) de fondo (afuera): 0..1 */
+function sideSupport(g, w, h, p1, p2, cx, cy, border) {
+  if (border) return 0.42;   // la hoja sigue más allá de la foto: lado neutro
+  const len = Math.hypot(p2.x - p1.x, p2.y - p1.y); if (len < 8) return 0;
+  let nx = -(p2.y - p1.y) / len, ny = (p2.x - p1.x) / len;
+  const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+  if ((cx - mx) * nx + (cy - my) * ny < 0) { nx = -nx; ny = -ny; }   // la normal apunta hacia adentro
+  const N = 36, d = Math.max(3, Math.round(Math.max(w, h) / 110)); let good = 0, tot = 0;
+  const at = (x, y) => { x = Math.round(x); y = Math.round(y); return x < 0 || y < 0 || x >= w || y >= h ? -1 : g[y * w + x]; };
+  for (let k = 0; k < N; k++) {
+    const t = 0.07 + 0.86 * k / (N - 1), x = p1.x + (p2.x - p1.x) * t, y = p1.y + (p2.y - p1.y) * t;
+    const vin = at(x + nx * d, y + ny * d), vout = at(x - nx * d, y - ny * d);
+    if (vin < 0) continue; tot++;
+    if (vout < 0) { good += 0.42; continue; }   // el borde cae fuera de la foto
+    const vin2 = at(x + nx * 2 * d, y + ny * 2 * d);
+    if (vin - vout > 9 && (vin2 < 0 || vin2 - vout > 6)) good++;
+  }
+  return tot ? good / tot : 0;
+}
+
+function quadOK(q, w, h) {
+  const m = 0.03;
+  for (const p of q) if (p.x < -w * m || p.x > w * (1 + m) || p.y < -h * m || p.y > h * (1 + m)) return false;
+  for (let i = 0; i < 4; i++) {
+    const a = q[(i + 3) % 4], b = q[i], c = q[(i + 1) % 4];
+    if (cross(a, b, c) <= 0) return false;   // convexo y en orden horario (en coordenadas de pantalla)
+    const v1x = a.x - b.x, v1y = a.y - b.y, v2x = c.x - b.x, v2y = c.y - b.y;
+    const ang = Math.acos(Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y) || 1)))) * 180 / Math.PI;
+    if (ang < 50 || ang > 130) return false;
+  }
+  return polyArea(q) >= w * h * 0.06;
+}
+
+function scoreQuad(g, w, h, q, borders) {
+  const cx = q.reduce((s, p) => s + p.x, 0) / 4, cy = q.reduce((s, p) => s + p.y, 0) / 4;
+  let sum = 0, real = 0, sides = [];
+  for (let i = 0; i < 4; i++) {
+    const sp = sideSupport(g, w, h, q[i], q[(i + 1) % 4], cx, cy, borders && borders[i]);
+    sides.push(sp); sum += sp; if (!(borders && borders[i]) && sp > 0.55) real++;
+  }
+  return { score: sum + 0.5 * polyArea(q) / (w * h), real, sides };
+}
+
+/* método anterior por regiones claras: queda como un candidato más */
+function regionQuad(v, w, h) {
+  const n = w * h; const th = otsu(v);
   const m = new Uint8Array(n); for (let i = 0; i < n; i++) m[i] = v[i] > th ? 1 : 0;
-  // componente clara más grande
   const lab = new Int32Array(n); let bestL = 0, bestN = 0, L = 0; const st = new Int32Array(n);
   for (let i = 0; i < n; i++) {
     if (!m[i] || lab[i]) continue;
@@ -125,48 +216,73 @@ export function detectQuad(src) {
     if (cnt > bestN) { bestN = cnt; bestL = L; }
   }
   if (bestN < n * 0.06) return null;
-  // contraste papel / fondo
-  let si = 0, so = 0, ni = 0, no = 0;
-  for (let i = 0; i < n; i++) if (lab[i] === bestL) { si += v[i]; ni++; } else { so += v[i]; no++; }
-  if (no > n * 0.03 && si / ni - so / no < 18) return null;
-  // histéresis: la hoja sigue en las zonas en sombra que quedaron justo bajo el umbral
-  if (no > n * 0.03) {
-    const lowT = th - 0.45 * (th - so / no); let sp = 0;
-    for (let i = 0; i < n; i++) if (lab[i] === bestL) st[sp++] = i;
-    while (sp) {
-      const k = st[--sp]; const x = k % w, y = (k / w) | 0;
-      const nb = [x > 0 ? k - 1 : -1, x < w - 1 ? k + 1 : -1, y > 0 ? k - w : -1, y < h - 1 ? k + w : -1];
-      for (const j of nb) if (j >= 0 && lab[j] !== bestL && v[j] > lowT) { lab[j] = bestL; st[sp++] = j; }
-    }
-  }
-  // borde: extremos izquierdo y derecho de cada fila
   const pts = [];
   for (let y = 0; y < h; y++) {
     let l = -1, r = -1; const o = y * w;
     for (let x = 0; x < w; x++) if (lab[o + x] === bestL) { if (l < 0) l = x; r = x; }
     if (l >= 0) pts.push({ x: l, y }, { x: r + 1, y }, { x: l, y: y + 1 }, { x: r + 1, y: y + 1 });
   }
-  const H = hull(pts); if (H.length < 4) return null;
-  let poly = H, eps = Math.max(w, h) * 0.01;
-  while (poly.length > 9 && eps < Math.max(w, h)) { poly = simplify(H, eps); eps *= 1.4; }
+  const Hh = hull(pts); if (Hh.length < 4) return null;
+  let poly = Hh, eps = Math.max(w, h) * 0.01;
+  while (poly.length > 9 && eps < Math.max(w, h)) { poly = simplify(Hh, eps); eps *= 1.4; }
   if (poly.length < 4) return null;
-  let q = orderQuad(bestQuad(poly));
-  const area = polyArea(q) / n;
-  if (area < 0.08) return null;
-  // ¿la hoja ocupa toda la foto? entonces no hay nada que recortar
-  const edge = q.every(p => p.x < w * 0.03 || p.x > w * 0.97) && q.every(p => p.y < h * 0.03 || p.y > h * 0.97);
-  if (edge || area > 0.96) return null;
-  // ángulos interiores razonables (descarta formas raras)
-  for (let i = 0; i < 4; i++) {
-    const a = q[(i + 3) % 4], b = q[i], cc = q[(i + 1) % 4];
-    const v1x = a.x - b.x, v1y = a.y - b.y, v2x = cc.x - b.x, v2y = cc.y - b.y;
-    const ang = Math.acos(Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y) || 1)))) * 180 / Math.PI;
-    if (ang < 45 || ang > 135) return null;
+  return orderQuad(bestQuad(poly));
+}
+
+/* Busca la hoja de papel en la foto. Devuelve 4 esquinas normalizadas (0..1) o null si no la ve clara.
+   Si un lado de la hoja queda fuera de la foto, el arreglo trae .cut = true */
+export function detectQuad(src) {
+  const { c } = shrink(src, 420); const w = c.width, h = c.height, n = w * h;
+  const d = ctx2d(c).getImageData(0, 0, w, h).data;
+  const v = new Float32Array(n);
+  for (let i = 0, p = 0; i < n; i++, p += 4) {   // papel: claro y poco saturado
+    const r = d[p], gg = d[p + 1], b = d[p + 2];
+    v[i] = 0.299 * r + 0.587 * gg + 0.114 * b - 0.55 * (Math.max(r, gg, b) - Math.min(r, gg, b));
   }
-  // un pelín hacia adentro para no arrastrar el borde de la mesa
-  const cx = q.reduce((s, p) => s + p.x, 0) / 4, cy = q.reduce((s, p) => s + p.y, 0) / 4;
-  q = q.map(p => ({ x: p.x + (cx - p.x) * 0.004, y: p.y + (cy - p.y) * 0.004 }));
-  return q.map(p => ({ x: Math.max(0, Math.min(1, p.x / w)), y: Math.max(0, Math.min(1, p.y / h)) }));
+  const g = boxBlur(new Float32Array(v), w, h, 1, 1);        // para bordes y calificación
+  const vb = boxBlur(new Float32Array(v), w, h, Math.max(2, Math.round(Math.max(w, h) / 140)));   // para regiones
+
+  const { hor, ver } = houghLines(g, w, h);
+  const B = { top: lineAt(Math.PI / 2, 0), bot: lineAt(Math.PI / 2, h - 1), left: lineAt(0, 0), right: lineAt(0, w - 1) };
+  B.top.border = B.bot.border = B.left.border = B.right.border = true;
+  const yMid = L => (L.rho - (w / 2) * L.c) / (L.s || 1e-6), xMid = L => (L.rho - (h / 2) * L.s) / (L.c || 1e-6);
+  const H2 = [...hor, B.top, B.bot].sort((a, b) => yMid(a) - yMid(b));
+  const V2 = [...ver, B.left, B.right].sort((a, b) => xMid(a) - xMid(b));
+  let best = null;
+  const tryQ = (q, borders, src_) => {
+    if (!q || !quadOK(q, w, h)) return;
+    const sc = scoreQuad(g, w, h, q, borders);
+    if (!best || sc.score > best.score) best = { q, borders, src: src_, ...sc };
+  };
+  for (let i = 0; i < H2.length; i++) for (let j = i + 1; j < H2.length; j++) {
+    const T = H2[i], Bo = H2[j]; if (yMid(Bo) - yMid(T) < h * 0.25) continue;
+    for (let k = 0; k < V2.length; k++) for (let l = k + 1; l < V2.length; l++) {
+      const Le = V2[k], R = V2[l]; if (xMid(R) - xMid(Le) < w * 0.25) continue;
+      const q = [cross2(T, Le), cross2(T, R), cross2(Bo, R), cross2(Bo, Le)];
+      if (q.some(p => !p)) continue;
+      tryQ(q, [!!T.border, !!R.border, !!Bo.border, !!Le.border], 'lineas');
+    }
+  }
+  const rq = regionQuad(vb, w, h);
+  if (rq) tryQ(rq, null, 'region');
+  _dbg = best ? { src: best.src, score: +best.score.toFixed(2), real: best.real, sides: best.sides.map(x => +x.toFixed(2)), borders: best.borders, nh: hor.length, nv: ver.length } : { none: true, nh: hor.length, nv: ver.length };
+  // hace falta al menos dos lados de hoja de verdad (no del borde de la foto) bien marcados
+  if (!best || best.real < 2 || best.score < 2.1) return null;
+  let q = best.q.map(p => ({ x: Math.max(0, Math.min(w, p.x)), y: Math.max(0, Math.min(h, p.y)) }));
+  if (!best.borders) {   // candidato por regiones: ¿algún lado va pegado al borde de la foto?
+    const ex = w * 0.015, ey = h * 0.015, on = (a, b) => (a.y < ey && b.y < ey) || (a.x > w - ex && b.x > w - ex) || (a.y > h - ey && b.y > h - ey) || (a.x < ex && b.x < ex);
+    best.borders = [0, 1, 2, 3].map(i => on(q[i], q[(i + 1) % 4]));
+  }
+  const nb = best.borders ? best.borders.filter(Boolean).length : 0;
+  if (nb >= 3) return null;   // casi toda la foto es la hoja: no hay nada que recortar
+  // un pelín hacia adentro para no arrastrar el borde de la mesa (si la hoja sale de la foto, eso lo hace el recorte fino por lado)
+  if (!nb) {
+    const cx = q.reduce((s, p) => s + p.x, 0) / 4, cy = q.reduce((s, p) => s + p.y, 0) / 4;
+    q = q.map(p => ({ x: p.x + (cx - p.x) * 0.004, y: p.y + (cy - p.y) * 0.004 }));
+  }
+  const out = q.map(p => ({ x: Math.max(0, Math.min(1, p.x / w)), y: Math.max(0, Math.min(1, p.y / h)) }));
+  if (nb) { out.cut = true; out.borders = best.borders.slice(); }   // lados: arriba, derecha, abajo, izquierda
+  return out;
 }
 
 /* foto pegada con márgenes blancos (p. ej. una página de PDF): busca la hoja dentro de lo que no es blanco */
@@ -229,10 +345,10 @@ export function warp(src, qn, maxSide = 2400) {
   const q = qn.map(p => ({ x: p.x * sw, y: p.y * sh }));
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   let W = Math.max(dist(q[0], q[1]), dist(q[3], q[2])), H = Math.max(dist(q[0], q[3]), dist(q[1], q[2]));
-  const real = trueRatio(q, sw / 2, sh / 2);   // proporción real de la hoja, corrigiendo la perspectiva
+  const real = qn.cut ? null : trueRatio(q, sw / 2, sh / 2);   // proporción real de la hoja, corrigiendo la perspectiva
   if (real) { const area = W * H; W = Math.sqrt(area / real); H = W * real; }
   const r = H / W;   // si se parece a una hoja estándar, toma su proporción exacta
-  for (const R of RATIOS) {
+  if (!qn.cut) for (const R of RATIOS) {
     if (Math.abs(r - R) / R < 0.07) { H = W * R; break; }
     if (Math.abs(1 / r - R) / R < 0.07) { W = H * R; break; }
   }
@@ -257,9 +373,11 @@ export function warp(src, qn, maxSide = 2400) {
     }
   }
   ctx2d(out).putImageData(od, 0, 0);
-  // recorte fino del borde, como un escáner: se lleva la franja de mesa que pudo quedar
-  const tx = Math.round(W * 0.009), ty = Math.round(H * 0.009);
-  const fin = mk(W - 2 * tx, H - 2 * ty); ctx2d(fin).drawImage(out, -tx, -ty);
+  // recorte fino del borde, como un escáner: se lleva la franja de mesa que pudo quedar.
+  // En los lados donde la hoja sigue fuera de la foto no hay mesa: no se recorta nada (se salva la última línea).
+  const bd = qn.borders || [false, false, false, false];
+  const tv = Math.round(H * 0.009), th = Math.round(W * 0.009), bt = bd[0] ? 0 : tv, br = bd[1] ? 0 : th, bb = bd[2] ? 0 : tv, bl = bd[3] ? 0 : th;
+  const fin = mk(W - bl - br, H - bt - bb); ctx2d(fin).drawImage(out, -bl, -bt);
   out.width = out.height = 0;
   return fin;
 }

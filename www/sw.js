@@ -1,5 +1,5 @@
 /* Colita · service worker. Sube CACHE en cada despliegue. */
-const CACHE = 'colita-libre-v17';
+const CACHE = 'colita-libre-v18';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './pdf-tools.js', './scan.js'];
 
 self.addEventListener('install', e => {

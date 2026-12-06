@@ -166,7 +166,8 @@ body.hasTxt #camBtn.in{display:none}
 #attach.in svg{width:20px;height:20px}
 #camView{position:fixed;inset:0;z-index:60;background:#000;display:none;color:#fff;overflow:hidden;touch-action:none}
 #camView.open{display:block}
-#camVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+#camVid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#camView.cov #camVid{object-fit:cover}
 #camOv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .camTop{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(10px + var(--sat,0px)) 12px 10px;background:linear-gradient(rgba(0,0,0,.65),transparent)}
 #camMsg{flex:1;text-align:center;font-size:15px;font-weight:600;text-shadow:0 1px 3px #000}
@@ -2406,6 +2407,7 @@ const Cam = {
   },
   setMode(m) {
     this.mode = m; this.q = this.qShow = null; this.hideRes(); this.paused = false;
+    $('#camView').classList.toggle('cov', m === 'ide' || m === 'cod');
     $$('#camModes button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
     $('#camEff').style.display = m === 'doc' ? 'flex' : 'none';
     $('#camShot').classList.toggle('hide', m === 'cod');
@@ -2420,10 +2422,12 @@ const Cam = {
     d.classList.toggle('off', this.mode !== 'doc' || !n);
     b.textContent = n; b.style.backgroundImage = n ? `url(${this.pages[n - 1].thumb})` : '';
   },
-  /* convierte un punto del video (normalizado) a pantalla, con object-fit: cover */
+  /* convierte un punto del video (normalizado) a pantalla: en Documento y Traducir se ve el cuadro completo (contain),
+     en Identificar y Código la imagen llena la pantalla (cover) */
   map(p) {
     const v = this.vid(), W = v.clientWidth, H = v.clientHeight, vw = v.videoWidth || 1, vh = v.videoHeight || 1;
-    const s = Math.max(W / vw, H / vh), dx = (W - vw * s) / 2, dy = (H - vh * s) / 2;
+    const cov = $('#camView').classList.contains('cov');
+    const s = cov ? Math.max(W / vw, H / vh) : Math.min(W / vw, H / vh), dx = (W - vw * s) / 2, dy = (H - vh * s) / 2;
     return { x: p.x * vw * s + dx, y: p.y * vh * s + dy };
   },
   draw(points, color = '#fbbf24') {

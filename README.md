@@ -18,6 +18,14 @@ Esta variante funciona solo con tu Xiaomi, sin laptop ni gateway. Usa dos servic
 - Los modelos se actualizaron a los vigentes en diciembre de 2026.
 - La firma de la APK es fija, así que actualizas sin desinstalar.
 
+## Novedades v2.1.4: detección de la hoja más precisa
+
+- La hoja se busca por sus bordes rectos. Cada lado se revisa: adentro debe haber papel más claro que afuera. Así Colita no confunde las líneas de las tablas impresas con el borde, ni un piso gris claro con el papel.
+- Si la hoja se sale de la foto, el borde de la foto cuenta como ese lado y no se recorta nada de ese lado (se salva la última línea, como "FIRMA").
+- Una foto sin documento (un almacén, una maniobra) no se recorta.
+- Probado con un banco de 14 fotos: formulario real de EPP, concreto, madera, mayólica con sombra, tela, escritorio oscuro, mesa blanca, hoja girada, pequeña, desenfocada, cortada abajo y a la derecha, y una foto sin documento.
+- La cámara en modo Documento muestra el encuadre completo, igual que la foto que se guarda.
+
 ## Novedades v2.1: cámara de Colita y efectos de escaneo
 
 - **Botón de cámara** junto al clip, con cuatro modos:

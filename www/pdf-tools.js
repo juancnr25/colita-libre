@@ -2430,7 +2430,13 @@ export const ops = {
   /* páginas fotografiadas con la cámara (lienzos) a un PDF escaneado */
   async scanPages(pages, efecto, name, prog = () => {}) {
     const ef = EFECTO(efecto) === 'none' ? 'original' : EFECTO(efecto); const out = [];
-    for (const [i, p] of pages.entries()) { prog(`Escaneando página ${i + 1} de ${pages.length}`); await sleep(16); out.push(scanCanvas(p.canvas, { efecto: ef, quad: p.quad || 'full', recorte: true })); }
+    for (const [i, p] of pages.entries()) {
+      prog(`Escaneando página ${i + 1} de ${pages.length}`); await sleep(16);
+      let src = p.canvas;
+      if (!src && p.blob) { const im = await imageCanvases(new File([p.blob], 'pagina.jpg', { type: 'image/jpeg' })); src = im[0]; }
+      out.push(scanCanvas(src, { efecto: ef, quad: p.quad || 'full', recorte: true }));
+      if (!p.canvas) src.width = src.height = 0;
+    }
     const bytes = await canvasesToPdf(out, { size: 'a4', orient: 'auto', margin: false }, 'image');
     out.forEach(c => { c.width = c.height = 0; });
     return saveOut(bytes, name || `Escaneo ${new Date().toLocaleDateString('es-PE').replace(/\//g, '-')}`, bytes.byteLength, prog);

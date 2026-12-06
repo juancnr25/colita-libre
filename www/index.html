@@ -2285,6 +2285,16 @@ $$('#welSheet input').forEach(i => i.addEventListener('keydown', () => buzz(4)))
    CÁMARA DE COLITA: escanear documentos, traducir, identificar
    objetos y leer códigos QR o de barras
    ========================================================= */
+/* foto (Blob) a lienzo, con plan B para Safari antiguos sin createImageBitmap con opciones */
+async function blobToCanvas(blob, max = 3000) {
+  let img, close = () => {};
+  try { img = await createImageBitmap(blob, { imageOrientation: 'from-image' }); close = () => img.close && img.close(); }
+  catch (e) { const u = URL.createObjectURL(blob); img = new Image(); img.src = u; await img.decode(); close = () => URL.revokeObjectURL(u); }
+  const w = img.width || img.naturalWidth, h = img.height || img.naturalHeight, k = Math.min(1, max / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, c.width, c.height); close();
+  return c;
+}
 const scriptP = {};
 function loadJS(src) {
   return scriptP[src] || (scriptP[src] = new Promise((ok, ko) => { const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = () => { delete scriptP[src]; ko(new Error('No pude cargar ' + src)); }; document.head.appendChild(t); }));
@@ -2436,10 +2446,7 @@ const Cam = {
     if (window.ImageCapture && this.track && this.mode !== 'ide') {
       try {
         const blob = await Promise.race([new ImageCapture(this.track).takePhoto(), sleep(3500).then(() => { throw new Error('lento'); })]);
-        const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
-        const k = Math.min(1, 3000 / Math.max(bmp.width, bmp.height));
-        const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-        c.getContext('2d', { willReadFrequently: true }).drawImage(bmp, 0, 0, c.width, c.height); bmp.close && bmp.close();
+        const c = await blobToCanvas(blob, 3000);
         return { c, sameFrame: Math.abs(c.width / c.height - v.videoWidth / v.videoHeight) < 0.02 };
       } catch (e) { /* sigue con el cuadro del video */ }
     }
@@ -2460,7 +2467,8 @@ const Cam = {
       this.msg('Buscando los bordes…'); await sleep(20);
       const q = (this.scan && this.scan.detectQuad(c)) || liveQ || null;
       const t = document.createElement('canvas'); const k = 120 / Math.max(c.width, c.height); t.width = c.width * k; t.height = c.height * k; t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
-      this.pages.push({ canvas: c, quad: q || 'full', thumb: t.toDataURL('image/jpeg', 0.7) });
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.93)); c.width = c.height = 0;   // libera memoria: el iPhone se queda corto con varias páginas
+      this.pages.push({ blob, quad: q || 'full', thumb: t.toDataURL('image/jpeg', 0.7) });
       this.counter(); this.hint();
       toast(q ? `Página ${this.pages.length} lista` : `Página ${this.pages.length}: no vi bien los bordes, va la foto completa`, 2200);
       return;
@@ -2492,7 +2500,7 @@ const Cam = {
       chat.messages.push(am);
       const fe = deliver(entry);
       // guarda una copia liviana de la 1ª página para que Colita pueda leerla si le pides traducir
-      try { const u = await toDataURL(ops.scanCanvas(pages[0].canvas, { efecto: 'mejorado', quad: pages[0].quad }), 1800, 0.85); chat.messages.push({ role: 'user', content: '', img: [u], hidden: true, ts: Date.now(), note: `[Foto de la página 1 de ${fe.ref}]` }); } catch (e) {}
+      try { const u = await toDataURL(ops.scanCanvas(await blobToCanvas(pages[0].blob, 2400), { efecto: 'mejorado', quad: pages[0].quad }), 1800, 0.85); chat.messages.push({ role: 'user', content: '', img: [u], hidden: true, ts: Date.now(), note: `[Foto de la página 1 de ${fe.ref}]` }); } catch (e) {}
       setTimeout(() => renderNext($('#chat').lastElementChild, am.next), 300);
       chat.updated = Date.now(); DB.saveChat(chat);
       if (S.autoSpeak) Speaker.push(t);
@@ -2545,9 +2553,7 @@ $('#camFile').onchange = async e => {
   Cam.busy = true;
   try {
     for (const f of fs) {
-      const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
-      const k = Math.min(1, 3000 / Math.max(bmp.width, bmp.height)); const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-      c.getContext('2d', { willReadFrequently: true }).drawImage(bmp, 0, 0, c.width, c.height);
+      const c = await blobToCanvas(f, 3000);
       Cam.busy = false; await Cam.useCanvas(c, null); Cam.busy = true;
       if (Cam.mode !== 'doc') break;
     }

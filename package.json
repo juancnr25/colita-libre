@@ -1,6 +1,6 @@
 {
   "name": "colita",
-  "version": "2.1.2",
+  "version": "2.1.3",
   "private": true,
   "description": "Colita, tutora conversacional con voz (PWA + APK Capacitor)",
   "scripts": {

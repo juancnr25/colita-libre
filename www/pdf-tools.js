@@ -226,17 +226,35 @@ async function canvasesToPdf(canvases, opts, mode = 'image') {
   const { PDFDocument } = await need.lib();
   const pdf = await PDFDocument.create();
   for (const c of canvases) {
-    const jpg = await pdf.embedJpg(await canvasToJpg(c, mode === 'image' ? 0.9 : 0.88));
-    if (mode === 'doc') { // páginas de documento: el lienzo ya trae su tamaño de hoja
+    let _jpg = null; const jpgOf = async () => _jpg || (_jpg = await pdf.embedJpg(await canvasToJpg(c, mode === 'image' ? 0.9 : 0.88)));
+    if (mode === 'doc') { const jpg = await jpgOf(); // páginas de documento: el lienzo ya trae su tamaño de hoja
       const p = pdf.addPage([c.pw, c.ph]); p.drawImage(jpg, { x: 0, y: 0, width: c.pw, height: c.ph }); continue;
     }
     const iw = c.width * 0.75, ih = c.height * 0.75;
     const [pw, ph] = pageFor(opts, iw, ih);
-    const m = opts.size === 'auto' ? 0 : (opts.margin ? 28 : 0);
-    const s = Math.min((pw - 2 * m) / iw, (ph - 2 * m) / ih, opts.size === 'auto' ? 1 : 99);
-    const w = iw * s, h = ih * s;
     const p = pdf.addPage([pw, ph]);
-    p.drawImage(jpg, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h });
+    if (opts.size === 'auto') { p.drawImage(await jpgOf(), { x: 0, y: 0, width: pw, height: ph }); continue; }
+    // fill: la foto cubre la hoja sin deformarse; si las proporciones difieren se recorta un poco del borde
+    // (máx. 6 %, unos 3 % por lado) y lo que falte queda como franja mínima
+    const fit = opts.fit || (opts.margin ? 'margin' : 'whole');
+    const m = fit === 'margin' ? 28 : 0;
+    const sIn = Math.min((pw - 2 * m) / iw, (ph - 2 * m) / ih);
+    const sCover = Math.max(pw / iw, ph / ih);
+    const maxCrop = 0.06;   // protege sellos de fecha y coordenadas en las esquinas de las fotos
+    const sc = fit === 'fill' ? Math.min(sCover, sIn / (1 - maxCrop)) : sIn;
+    const w = iw * sc, h = ih * sc;
+    if (w > pw + 0.5 || h > ph + 0.5) {
+      // recorta de verdad lo que sale de la hoja (archivo más liviano y sin sorpresas al editar)
+      const vw = Math.min(1, pw / w), vh = Math.min(1, ph / h);
+      const cw = Math.round(c.width * vw), ch = Math.round(c.height * vh);
+      const cc = document.createElement('canvas'); cc.width = cw; cc.height = ch;
+      cc.getContext('2d').drawImage(c, Math.round((c.width - cw) / 2), Math.round((c.height - ch) / 2), cw, ch, 0, 0, cw, ch);
+      const j2 = await pdf.embedJpg(await canvasToJpg(cc, mode === 'image' ? 0.9 : 0.88)); cc.width = cc.height = 0;
+      const dw = Math.min(w, pw), dh = Math.min(h, ph);
+      p.drawImage(j2, { x: (pw - dw) / 2, y: (ph - dh) / 2, width: dw, height: dh });
+      continue;
+    }
+    p.drawImage(await jpgOf(), { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h });
   }
   return pdf.save();
 }
@@ -1114,7 +1132,7 @@ async function fileToPdf(file, opts, prog) {
         out.push(scanCanvas(c, { efecto: opts.scan, recorte: opts.crop !== false, quad: i === 0 ? opts.quad : undefined }));
         c.width = c.height = 0;
       }
-      return canvasesToPdf(out, { ...opts, margin: false }, 'image');   // como escáner: la hoja llena la página
+      return canvasesToPdf(out, { ...opts, fit: 'fill' }, 'image');   // como escáner: la hoja llena la página
     }
     return canvasesToPdf(cs, opts, 'image');
   }
@@ -1276,7 +1294,12 @@ const I = {
   share: '<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>'
 };
 
-let ui = { tab: 'conv', queue: [], opts: { size: 'a4', orient: 'auto', margin: true, merge: true, name: '', cloud: false, excelPortrait: false, scan: null, crop: true } };
+let ui = { tab: 'conv', queue: [], opts: { size: 'a4', orient: 'auto', fit: null, margin: false, merge: true, name: '', cloud: false, excelPortrait: false, scan: null, crop: true } };
+const FIT_HINT = {
+  fill: 'La foto cubre toda la hoja sin deformarse. Si la proporción no coincide, se recorta un borde fino.',
+  whole: 'Se ve la foto entera, sin márgenes; pueden quedar franjas blancas si su forma no es la de la hoja.',
+  margin: 'La foto entera con un marco blanco alrededor.'
+};
 const SCAN_HINT = {
   none: 'La foto entra tal cual, sin recortar.',
   original: 'Recorta la hoja, corrige la perspectiva y conserva los colores tal como salieron en la foto.',
@@ -1313,6 +1336,7 @@ function setTab(t) {
 function renderConv() {
   const o = ui.opts; const S = ctx.getS();
   if (!o.scan) o.scan = SCAN_HINT[S.pdfScan] ? S.pdfScan : 'none';
+  if (!o.fit) o.fit = FIT_HINT[S.pdfFit] ? S.pdfFit : 'fill';
   const body = $p('#pxBody');
   body.innerHTML = `
     <div class="pxDrop" id="pxDrop"><b>Elegir archivos</b>
@@ -1325,8 +1349,9 @@ function renderConv() {
       <div class="pxSeg" data-k="merge"><button data-v="1">Un solo PDF</button><button data-v="0">Un PDF por archivo</button></div>
       <label>Tamaño de hoja (imágenes y texto)</label>
       <div class="pxSeg" data-k="size"><button data-v="a4">A4</button><button data-v="carta">Carta</button><button data-v="oficio">Oficio</button><button data-v="auto">Igual a la imagen</button></div>
-      <label>Margen en imágenes</label>
-      <div class="pxSeg" data-k="margin"><button data-v="1">Con margen</button><button data-v="0">Sin margen</button></div>
+      <label>Foto en la hoja</label>
+      <div class="pxSeg" data-k="fit"><button data-v="fill">Llenar la hoja</button><button data-v="whole">Completa, sin recortar</button><button data-v="margin">Con margen blanco</button></div>
+      <div class="pxHint" id="pxFitHint"></div>
       <label>Hojas de Excel</label>
       <div class="pxSeg" data-k="excelPortrait"><button data-v="0">Horizontal</button><button data-v="1">Vertical</button></div>
       <label>Orientación de la hoja (fotos e imágenes)</label>
@@ -1356,7 +1381,7 @@ function renderConv() {
     const cur = typeof o[k] === 'boolean' ? (o[k] ? '1' : '0') : o[k];
     seg.querySelectorAll('button').forEach(b => {
       b.classList.toggle('on', b.dataset.v === cur);
-      b.onclick = () => { buzz(); o[k] = typeof o[k] === 'boolean' ? b.dataset.v === '1' : b.dataset.v; if (k === 'scan') { ctx.setS('pdfScan', o.scan); drawQueue(); } renderConvOpts(); };
+      b.onclick = () => { buzz(); o[k] = typeof o[k] === 'boolean' ? b.dataset.v === '1' : b.dataset.v; if (k === 'scan') { ctx.setS('pdfScan', o.scan); drawQueue(); } if (k === 'fit') ctx.setS('pdfFit', o.fit); renderConvOpts(); };
     });
   });
   $p('#pxName').oninput = e => { o.name = e.target.value; };
@@ -1370,6 +1395,7 @@ function renderConv() {
 function renderConvOpts() {
   const o = ui.opts;
   const h = $p('#pxScanHint'); if (h) h.textContent = SCAN_HINT[o.scan || 'none'];
+  const fh = $p('#pxFitHint'); if (fh) fh.textContent = o.size === 'auto' ? 'Con "Igual a la imagen" la hoja toma la forma de la foto: no hay bordes ni recortes.' : FIT_HINT[o.fit || 'fill'];
   const cr = $p('#pxCropRow'); if (cr) cr.style.display = o.scan && o.scan !== 'none' ? 'flex' : 'none';
   $$p('.pxOpts .pxSeg').forEach(seg => {
     const k = seg.dataset.k; const cur = typeof o[k] === 'boolean' ? (o[k] ? '1' : '0') : o[k];
@@ -2342,7 +2368,9 @@ export const ops = {
 
   /* items: File o entrada de la biblioteca */
   async convert(items, o = {}, prog = () => {}) {
-    const opts = { size: 'a4', orient: 'auto', margin: true, cloud: false, excelPortrait: false, ...o };
+    const S0 = ctx.getS();
+    const opts = { size: 'a4', orient: 'auto', fit: FIT_HINT[S0.pdfFit] ? S0.pdfFit : 'fill', cloud: false, excelPortrait: false, ...o };
+    if (o.ajuste) opts.fit = /marg/i.test(o.ajuste) ? 'margin' : /complet|enter|sin rec/i.test(o.ajuste) ? 'whole' : 'fill';
     if (o.orientacion) opts.orient = /^h/i.test(o.orientacion) ? 'h' : /^v/i.test(o.orientacion) ? 'v' : 'auto';
     if (o.efecto) { opts.scan = EFECTO(o.efecto); opts.crop = o.recorte !== false; }
     const done = [], errs = []; lastWarn = [];
@@ -2437,7 +2465,7 @@ export const ops = {
       out.push(scanCanvas(src, { efecto: ef, quad: p.quad || 'full', recorte: true }));
       if (!p.canvas) src.width = src.height = 0;
     }
-    const bytes = await canvasesToPdf(out, { size: 'a4', orient: 'auto', margin: false }, 'image');
+    const bytes = await canvasesToPdf(out, { size: 'a4', orient: 'auto', fit: 'fill', scan: ef }, 'image');
     out.forEach(c => { c.width = c.height = 0; });
     return saveOut(bytes, name || `Escaneo ${new Date().toLocaleDateString('es-PE').replace(/\//g, '-')}`, bytes.byteLength, prog);
   },

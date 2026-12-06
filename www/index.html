@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark light">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#000000">
 <meta name="description" content="Colita, tu tutora gatita voxel que conversa contigo por texto y voz">
@@ -87,6 +88,8 @@ header h1 small.off{color:var(--bad);border-color:var(--eline)}
 #modes::-webkit-scrollbar{display:none}
 .chip{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--mut);
   padding:7px 12px;border-radius:99px;font-size:14px;white-space:nowrap}
+.chip .s{display:none}
+@media (max-width:440px){.chip .l{display:none}.chip .s{display:inline}#modes{justify-content:space-between}.chip{flex:1 1 auto;text-align:center;padding:7px 10px}}
 .chip.on{color:var(--onacc);background:var(--amber);border-color:var(--amber);font-weight:600}
 [data-theme=neon] .chip.on{box-shadow:0 0 12px rgba(57,255,20,.45)}
 
@@ -95,6 +98,17 @@ header h1 small.off{color:var(--bad);border-color:var(--eline)}
 #mascot{width:118px;height:118px;flex:none;cursor:pointer;transition:width .3s,height .3s}
 body.compact #mascot{width:96px;height:96px}
 @media (max-height:680px){#mascot,body.compact #mascot{width:80px;height:80px}}
+/* poca altura (celular en horizontal, ventana flotante o pantalla dividida de MIUI/HyperOS):
+   la gatita se esconde y la barra de voz se pone al lado del campo de texto */
+@media (max-height:520px){
+  #stage{display:none}
+  header{padding-top:calc(4px + var(--sat));padding-bottom:4px}
+  #modes{padding-bottom:4px}
+  .chip{padding:5px 11px}
+  footer{display:flex;align-items:flex-end;gap:8px}
+  #talk{margin-bottom:0;flex:0 1 330px;align-self:center}
+  #row{flex:1;min-width:0}
+}
 #statusBox{flex:1;min-width:0}
 #status{font-size:15px;color:var(--amber2);font-weight:600}
 #interim{font-size:14px;color:var(--cyan2);min-height:20px;margin-top:2px;
@@ -139,8 +153,17 @@ body.kb #talk{display:none}
 #attach{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;flex:none;padding:0}
 #attach svg{width:21px;height:21px;fill:none;stroke:var(--cyan2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-#camBtn{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;flex:none;padding:0}
+/* campo de texto con la cámara y el clip adentro (como WhatsApp): el texto no se aplasta en pantallas angostas */
+#box{flex:1;min-width:0;position:relative;display:flex}
+#box #txt{width:100%;padding-right:86px}
+body.hasTxt #box #txt{padding-right:48px}
+#box .in{position:absolute;bottom:5px;width:36px;height:36px;border:0;border-radius:10px;background:transparent;display:grid;place-items:center;padding:0}
+#box .in:active{background:var(--ubg)}
+#attach.in{right:6px}
+#camBtn.in{right:44px}
+body.hasTxt #camBtn.in{display:none}
 #camBtn svg{width:22px;height:22px;fill:none;stroke:var(--amber2);stroke-width:1.9;stroke-linejoin:round}
+#attach.in svg{width:20px;height:20px}
 #camView{position:fixed;inset:0;z-index:60;background:#000;display:none;color:#fff;overflow:hidden;touch-action:none}
 #camView.open{display:block}
 #camVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
@@ -464,9 +487,11 @@ body.kb #toast{bottom:80px}
   </div>
   <div id="row">
     <button id="mic" aria-label="Micrófono"><svg viewBox="0 0 24 24"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-12 0H4.2a7.8 7.8 0 0 0 6.9 7.7V22h1.8v-2.8a7.8 7.8 0 0 0 6.9-7.7z"/></svg></button>
-    <button id="camBtn" aria-label="Cámara" title="Cámara: escanear, traducir, identificar, leer códigos"><svg viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
-    <button id="attach" aria-label="Adjuntar archivo" title="Adjuntar archivo"><svg viewBox="0 0 24 24"><path d="M21 11.5 12.6 19.9a5.5 5.5 0 0 1-7.8-7.8l8.4-8.4a3.7 3.7 0 0 1 5.2 5.2l-8.4 8.4a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg></button>
+    <div id="box">
     <textarea id="txt" rows="1" placeholder="Escríbele a Colita…" enterkeyhint="send"></textarea>
+    <button id="camBtn" class="in" aria-label="Cámara" title="Cámara: escanear, traducir, identificar, leer códigos"><svg viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
+    <button id="attach" class="in" aria-label="Adjuntar archivo" title="Adjuntar archivo"><svg viewBox="0 0 24 24"><path d="M21 11.5 12.6 19.9a5.5 5.5 0 0 1-7.8-7.8l8.4-8.4a3.7 3.7 0 0 1 5.2 5.2l-8.4 8.4a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg></button>
+    </div>
     <input type="file" id="chatFile" multiple hidden>
     <button id="send" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-8.5 18-2-7.5z"/></svg></button>
   </div>
@@ -698,13 +723,13 @@ const PROVIDERS = {
 };
 
 const MODES = {
-  libre:   { label: 'Tutor libre', status: 'Pregúntame lo que quieras',
+  libre:   { label: 'Tutor libre', short: 'Tutor', status: 'Pregúntame lo que quieras',
     rules: 'Modo TUTOR LIBRE: te pregunta de cualquier tema. Descubre qué quiere lograr y enséñale paso a paso. Si la pregunta es muy amplia, ofrece dos o tres caminos para empezar y deja que elija.' },
-  sst:     { label: 'SST / HSEQ', status: 'Hablemos de seguridad',
+  sst:     { label: 'SST / HSEQ', short: 'SST', status: 'Hablemos de seguridad',
     rules: 'Modo SEGURIDAD Y SALUD EN EL TRABAJO (Perú): enseñas con base en la Ley 29783, su reglamento D.S. 005-2012-TR, el D.S. 024-2016-EM y buenas prácticas: jerarquía de controles, IPERC, ATS, permisos de trabajo, izajes, trabajos en altura, espacios confinados, investigación de incidentes y observaciones preventivas.\n- Cita un número de artículo solo si estás segura. Si no lo estás, nombra la norma y pídele verificar el artículo exacto.\n- Recuérdale validar con el procedimiento vigente de su empresa o del cliente antes de aplicarlo en campo.\n- Nunca apruebes ni minimices una tarea de riesgo. Si algo suena peligroso, dilo claro y propone el control que corresponde.' },
   ingles:  { label: 'Inglés', status: "Let's talk!",
     rules: 'Modo INGLÉS CONVERSADO: eres su compañera de práctica. Conversa mayormente en inglés, ajustado a su nivel (si no lo conoces, empieza en A2 y ajusta). Cuando cometa un error, primero responde a lo que quiso decir y luego da la forma correcta en una frase corta que empiece con "Better:". Si se traba o lo pide, explica en español breve. Propón situaciones reales: trabajo, viajes, reuniones, charlas de seguridad. En la etiqueta de memoria, "nivel" usa la escala MCER (A1 a C2).' },
-  ciencia: { label: 'Ciencia y tecnología', status: '¿Qué misterio resolvemos?',
+  ciencia: { label: 'Ciencia y tecnología', short: 'Ciencia', status: '¿Qué misterio resolvemos?',
     rules: 'Modo CIENCIA Y TECNOLOGÍA: explicas física, química, biología, astronomía, electrónica y computación como una buena profesora: de lo concreto a lo abstracto, con experimentos mentales y ejemplos de aparatos reales (televisores, laptops, equipos de audio, celulares). Si hay una fórmula, dila también en palabras.' }
 };
 
@@ -1771,21 +1796,21 @@ $('#stopBtn').onclick = () => { buzz(); if (Live.on) { Live.stopPlayback(); face
 
 /* ---------- texto ---------- */
 const txt = $('#txt');
-txt.addEventListener('input', () => { txt.style.height = 'auto'; txt.style.height = Math.min(txt.scrollHeight, 120) + 'px'; });
+txt.addEventListener('input', () => { txt.style.height = 'auto'; txt.style.height = Math.min(txt.scrollHeight, 120) + 'px'; document.body.classList.toggle('hasTxt', !!txt.value); });
 txt.addEventListener('keydown', e => {
   buzz(4);
   if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); doSend(); }
 });
 $('#send').onclick = () => { buzz(); doSend(); };
 function doSend() {
-  const t = txt.value.trim(); txt.value = ''; txt.style.height = '';
+  const t = txt.value.trim(); txt.value = ''; txt.style.height = ''; document.body.classList.remove('hasTxt');
   if (t && Live.on && Live.sendText(t)) return;
   send(t);
 }
 
 /* ---------- modos de enseñanza ---------- */
 function renderModes() {
-  $('#modes').innerHTML = Object.entries(MODES).map(([k, m]) => `<button class="chip${k === S.mode ? ' on' : ''}" data-m="${k}">${m.label}</button>`).join('');
+  $('#modes').innerHTML = Object.entries(MODES).map(([k, m]) => `<button class="chip${k === S.mode ? ' on' : ''}" data-m="${k}"><span class="l">${m.label}</span><span class="s">${m.short || m.label}</span></button>`).join('');
   $$('#modes .chip').forEach(b => b.onclick = () => {
     if (b.dataset.m === S.mode) return;
     buzz(); if (Live.on) Live.stop(true); stopAll(); S.mode = b.dataset.m; saveS(); renderModes(); newChat();
@@ -1867,11 +1892,15 @@ function fitViewport() {
   const vv = window.visualViewport;
   const h = vv ? vv.height : window.innerHeight;
   const root = document.documentElement.style;
-  root.setProperty('--app-h', Math.round(h) + 'px');
-  root.setProperty('--app-y', Math.round(vv ? vv.offsetTop : 0) + 'px');
   // teclado abierto: el área visible quedó bastante más baja que la ventana, o hay un campo enfocado y la ventana se encogió
   const ae = document.activeElement;
   const typing = ae && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && !/checkbox|range|file/.test(ae.type)));
+  // sin teclado manda la ventana completa: algunos Android (MIUI/HyperOS) dejan una medida vieja al volver a la app
+  const full = window.innerHeight;
+  const hh = !typing && h < full - 2 ? full : h;
+  if (hh < 160) return;   // medida transitoria (animación de ventana), se ignora
+  root.setProperty('--app-h', Math.round(hh) + 'px');
+  root.setProperty('--app-y', Math.round(typing && vv ? vv.offsetTop : 0) + 'px');
   const kb = typing && (window.innerHeight - h > 120 || (fitViewport.base && fitViewport.base - window.innerHeight > 120));
   if (!typing) fitViewport.base = Math.max(fitViewport.base || 0, window.innerHeight);
   document.body.classList.toggle('kb', !!kb);
@@ -1882,6 +1911,11 @@ window.addEventListener('resize', fitViewport);
 window.addEventListener('orientationchange', () => { fitViewport.base = 0; setTimeout(fitViewport, 300); });
 document.addEventListener('focusin', () => setTimeout(fitViewport, 50));
 document.addEventListener('focusout', () => setTimeout(fitViewport, 120));
+/* al volver a la app, al salir de pantalla dividida o tras girar, el sistema avisa tarde: se mide varias veces */
+const refit = () => [0, 120, 350, 800].forEach(t => setTimeout(fitViewport, t));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { fitViewport.base = 0; refit(); } });
+window.addEventListener('pageshow', refit); window.addEventListener('focus', refit);
+if (window.ResizeObserver) new ResizeObserver(() => fitViewport()).observe(document.documentElement);
 fitViewport();
 
 /* ---------- ajustes ---------- */
@@ -2212,7 +2246,7 @@ async function attachFiles(fs) {
     } catch (e) { toast(`No pude leer ${f.name}: ${e.message}`, 4000); }
   }
   if (!regs.length) return;
-  const t = txt.value.trim(); txt.value = ''; txt.style.height = '';
+  const t = txt.value.trim(); txt.value = ''; txt.style.height = ''; document.body.classList.remove('hasTxt');
   if (Live.on) Live.stop(true);
   send(t, regs);
 }

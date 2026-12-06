@@ -56,6 +56,9 @@ jobs:
       - name: Permisos (micrófono y voz)
         run: python3 scripts/patch_manifest.py android/app/src/main/AndroidManifest.xml
 
+      - name: Pantalla estable en Xiaomi (letra, modo oscuro forzado, vertical)
+        run: python3 scripts/patch_android.py android
+
       - name: Sincronizar web y plugins
         run: npx cap sync android
 

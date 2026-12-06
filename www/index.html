@@ -1759,6 +1759,7 @@ async function runActions(acts, el, am) {
         const items = await Promise.all(many(a.archivos).map(entryOf));
         const out = await ops.convert(items, { merge: a.unir !== false, name: a.nombre }, prog);
         out.forEach(r => deliver(r)); delivered += out.length;
+        if (out.warnings && out.warnings.length) { const t = out.warnings.join(' '); addMsg('note', t); notes.push('(Aviso de conversión: ' + t + ')'); }
         if (out.errors && out.errors.length) { addMsg('err', 'No pude convertir: ' + out.errors.join('; ')); notes.push('(Falló al convertir: ' + out.errors.join('; ') + ')'); }
         continue;
       }

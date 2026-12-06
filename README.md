@@ -18,6 +18,38 @@ Esta variante funciona solo con tu Xiaomi, sin laptop ni gateway. Usa dos servic
 - Los modelos se actualizaron a los vigentes en diciembre de 2026.
 - La firma de la APK es fija, así que actualizas sin desinstalar.
 
+## Novedades v1.9: conversión de Office con calidad de oficina
+
+Todo sigue funcionando dentro del celular, sin cuentas ni servidores.
+
+**Word (.docx)**
+- **Paginación real:** el contenido corre hoja por hoja como en Word. Antes el documento se aplastaba en una sola hoja.
+- **Cabecera y pie en cada hoja** (logo, código, edición, fecha) y número de página ("Página 1 de 9") si el documento lo usa.
+- **Tablas largas** partidas por filas, repitiendo la fila de títulos si en Word está marcada como "Repetir como fila de encabezado".
+- **Saltos de página, "salto de página antes" y "conservar con el siguiente"** respetados: un título no queda solo al final de la hoja.
+- **Nada se corta a la derecha:** tablas e imágenes más anchas que la hoja se ajustan al ancho.
+- **Secciones horizontales** (anexos, planos, mapas) en hoja horizontal.
+- **Fuentes con las mismas medidas que Office:** Carlito (Calibri), Caladea (Cambria) y Liberation (Arial, Times New Roman, Arial Narrow, Courier New). Las líneas cortan donde corta Word.
+- **Sin palabras partidas** a la mitad.
+- **Viñetas** de Symbol y Wingdings convertidas a sus equivalentes.
+- **Imágenes EMF/WMF** (diagramas pegados desde Visio o PowerPoint) convertidas a vectores. Algunos EMF complejos pueden perder rellenos o textos.
+- **Aviso** cuando el documento tiene SmartArt, gráficos de Word o formas que el motor del celular no dibuja. Para esos casos, en Word cópialos y pégalos como imagen antes de convertir.
+
+**PowerPoint (.pptx)**
+- Tamaño real de la diapositiva (16:9, 4:3, A4) leído del archivo.
+- Hereda del patrón los tamaños de letra, viñetas, fuentes del tema, colores y alineación vertical. Antes el texto salía chico y sin viñetas.
+- Imágenes EMF y mayor nitidez.
+
+**Excel (.xlsx, .xlsm)**
+- Colores de relleno y de letra (incluidos los del tema), bordes reales, negritas, celdas combinadas, anchos de columna y altos de fila.
+- **Logos e imágenes** en su celda.
+- **Área de impresión, orientación, tamaño de papel, márgenes y "ajustar a una página de ancho"** tal como están configurados en Excel.
+- **Filas de títulos repetidas** en cada hoja ("Imprimir títulos").
+- Fechas, porcentajes y separadores de miles con formato peruano. El texto largo invade la celda vecina vacía, como en Excel.
+- .xls, .ods y .csv siguen con el modo simple.
+
+**Prueba de referencia:** un plan de simulacro de 9 hojas (cabecera con logo, portada con fotos, tabla de 34 filas en 3 hojas, anexos horizontales con mapa y diagrama EMF) se convierte en unos 3 segundos y queda comparable al PDF que genera LibreOffice.
+
 ## Novedades v1.8: fotos en su sentido y PDF livianos
 
 **Orientación según cada foto**

@@ -139,6 +139,45 @@ body.kb #talk{display:none}
 #attach{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;flex:none;padding:0}
 #attach svg{width:21px;height:21px;fill:none;stroke:var(--cyan2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#camBtn{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;flex:none;padding:0}
+#camBtn svg{width:22px;height:22px;fill:none;stroke:var(--amber2);stroke-width:1.9;stroke-linejoin:round}
+#camView{position:fixed;inset:0;z-index:60;background:#000;display:none;color:#fff;overflow:hidden;touch-action:none}
+#camView.open{display:block}
+#camVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+#camOv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.camTop{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(10px + var(--sat,0px)) 12px 10px;background:linear-gradient(rgba(0,0,0,.65),transparent)}
+#camMsg{flex:1;text-align:center;font-size:15px;font-weight:600;text-shadow:0 1px 3px #000}
+.camIb{width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:0}
+.camIb svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.camIb.on{background:#fbbf24}.camIb.on svg{stroke:#000}
+.camBottom{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(14px + var(--sab,0px));background:linear-gradient(transparent,rgba(0,0,0,.8) 35%)}
+.camEff,.camModes{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.camEff button{border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.45);color:#fff;border-radius:16px;padding:6px 12px;font-size:13px}
+.camEff button.on{background:#fbbf24;border-color:#fbbf24;color:#000;font-weight:700}
+.camModes{margin-top:12px;gap:2px}
+.camModes button{border:0;background:transparent;color:rgba(255,255,255,.7);font-size:14px;padding:6px 10px;border-radius:14px;font-weight:600}
+.camModes button.on{color:#fbbf24;background:rgba(251,191,36,.14)}
+.camRow{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:0 8px}
+#camShot{width:74px;height:74px;border-radius:50%;border:4px solid #fff;background:transparent;padding:4px;display:grid}
+#camShot i{border-radius:50%;background:#fff;transition:transform .12s}
+#camShot:active i{transform:scale(.86)}
+#camShot.hide{visibility:hidden}
+.camSide{width:64px;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:transparent;color:#fff;font-size:12px;padding:0}
+.camSide svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:1.7;stroke-linejoin:round}
+.camSide b{width:40px;height:40px;border-radius:10px;border:2px solid #fff;display:grid;place-items:center;font-size:16px;background-size:cover;background-position:center;text-shadow:0 1px 3px #000}
+.camSide.off{visibility:hidden}
+.camRes{position:absolute;left:12px;right:12px;bottom:190px;display:none;background:rgba(10,10,10,.92);border:1px solid #fbbf24;border-radius:16px;padding:12px 14px;color:#fff}
+.camRes.show{display:block;animation:nextIn .25s ease both}
+.camRes small{color:#fbbf24;font:12px var(--mono);letter-spacing:.04em}
+.camRes p{margin:6px 0 10px;font-size:15px;overflow-wrap:anywhere;max-height:30vh;overflow-y:auto}
+.camRes .acts{display:flex;gap:6px;flex-wrap:wrap}
+.camRes .acts button{border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:10px;padding:7px 11px;font-size:13px}
+.camRes .acts button.pri{background:#fbbf24;color:#000;border-color:#fbbf24;font-weight:700}
+.camFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:flash .35s ease}
+@keyframes flash{0%{opacity:.75}100%{opacity:0}}
+.pics{display:flex;gap:6px;flex-wrap:wrap;margin:-2px -4px 6px}
+.pics img{max-width:200px;max-height:200px;border-radius:10px;display:block}
+.msg.user:has(.pics):not(:has(.pics + *)) .pics{margin-bottom:-2px}
 .chips span{display:inline-flex;align-items:center;gap:5px;background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:4px 8px;font-size:calc(var(--fs,14.5px) - 2.5px)}
 .chips span b{font-family:var(--mono);color:var(--amber2);font-weight:700}
 .next{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 10px;max-width:92%}
@@ -425,6 +464,7 @@ body.kb #toast{bottom:80px}
   </div>
   <div id="row">
     <button id="mic" aria-label="Micrófono"><svg viewBox="0 0 24 24"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-12 0H4.2a7.8 7.8 0 0 0 6.9 7.7V22h1.8v-2.8a7.8 7.8 0 0 0 6.9-7.7z"/></svg></button>
+    <button id="camBtn" aria-label="Cámara" title="Cámara: escanear, traducir, identificar, leer códigos"><svg viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
     <button id="attach" aria-label="Adjuntar archivo" title="Adjuntar archivo"><svg viewBox="0 0 24 24"><path d="M21 11.5 12.6 19.9a5.5 5.5 0 0 1-7.8-7.8l8.4-8.4a3.7 3.7 0 0 1 5.2 5.2l-8.4 8.4a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg></button>
     <textarea id="txt" rows="1" placeholder="Escríbele a Colita…" enterkeyhint="send"></textarea>
     <input type="file" id="chatFile" multiple hidden>
@@ -520,6 +560,28 @@ body.kb #toast{bottom:80px}
   <input type="file" id="fileImport" accept="application/json" hidden>
   <div class="btns"><button class="btn pri" data-close>Listo</button></div>
 </div></div>
+
+<!-- Cámara de Colita -->
+<div id="camView" aria-hidden="true">
+  <video id="camVid" playsinline muted autoplay></video>
+  <canvas id="camOv"></canvas>
+  <div class="camTop">
+    <button class="camIb" id="camClose" aria-label="Cerrar cámara"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <span id="camMsg">Abriendo la cámara…</span>
+    <button class="camIb" id="camTorch" aria-label="Linterna" hidden><svg viewBox="0 0 24 24"><path d="M7 2h10v5l-3 4v11h-4V11L7 7z"/></svg></button>
+  </div>
+  <div class="camRes" id="camRes"></div>
+  <div class="camBottom">
+    <div class="camEff" id="camEff"><button data-e="original">Original</button><button data-e="bn">Blanco y negro</button><button data-e="mejorado">Mejorado</button></div>
+    <div class="camRow">
+      <button class="camSide" id="camGal" aria-label="Elegir de la galería"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/></svg><span>Galería</span></button>
+      <button id="camShot" aria-label="Tomar foto"><i></i></button>
+      <button class="camSide" id="camDone" aria-label="Terminar"><b id="camN">0</b><span>Listo</span></button>
+    </div>
+    <div class="camModes" id="camModes"><button data-m="doc">Documento</button><button data-m="tra">Traducir</button><button data-m="ide">Identificar</button><button data-m="cod">Código</button></div>
+  </div>
+  <input type="file" id="camFile" accept="image/*" hidden>
+</div>
 
 <!-- Historial -->
 <div class="sheet" id="histSheet"><div class="card">
@@ -935,6 +997,7 @@ async function callAI(prov, system, history, onDelta, signal, opts = {}) {
       headers: { 'content-type': 'application/json', 'x-api-key': S.keys.anthropic, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
       body: JSON.stringify(b)
     });
+    body.messages = fmtHist('anthropic', history);
     let res = await go(body);
     if (!res.ok && res.status === 400 && body.thinking) { delete body.thinking; body.max_tokens = 1600; res = await go(body); }
     if (!res.ok) throw await httpError(res);
@@ -945,7 +1008,7 @@ async function callAI(prov, system, history, onDelta, signal, opts = {}) {
   // Gemini con búsqueda en Google: API nativa (la compatible con OpenAI no trae grounding)
   if (prov === 'gemini' && opts.web) return geminiGrounded(model, system, history, push, signal, effort, opts.onSources);
 
-  const messages = [{ role: 'system', content: system }, ...history];
+  const messages = [{ role: 'system', content: system }, ...fmtHist('openai', history)];
   const headers = { 'content-type': 'application/json', authorization: 'Bearer ' + S.keys[prov] };
   const body = { model, messages, stream: true };
   // cuánto piensa: poco en charla (importa para la voz), más en análisis
@@ -971,6 +1034,22 @@ async function callAI(prov, system, history, onDelta, signal, opts = {}) {
   return full;
 }
 
+/* fotos en el formato de cada proveedor */
+const b64 = u => u.slice(u.indexOf(',') + 1);
+function fmtHist(kind, history) {
+  return history.map(m => {
+    if (!m.images || !m.images.length) return { role: m.role, content: m.content };
+    if (kind === 'anthropic') return { role: m.role, content: [...m.images.map(u => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64(u) } })), { type: 'text', text: m.content }] };
+    return { role: m.role, content: [{ type: 'text', text: m.content }, ...m.images.map(u => ({ type: 'image_url', image_url: { url: u } }))] };
+  });
+}
+const VISION = { gemini: () => true, openai: m => /gpt-(4o|4\.1|5)|^o\d/.test(m), anthropic: () => true, groq: () => false, mistral: m => /small|medium|large|pixtral/.test(m) };
+const canSee = p => !!(VISION[p] && VISION[p](curModel(p)));
+function visionProv() {
+  const order = [S.provider, 'gemini', 'openai', 'anthropic', 'mistral'];
+  return order.find(p => providerReady(p) && canSee(p)) || null;
+}
+
 /* Fuentes que devuelve Groq tras browser_search */
 function groqSources(msg) {
   const out = [];
@@ -986,7 +1065,7 @@ async function geminiGrounded(model, system, history, push, signal, effort, onSo
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
   const body = {
     systemInstruction: { parts: [{ text: system }] },
-    contents: history.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+    contents: history.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [...(m.images || []).map(u => ({ inlineData: { mimeType: 'image/jpeg', data: b64(u) } })), { text: m.content }] })),
     tools: [{ google_search: {} }],
     generationConfig: { thinkingConfig: { thinkingLevel: effort === 'medium' ? 'medium' : effort } }
   };
@@ -1013,7 +1092,8 @@ const RX_WEB = /\b(qu[eé] pas[oó] hoy|de hoy|hoy en (el|la|los|las)|ahora mism
 const RX_DEEP = /\b(por ?qu[eé]|c[oó]mo funciona|compar[ae]|diferencias?|calcul[ae]|resuelve|ecuaci[oó]n|demuestra|deduce|plan(ifica)?|estrategia|iperc|ats|causa ra[ií]z|investigaci[oó]n|analiza|an[aá]lisis|eval[uú]a|revisa|diseñ[ao]|cu[aá]l conviene|recomi[eé]nd|paso a paso|optimiza|mejora|ventajas|desventajas|riesgos?|consecuencias|qu[eé] pasar[ií]a|explica a fondo|a fondo|piensa bien|con calma|detallad[oa]|matriz|procedimiento|charla)\b/i;
 const RX_HARD = /\b(a fondo|piensa bien|con calma|detallad[oa]|investiga|demuestra|causa ra[ií]z|estrategia)\b/i;
 
-function planTurn(text, attach = []) {
+const RX_SEE = /(qu[eé] (ves|hay|es esto|es eso|dice|significa)|identif|trad[uú]c|transcrib|translat|l[eé]e(me)? (el|la|lo|esto|eso)|describ|reconoc|en (la|esta|esa) (foto|imagen)|riesgos? (ves|hay)|f[ií]jate)/i;
+function planTurn(text, attach = [], images = []) {
   const t = text || '';
   let depth = 'low';
   if (RX_DEEP.test(t) || t.length > 160 || /\d\s*[-+*/^x×÷=]\s*\d/.test(t)) depth = 'medium';
@@ -1022,7 +1102,7 @@ function planTurn(text, attach = []) {
   if (attach.length && !t) depth = 'low';
   if (S.think === 'rapido') depth = 'low';
   if (S.think === 'profundo') depth = depth === 'low' ? 'medium' : 'high';
-  const fileTalk = attach.length || /\b(pdf|p[aá]ginas?|archivos?|comprim|convi[eé]rt|une|unir|divid|rota|gira)/i.test(t);
+  const fileTalk = !RX_SEE.test(t) && (attach.length || /\b(pdf|p[aá]ginas?|archivos?|comprim|convi[eé]rt|une|unir|divid|rota|gira|escan)/i.test(t));
   const explicit = /\b(b[uú]scal[oa]|b[uú]scame|busca en|investiga|en internet|googlea)\b/i.test(t);
   const web = !!S.web && t.length > 3 && RX_WEB.test(t) && (explicit || (!fileTalk && S.mode !== 'ingles'));
   // seguimiento corto de una respuesta que salió de internet: sigue buscando
@@ -1033,7 +1113,11 @@ function planTurn(text, attach = []) {
   let prov = S.provider;
   if (S.route && (webOn || depth !== 'low') && providerReady('gemini') && (prov === 'groq' || prov === 'mistral')) prov = 'gemini';
   if (!providerReady(prov)) prov = backupProv(prov) || prov;
-  return { depth, web: webOn, prov };
+  // fotos: van a un cerebro que puede ver (Groq no puede)
+  const recentImg = chat && chat.messages.slice(-7).some(m => m.role === 'user' && m.img && m.img.length);
+  const img = (images.length && !fileTalk) || (recentImg && RX_SEE.test(t) && !images.length) || (images.length && RX_SEE.test(t));
+  if (img) { const v = canSee(prov) && providerReady(prov) ? prov : visionProv(); if (v) prov = v; if (depth === 'low') depth = 'medium'; }
+  return { depth, web: webOn && !img, prov, img: !!img, see: img ? (canSee(prov) && providerReady(prov)) : true };
 }
 function canSearch(prov) { return prov === 'gemini' || (prov === 'groq' && /gpt-oss/.test(curModel('groq'))); }
 
@@ -1069,7 +1153,12 @@ ${deep ? `- Esta pregunta pide análisis: responde completo y ordenado. Lo más 
 - Analogías de la vida diaria (la selva, el río, el taller, la cocina, y de vez en cuando cosas de gatos: ovillos, siestas al sol, cajas de cartón) y ejemplos concretos.
 - Terminas con una pregunta corta o una propuesta de siguiente paso, salvo que ya esté todo dicho.
 - Ajustas el nivel a lo que sabes de ${name}. Si algo le cuesta, retrocedes un paso.
-${plan && plan.web ? `
+${plan && plan.img ? `
+En este turno ves una foto que te mandó ${name}. Mírala con atención antes de responder:
+- Si pide traducir: transcribe y traduce al español todo el texto, en el mismo orden, respetando títulos, listas, cifras y unidades; los términos técnicos los dejas claros (y entre paréntesis el original si ayuda). Al final, en una línea, lo más importante del documento.
+- Si pide identificar: di qué es con la seguridad que tengas ("parece", "es"), para qué sirve y un dato útil. Si no se ve bien, pide otra foto con una indicación concreta (más luz, más cerca, de frente).
+- Si ves un riesgo de seguridad (equipo dañado, falta de protección, mala postura, carga mal asegurada), dilo aunque no lo pregunte.
+- No inventes lo que no se ve.` : ''}${plan && plan.web ? `
 En este turno puedes buscar en internet. Úsalo para datos actuales (normas vigentes, precios, noticias, versiones). Di de dónde sale el dato en pocas palabras ("según la web de SUNAFIL…") y la fecha si importa. Si las fuentes no coinciden, dilo.` : ''}
 
 ${live ? `Estás conversando por voz en tiempo real:
@@ -1124,6 +1213,11 @@ function addMsg(role, text, opts = {}) {
   const el = document.createElement('div');
   el.className = 'msg ' + role;
   if (role === 'bot') el.innerHTML = md(text); else el.textContent = text;
+  if (opts.imgs && opts.imgs.length) {
+    const g = document.createElement('div'); g.className = 'pics';
+    g.innerHTML = opts.imgs.map(u => `<img src="${u}" alt="Foto">`).join('');
+    el.prepend(g);
+  }
   if (opts.chips && opts.chips.length) {
     const c = document.createElement('div'); c.className = 'chips';
     c.innerHTML = opts.chips.map(f => `<span><b>${esc(f.ref)}</b>${esc(f.name)}</span>`).join('');
@@ -1210,7 +1304,8 @@ async function loadChat(id) {
   resetFiles(c.files || []);
   for (const m of c.messages) {
     if (m.card) { renderCard(m.card.id, m.card.extra); continue; }
-    if (m.role === 'user') addMsg('user', m.content, { chips: (m.files || []).map(r => FILES.find(f => f.ref === r)).filter(Boolean) });
+    if (m.hidden) continue;
+    if (m.role === 'user') addMsg('user', m.content, { chips: (m.files || []).map(r => FILES.find(f => f.ref === r)).filter(Boolean), imgs: m.files && m.files.length ? [] : m.img });
     else if (m.content) { const el = addMsg('bot', m.content); if (m.src) renderSources(el, m.src); m._el = el; }
   }
   const lastBot = [...c.messages].reverse().find(m => m.role === 'assistant');
@@ -1219,25 +1314,44 @@ async function loadChat(id) {
   face('idle', MODES[S.mode].status);
 }
 
-async function send(text, attach = []) {
+/* foto a JPEG liviano para mandarla a la IA (y guardarla en la conversación) */
+async function toDataURL(src, max = 1280, q = 0.8) {
+  let bmp = src;
+  if (src instanceof Blob) { try { bmp = await createImageBitmap(src, { imageOrientation: 'from-image' }); } catch (e) { const u = URL.createObjectURL(src); bmp = new Image(); bmp.src = u; await bmp.decode(); URL.revokeObjectURL(u); } }
+  const w = bmp.width || bmp.videoWidth, h = bmp.height || bmp.videoHeight, k = Math.min(1, max / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', q);
+}
+
+async function send(text, attach = [], images = []) {
   text = (text || '').trim();
-  if ((!text && !attach.length) || thinking) return;
+  if ((!text && !attach.length && !images.length) || thinking) return;
   Voice.unlock(); Speaker.stop();
   clearNext();
   const fb = backupProv(S.provider);
   if (!providerReady(S.provider) && !fb) { toast('Configura un proveedor de IA en Ajustes'); openSheet('setSheet'); return; }
 
-  addMsg('user', text, { chips: attach });
+  // fotos adjuntas: una copia liviana para que Colita pueda verlas si se lo pides
+  const imgs = images.slice();
+  for (const f of attach) if (f.type === 'img' && f.file && imgs.length < 3) { try { imgs.push(await toDataURL(f.file)); } catch (e) {} }
+  addMsg('user', text, { chips: attach, imgs: images });
   const um = { role: 'user', content: text, ts: Date.now() };
   if (attach.length) { um.files = attach.map(f => f.ref); um.note = '[Adjuntó: ' + attach.map(fileLine).join('; ') + ']'; }
+  if (imgs.length) um.img = imgs;
   chat.messages.push(um);
   if (!chat.title) chat.title = (text || attach.map(f => f.name).join(', ')).slice(0, 70);
 
   // archivos sin indicación: Colita se adelanta y ofrece lo más probable al instante
-  if (attach.length && !text) { quickFileMoves(attach); return; }
+  if (attach.length && !text && !images.length) { quickFileMoves(attach); return; }
 
-  const plan = planTurn(text, attach);
-  const busyMsg = plan.web ? 'Buscando en internet…' : plan.depth === 'high' ? 'Pensando a fondo…' : plan.depth === 'medium' ? 'Pensando bien…' : 'Pensando…';
+  const plan = planTurn(text || 'Mira esta foto.', attach, imgs);
+  if (plan.img && !plan.see) {
+    const t = 'Para mirar fotos necesito un cerebro con vista, y Groq no la tiene. Agrega tu key gratis de Gemini en Ajustes y te digo todo lo que veo.';
+    const e = addMsg('bot', t); emote('triste'); chat.messages.push({ role: 'assistant', content: t, ts: Date.now() });
+    renderNext(e, ['Abre los ajustes']); DB.saveChat(chat); if (S.autoSpeak) Speaker.push(t); afterTurn(); return;
+  }
+  const busyMsg = plan.img ? 'Mirando la foto…' : plan.web ? 'Buscando en internet…' : plan.depth === 'high' ? 'Pensando a fondo…' : plan.depth === 'medium' ? 'Pensando bien…' : 'Pensando…';
   thinking = true; face('thinking', busyMsg); $('#interim').textContent = '';
   const el = addMsg('bot', '', { noSay: true }); el.classList.add('cursor');
 
@@ -1257,12 +1371,12 @@ async function send(text, attach = []) {
     spoken = vis.length - parts.rest.length;
   };
 
-  const history = chatHistory();
+  const history = chatHistory(plan.img);
   try { await refreshLib(); } catch (e) { /* biblioteca opcional */ }
 
   // intentos en orden: el plan ideal, luego versiones más simples, luego el respaldo
   const tries = [];
-  const addTry = (p, o) => { if (p && providerReady(p) && !tries.some(t => t.p === p && t.o.web === o.web && t.o.effort === o.effort)) tries.push({ p, o }); };
+  const addTry = (p, o) => { if (p && providerReady(p) && (!plan.img || canSee(p)) && !tries.some(t => t.p === p && t.o.web === o.web && t.o.effort === o.effort)) tries.push({ p, o }); };
   if (plan.web) {
     if (canSearch(plan.prov)) addTry(plan.prov, { effort: plan.depth, web: true });
     for (const p of ['gemini', 'groq']) if (canSearch(p)) addTry(p, { effort: plan.depth, web: true });
@@ -1271,11 +1385,12 @@ async function send(text, attach = []) {
   if (plan.prov !== S.provider) addTry(S.provider, { effort: plan.depth, web: false });
   if (plan.depth !== 'low') addTry(S.provider, { effort: 'low', web: false });
   addTry(fb, { effort: 'low', web: false });
+  if (plan.img) for (const p of ['gemini', 'openai', 'anthropic', 'mistral']) addTry(p, { effort: plan.depth, web: false });
 
   let ok = false, usedProv = S.provider, lastErr = null, webUsed = false;
   for (let i = 0; i < tries.length; i++) {
     const { p, o } = tries[i];
-    const sys = systemPrompt(false, { depth: o.effort, web: o.web });
+    const sys = systemPrompt(false, { depth: o.effort, web: o.web, img: plan.img });
     ctrl = new AbortController();
     const wait = o.web ? 60000 : o.effort === 'high' ? 45000 : o.effort === 'medium' ? 30000 : 15000;
     const tm = setTimeout(() => { if (!firstChunk) ctrl.abort('timeout'); }, wait);
@@ -1338,7 +1453,7 @@ function renderNext(el, list) {
   const box = document.createElement('div'); box.className = 'next';
   for (const t of list) {
     const b = document.createElement('button'); b.textContent = t;
-    b.onclick = () => { buzz(); if (thinking) return; if (Live.on) Live.stop(true); send(t); };
+    b.onclick = () => { buzz(); if (thinking) return; if (t === 'Abre los ajustes') { openSheet('setSheet'); return; } if (Live.on) Live.stop(true); send(t); };
     box.appendChild(b);
   }
   el.after(box); scrollDown();
@@ -1373,15 +1488,16 @@ function quickFileMoves(att) {
     say = `¡Recibido ${nm}${pg ? `, ${pg} página${pg > 1 ? 's' : ''}` : ''}! ¿Qué hago con él?`;
     if ((one.size || 0) > 1048576) moves.push('Comprímelo por debajo de 1 MB');
     if (pg > 1) moves.push('Sácame solo la página 1', 'Sepáralo página por página');
-    moves.push('Numera sus páginas', 'Gíralo a horizontal');
+    moves.push('Dale efecto de escáner', 'Numera sus páginas');
   } else if (allPdf) {
     say = `¡Recibí ${n} PDF! ¿Los uno o quieres otra cosa?`;
     moves.push('Únelos en un solo PDF', 'Únelos y comprímelo', 'Sácame la página 1 de cada uno');
   } else if (allImg) {
-    say = n === 1 ? `¡Qué buena foto! ¿La paso a PDF?` : `¡Recibí ${n} fotos! ¿Las junto en un PDF?`;
-    moves.push(n === 1 ? 'Conviértela a PDF' : 'Únelas en un solo PDF');
-    if (n > 1) moves.push('Un PDF por cada foto');
-    moves.push(n === 1 ? 'Pásala a PDF horizontal' : 'Únelas en PDF horizontal');
+    say = n === 1 ? `¡Recibí tu foto! ¿La escaneo a PDF o quieres que te diga qué hay en ella?` : `¡Recibí ${n} fotos! ¿Las escaneo en un solo PDF?`;
+    moves.push(n === 1 ? 'Escanéala en modo Mejorado' : 'Escanéalas en un PDF mejorado');
+    moves.push(n === 1 ? 'Escanéala en blanco y negro' : 'Escanéalas en blanco y negro');
+    moves.push(n === 1 ? 'Conviértela a PDF tal cual' : 'Únelas tal cual en un PDF');
+    if (n === 1) moves.push('¿Qué ves en esta foto?');
   } else {
     say = `¡Recibido ${nm}! ${office ? 'Lo convierto a PDF con calidad de oficina' : 'Puedo pasarlo a PDF'}, ¿te parece?`;
     moves.push(n > 1 ? 'Únelo todo en un PDF' : 'Pásalo a PDF');
@@ -1903,13 +2019,17 @@ async function refreshLib() {
   const ops = await PDFX(); const mine = new Set(FILES.map(f => f.id).filter(Boolean));
   LIB = (await ops.recent(10)).filter(f => !mine.has(f.id)).slice(0, 6);
 }
-function chatHistory() {
-  const out = [];
-  for (const m of chat.messages.slice(-24)) {
-    const c = [m.content, m.note].filter(Boolean).join('\n');
-    if (!c) continue;
+/* withImg: manda a la IA las fotos del último mensaje que tenga fotos (solo ese, para ahorrar) */
+function chatHistory(withImg = false) {
+  const out = []; const msgs = chat.messages.slice(-24);
+  const imgMsg = withImg ? [...msgs].reverse().find(m => m.role === 'user' && m.img && m.img.length) : null;
+  for (const m of msgs) {
+    let c = [m.content, m.note].filter(Boolean).join('\n');
+    if (m.img && m.img.length && m !== imgMsg) c = (c ? c + '\n' : '') + `[Envió ${m.img.length > 1 ? m.img.length + ' fotos' : 'una foto'}]`;
+    if (!c && m !== imgMsg) continue;
     const last = out[out.length - 1];
-    if (last && last.role === m.role) last.content += '\n' + c; else out.push({ role: m.role, content: c });
+    if (last && last.role === m.role) { last.content += '\n' + c; if (m === imgMsg) last.images = m.img; }
+    else { const e = { role: m.role, content: c || 'Mira esta foto.' }; if (m === imgMsg) e.images = m.img; out.push(e); }
   }
   while (out.length && out[0].role !== 'user') out.shift();
   return out;
@@ -1929,6 +2049,8 @@ ${lib}
 Acciones posibles:
 {"tipo":"pedir_archivo","acepta":"pdf|imagen|documento|cualquiera"} muestra un botón para subir archivos. Úsala cuando te pida algo y falte el archivo; en tu texto pídele que lo suba con calidez.
 {"tipo":"convertir","archivos":["A1","A2"],"unir":true,"nombre":"…","orientacion":"auto|vertical|horizontal"} Word, PowerPoint, Excel, imágenes o texto a PDF. "unir":false crea un PDF por archivo. Cada hoja sale vertical u horizontal según su foto; usa "orientacion" solo si lo pide.
+{"tipo":"camara","modo":"documento|traducir|identificar|codigo"} abre la cámara del celular. Úsala cuando quiera escanear un documento en papel (modo documento: varias páginas, sale un PDF escaneado), traducir algo impreso o un letrero (traducir), saber qué es un objeto o revisar riesgos de lo que tiene enfrente (identificar) o leer un código QR o de barras (codigo). En tu texto dile en media frase qué hacer ("apunta a la hoja y toca el botón").
+{"tipo":"escanear","archivos":["A1"],"efecto":"original|bn|mejorado","unir":true} efecto de escáner como el modo Documentos de la cámara: recorta la hoja de la foto, corrige la perspectiva y aplica el efecto. "original" conserva los colores; "bn" es blanco y negro de alto contraste sin sombras (recibos, contratos, texto); "mejorado" limpia el fondo y aviva colores (firmas en tinta azul, sellos, gráficos). Si no dice cuál, usa "mejorado". Con fotos crea el PDF; con un PDF aplica el efecto a sus páginas (agrega "recorte":true solo si sus páginas son fotos de hojas).
 {"tipo":"extraer","archivo":"A1","paginas":"3","nombre":"…"} PDF nuevo solo con esas páginas.
 {"tipo":"eliminar","archivo":"A1","paginas":"2,4"} copia sin esas páginas.
 {"tipo":"rotar","archivo":"A1","paginas":"todas","grados":90}
@@ -2024,7 +2146,7 @@ async function runActions(acts, el, am) {
       face('thinking', 'Preparando tu archivo…');
       if (tipo === 'convertir') {
         const items = await Promise.all(many(a.archivos).map(entryOf));
-        const out = await ops.convert(items, { merge: a.unir !== false, name: a.nombre }, prog);
+        const out = await ops.convert(items, { merge: a.unir !== false, name: a.nombre, orientacion: a.orientacion, efecto: a.efecto, recorte: a.recorte }, prog);
         out.forEach(r => deliver(r)); delivered += out.length;
         if (out.warnings && out.warnings.length) { const t = out.warnings.join(' '); addMsg('note', t); notes.push('(Aviso de conversión: ' + t + ')'); }
         if (out.errors && out.errors.length) { addMsg('err', 'No pude convertir: ' + out.errors.join('; ')); notes.push('(Falló al convertir: ' + out.errors.join('; ') + ')'); }
@@ -2034,6 +2156,18 @@ async function runActions(acts, el, am) {
         const list = []; for (const fe of many(a.archivos)) list.push(await pdfOf(fe, prog));
         if (list.length < 2) throw new Error('para unir necesito al menos dos archivos');
         deliver(await ops.merge(list, a.nombre)); delivered++; continue;
+      }
+      if (tipo === 'camara' || tipo === 'cámara') { Cam.open(a.modo || 'documento'); notes.push(`(Abrí la cámara en modo ${a.modo || 'documento'})`); continue; }
+      if (tipo === 'escanear') {   // fotos: convierte con efecto; PDF: aplica el efecto a sus páginas
+        const fes = many(a.archivos || (a.archivo ? [a.archivo] : null));
+        const imgs = fes.filter(f => f.type !== 'pdf'), pdfs = fes.filter(f => f.type === 'pdf');
+        if (imgs.length) {
+          const out = await ops.convert(await Promise.all(imgs.map(entryOf)), { merge: a.unir !== false, name: a.nombre, efecto: a.efecto || 'mejorado', recorte: a.recorte }, prog);
+          out.forEach(r => deliver(r)); delivered += out.length;
+          if (out.errors && out.errors.length) addMsg('err', 'No pude escanear: ' + out.errors.join('; '));
+        }
+        for (const fe of pdfs) { deliver(await ops.scan(await pdfOf(fe, prog), a.efecto || 'mejorado', !!a.recorte, prog)); delivered++; }
+        continue;
       }
       const fe = one(a.archivo);
       if (tipo === 'renombrar') {
@@ -2096,6 +2230,7 @@ $('#btnPdf').onclick = () => { buzz(); openPdf(); };
 
 /* botón Atrás de Android: cierra lo que esté encima antes de salir */
 if (NAPP) NAPP.addListener('backButton', () => {
+  if (Cam.on && !document.querySelector('.pxDlg')) { if ($('#camRes').classList.contains('show')) { Cam.hideRes(); Cam.paused = false; Cam.hint(); } else Cam.close(); return; }
   const top = ['.pxDlg', '#pxAnn.open', '#pxEd.open', '#pdfView.open', '.sheet.open'].map(q => [q, document.querySelector(q)]).find(([, el]) => el);
   if (!top) { NAPP.minimizeApp ? NAPP.minimizeApp() : NAPP.exitApp(); return; }
   const [q, el] = top;
@@ -2145,6 +2280,281 @@ $('#btnStart').onclick = async () => {
   if (!k && !g && !mi) { toast('Agrega una API key de Groq, Gemini o Mistral en Ajustes'); }
 };
 $$('#welSheet input').forEach(i => i.addEventListener('keydown', () => buzz(4)));
+
+/* =========================================================
+   CÁMARA DE COLITA: escanear documentos, traducir, identificar
+   objetos y leer códigos QR o de barras
+   ========================================================= */
+const scriptP = {};
+function loadJS(src) {
+  return scriptP[src] || (scriptP[src] = new Promise((ok, ko) => { const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = () => { delete scriptP[src]; ko(new Error('No pude cargar ' + src)); }; document.head.appendChild(t); }));
+}
+const CODE_NAME = { qr_code: 'QR', ean_13: 'EAN-13', ean_8: 'EAN-8', upc_a: 'UPC-A', upc_e: 'UPC-E', code_128: 'Code 128', code_39: 'Code 39', code_93: 'Code 93', codabar: 'Codabar', itf: 'ITF', data_matrix: 'Data Matrix', pdf417: 'PDF417', aztec: 'Aztec' };
+const Codes = {
+  native: null, zx: null, Z: null, cv: null,
+  async init() {
+    if (this.native || this.zx) return;
+    if ('BarcodeDetector' in window) {
+      try { const f = await BarcodeDetector.getSupportedFormats(); if (f && f.length) { this.native = new BarcodeDetector({ formats: f }); return; } } catch (e) {}
+    }
+    await loadJS('vendor/zxing/zxing.min.js');
+    const Z = this.Z = window.ZXing; const hints = new Map();
+    hints.set(Z.DecodeHintType.TRY_HARDER, true);
+    this.zx = new Z.MultiFormatReader(); this.zx.setHints(hints);
+    this.cv = document.createElement('canvas');
+  },
+  async detect(video) {
+    if (this.native) {
+      const r = await this.native.detect(video);
+      return r.length ? { text: r[0].rawValue, format: CODE_NAME[r[0].format] || r[0].format, pts: r[0].cornerPoints } : null;
+    }
+    const vw = video.videoWidth, vh = video.videoHeight; if (!vw) return null;
+    const k = Math.min(1, 900 / Math.max(vw, vh)); const c = this.cv; c.width = Math.round(vw * k); c.height = Math.round(vh * k);
+    c.getContext('2d', { willReadFrequently: true }).drawImage(video, 0, 0, c.width, c.height);
+    try {
+      const Z = this.Z; const res = this.zx.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c))));
+      const f = String(Z.BarcodeFormat[res.getBarcodeFormat()] || '').toLowerCase();
+      const pts = (res.getResultPoints() || []).map(p => ({ x: p.getX() / k, y: p.getY() / k }));
+      return { text: res.getText(), format: CODE_NAME[f] || f.toUpperCase(), pts };
+    } catch (e) { return null; }
+  }
+};
+
+const Cam = {
+  on: false, mode: 'doc', stream: null, track: null, pages: [], timer: 0, q: null, qShow: null, miss: 0, stable: 0, busy: false, paused: false, scan: null, torch: false,
+  vid: () => $('#camVid'),
+  async open(mode = 'doc') {
+    if (Live.on) Live.stop(true);
+    stopAll(); setHands(false);
+    this.on = true; this.pages = []; this.q = this.qShow = null; this.paused = false;
+    $('#camView').classList.add('open'); $('#camView').setAttribute('aria-hidden', 'false');
+    this.setMode({ documento: 'doc', doc: 'doc', traducir: 'tra', tra: 'tra', identificar: 'ide', ide: 'ide', codigo: 'cod', código: 'cod', cod: 'cod', qr: 'cod' }[String(mode).toLowerCase()] || 'doc');
+    this.eff(S.camEff || 'mejorado');
+    if (!this.scan) try { this.scan = await import('./scan.js'); } catch (e) { toast('No pude cargar el escáner: ' + e.message, 4000); }
+    await this.start();
+  },
+  async start() {
+    this.msg('Abriendo la cámara…');
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('este navegador no da acceso a la cámara');
+      this.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+      if (!this.on) { this.stopStream(); return; }
+      const v = this.vid(); v.srcObject = this.stream; await v.play().catch(() => {});
+      this.track = this.stream.getVideoTracks()[0];
+      try { const cap = this.track.getCapabilities ? this.track.getCapabilities() : {}; $('#camTorch').hidden = !cap.torch; if (cap.focusMode && cap.focusMode.includes('continuous')) this.track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}); } catch (e) {}
+      this.hint(); this.loop();
+    } catch (e) {
+      const denied = /denied|permission|NotAllowed/i.test(e.name + e.message);
+      this.msg(denied ? 'Sin permiso de cámara: actívalo en los ajustes del teléfono' : 'No pude abrir la cámara');
+      toast(denied ? 'Dale permiso de cámara a Colita. Mientras tanto usa Galería.' : 'Cámara no disponible: ' + e.message + '. Usa Galería.', 5000);
+    }
+  },
+  stopStream() { if (this.stream) this.stream.getTracks().forEach(t => t.stop()); this.stream = this.track = null; const v = this.vid(); if (v) v.srcObject = null; },
+  close() {
+    this.on = false; clearTimeout(this.timer); this.stopStream(); this.torch = false; $('#camTorch').classList.remove('on');
+    $('#camView').classList.remove('open'); $('#camView').setAttribute('aria-hidden', 'true'); this.hideRes();
+    const g = $('#camOv').getContext('2d'); g.clearRect(0, 0, 9999, 9999);
+    face('idle', MODES[S.mode].status);
+  },
+  msg(t) { $('#camMsg').textContent = t; },
+  hint() {
+    this.msg({ doc: this.pages.length ? `Página ${this.pages.length + 1}: apunta a la siguiente hoja` : 'Apunta a la hoja sobre un fondo oscuro', tra: 'Encuadra el texto en inglés y toma la foto', ide: 'Apunta al objeto y toma la foto', cod: 'Apunta al código QR o de barras' }[this.mode]);
+  },
+  setMode(m) {
+    this.mode = m; this.q = this.qShow = null; this.hideRes(); this.paused = false;
+    $$('#camModes button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+    $('#camEff').style.display = m === 'doc' ? 'flex' : 'none';
+    $('#camShot').classList.toggle('hide', m === 'cod');
+    $('#camGal').classList.toggle('off', m === 'cod');
+    this.counter();
+    if (m === 'cod') Codes.init().catch(e => toast('No pude preparar el lector: ' + e.message, 4000));
+    if (this.stream) this.hint();
+  },
+  eff(e) { S.camEff = e; saveS(); $$('#camEff button').forEach(b => b.classList.toggle('on', b.dataset.e === e)); },
+  counter() {
+    const n = this.pages.length, d = $('#camDone'), b = $('#camN');
+    d.classList.toggle('off', this.mode !== 'doc' || !n);
+    b.textContent = n; b.style.backgroundImage = n ? `url(${this.pages[n - 1].thumb})` : '';
+  },
+  /* convierte un punto del video (normalizado) a pantalla, con object-fit: cover */
+  map(p) {
+    const v = this.vid(), W = v.clientWidth, H = v.clientHeight, vw = v.videoWidth || 1, vh = v.videoHeight || 1;
+    const s = Math.max(W / vw, H / vh), dx = (W - vw * s) / 2, dy = (H - vh * s) / 2;
+    return { x: p.x * vw * s + dx, y: p.y * vh * s + dy };
+  },
+  draw(points, color = '#fbbf24') {
+    const c = $('#camOv'), dpr = window.devicePixelRatio || 1;
+    if (c.width !== c.clientWidth * dpr) { c.width = c.clientWidth * dpr; c.height = c.clientHeight * dpr; }
+    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, c.width, c.height);
+    if (!points) return;
+    const P = points.map(p => this.map(p));
+    g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath();
+    g.fillStyle = color === '#fbbf24' ? 'rgba(251,191,36,.18)' : 'rgba(103,232,249,.18)'; g.fill();
+    g.lineWidth = 3; g.strokeStyle = color; g.stroke();
+    P.forEach(p => { g.beginPath(); g.arc(p.x, p.y, 7, 0, 7); g.fillStyle = color; g.fill(); });
+  },
+  async loop() {
+    if (!this.on) return;
+    const v = this.vid();
+    try {
+      if (v.videoWidth && !this.paused && !this.busy) {
+        if (this.mode === 'doc' || this.mode === 'tra') await this.liveDoc(v);
+        else if (this.mode === 'cod') await this.liveCode(v);
+        else this.draw(null);
+      }
+    } catch (e) { /* un cuadro malo no detiene la cámara */ }
+    this.timer = setTimeout(() => this.loop(), this.mode === 'cod' ? 220 : 320);
+  },
+  frame(v, max) {
+    const k = Math.min(1, max / Math.max(v.videoWidth, v.videoHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+    c.getContext('2d', { willReadFrequently: true }).drawImage(v, 0, 0, c.width, c.height); return c;
+  },
+  async liveDoc(v) {
+    if (!this.scan) return;
+    const q = this.scan.detectQuad(this.frame(v, 360));
+    if (q) {
+      this.miss = 0;
+      const moved = this.q ? Math.max(...q.map((p, i) => Math.hypot(p.x - this.q[i].x, p.y - this.q[i].y))) : 1;
+      this.stable = moved < 0.025 ? this.stable + 1 : 0;
+      this.q = q;
+      this.qShow = this.qShow ? this.qShow.map((p, i) => ({ x: p.x + (q[i].x - p.x) * 0.55, y: p.y + (q[i].y - p.y) * 0.55 })) : q;
+      if (this.mode === 'doc') this.msg(this.stable >= 2 ? '¡Hoja lista! Toca el botón' : 'Hoja encontrada, quieto un momento…');
+    } else if (++this.miss > 2) { this.q = this.qShow = null; this.stable = 0; if (this.mode === 'doc') this.hint(); }
+    this.draw(this.qShow);
+  },
+  async liveCode(v) {
+    const r = await Codes.detect(v);
+    if (!r) { this.draw(null); return; }
+    const vw = v.videoWidth, vh = v.videoHeight;
+    if (r.pts && r.pts.length >= 3) this.draw(r.pts.map(p => ({ x: p.x / vw, y: p.y / vh })), '#67e8f9');
+    this.paused = true; buzz(60); this.showCode(r);
+  },
+  async grab() {
+    const v = this.vid();
+    // foto con la resolución completa del sensor cuando el teléfono lo permite
+    if (window.ImageCapture && this.track && this.mode !== 'ide') {
+      try {
+        const blob = await Promise.race([new ImageCapture(this.track).takePhoto(), sleep(3500).then(() => { throw new Error('lento'); })]);
+        const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+        const k = Math.min(1, 3000 / Math.max(bmp.width, bmp.height));
+        const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+        c.getContext('2d', { willReadFrequently: true }).drawImage(bmp, 0, 0, c.width, c.height); bmp.close && bmp.close();
+        return { c, sameFrame: Math.abs(c.width / c.height - v.videoWidth / v.videoHeight) < 0.02 };
+      } catch (e) { /* sigue con el cuadro del video */ }
+    }
+    return { c: this.frame(v, 3000), sameFrame: true };
+  },
+  flash() { const f = document.createElement('div'); f.className = 'camFlash'; $('#camView').appendChild(f); setTimeout(() => f.remove(), 400); },
+  async shoot() {
+    if (this.busy) return;
+    if (!this.stream) { $('#camGal').click(); return; }
+    this.busy = true; buzz(25); this.flash();
+    try {
+      const { c, sameFrame } = await this.grab();
+      await this.useCanvas(c, sameFrame ? this.q : null);
+    } finally { this.busy = false; }
+  },
+  async useCanvas(c, liveQ) {
+    if (this.mode === 'doc') {
+      this.msg('Buscando los bordes…'); await sleep(20);
+      const q = (this.scan && this.scan.detectQuad(c)) || liveQ || null;
+      const t = document.createElement('canvas'); const k = 120 / Math.max(c.width, c.height); t.width = c.width * k; t.height = c.height * k; t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+      this.pages.push({ canvas: c, quad: q || 'full', thumb: t.toDataURL('image/jpeg', 0.7) });
+      this.counter(); this.hint();
+      toast(q ? `Página ${this.pages.length} lista` : `Página ${this.pages.length}: no vi bien los bordes, va la foto completa`, 2200);
+      return;
+    }
+    // Traducir e Identificar: la foto va a Colita
+    let send_ = c;
+    if (this.mode === 'tra' && this.scan) { const q = this.scan.detectQuad(c) || liveQ; if (q) send_ = this.scan.scanCanvas(c, { efecto: 'mejorado', quad: q }); }
+    const url = await toDataURL(send_, this.mode === 'tra' ? 1800 : 1280, 0.85);
+    const ask = this.mode === 'tra' ? 'Traduce al español el texto de esta foto.' : {
+      sst: '¿Qué es esto? Identifícalo y dime si ves algún riesgo de seguridad.',
+      ciencia: '¿Qué es esto? Identifícalo y explícame cómo funciona.',
+      ingles: 'What is this? Tell me in simple English and teach me the key words.',
+      libre: '¿Qué es esto? Cuéntame qué ves.' }[S.mode];
+    this.close();
+    send(ask, [], [url]);
+  },
+  async done() {
+    if (!this.pages.length || this.busy) return;
+    this.busy = true; const pages = this.pages, ef = S.camEff || 'mejorado';
+    this.msg(`Escaneando ${pages.length} página${pages.length > 1 ? 's' : ''}…`);
+    try {
+      const ops = await PDFX();
+      const entry = await ops.scanPages(pages, ef, null, t => this.msg(t));
+      this.pages = []; this.close();
+      const lbl = { original: 'Original', bn: 'Blanco y negro', mejorado: 'Mejorado' }[ef];
+      const t = `¡Listo! Escaneé ${pages.length} página${pages.length > 1 ? 's' : ''} en modo ${lbl}.`;
+      const el = addMsg('bot', t); emote('salto'); happy();
+      const am = { role: 'assistant', content: t, ts: Date.now(), next: ['Tradúcelo al español', 'Comprímelo para correo', 'Renómbralo'] };
+      chat.messages.push(am);
+      const fe = deliver(entry);
+      // guarda una copia liviana de la 1ª página para que Colita pueda leerla si le pides traducir
+      try { const u = await toDataURL(ops.scanCanvas(pages[0].canvas, { efecto: 'mejorado', quad: pages[0].quad }), 1800, 0.85); chat.messages.push({ role: 'user', content: '', img: [u], hidden: true, ts: Date.now(), note: `[Foto de la página 1 de ${fe.ref}]` }); } catch (e) {}
+      setTimeout(() => renderNext($('#chat').lastElementChild, am.next), 300);
+      chat.updated = Date.now(); DB.saveChat(chat);
+      if (S.autoSpeak) Speaker.push(t);
+    } catch (e) { toast('No pude escanear: ' + e.message, 5000); this.hint(); }
+    finally { this.busy = false; }
+  },
+  showCode(r) {
+    const box = $('#camRes'); const txt = r.text || '';
+    const isUrl = /^https?:\/\/\S+$/i.test(txt), wifi = txt.match(/^WIFI:(.*)$/i), isNum = /^\d{8,14}$/.test(txt);
+    let body = esc(txt), extra = [];
+    if (wifi) {
+      const f = k => (wifi[1].match(new RegExp('(?:^|;)' + k + ':((?:\\\\.|[^;])*)')) || [, ''])[1].replace(/\\(.)/g, '$1');
+      body = `Red Wi-Fi: <b>${esc(f('S'))}</b><br>Clave: <b>${esc(f('P') || '(sin clave)')}</b>`;
+      if (f('P')) extra.push(['copyp', 'Copiar clave', f('P')]);
+    }
+    if (isUrl) { let host = ''; try { host = new URL(txt).hostname; } catch (e) {} body = `Enlace a <b>${esc(host)}</b><br><span style="opacity:.8">${esc(txt)}</span>`; extra.push(['open', 'Abrir enlace']); }
+    box.innerHTML = `<small>${esc(r.format || 'Código')}</small><p>${body}</p><div class="acts">
+      ${extra.map(([k, t]) => `<button data-a="${k}">${t}</button>`).join('')}
+      <button data-a="copy">Copiar</button><button class="pri" data-a="ask">${isNum ? 'Buscar producto' : 'Preguntarle a Colita'}</button><button data-a="again">Leer otro</button></div>`;
+    box.classList.add('show');
+    this.msg(`Leí un código ${r.format || ''}`.trim());
+    box.querySelectorAll('button').forEach(b => b.onclick = async () => {
+      buzz(); const a = b.dataset.a;
+      if (a === 'copy' || a === 'copyp') { const v = a === 'copyp' ? extra.find(x => x[0] === 'copyp')[2] : txt; try { await navigator.clipboard.writeText(v); toast('Copiado'); } catch (e) { toast('No pude copiar'); } }
+      if (a === 'open') window.open(txt, '_blank', 'noopener');
+      if (a === 'again') { this.hideRes(); this.paused = false; this.hint(); }
+      if (a === 'ask') {
+        const q = isNum ? `Búscame qué producto tiene el código de barras ${r.format} ${txt}.`
+          : isUrl ? `Leí un código ${r.format} que lleva a este enlace: ${txt}. ¿Es confiable? ¿Qué es?`
+          : `Leí un código ${r.format}: «${txt.slice(0, 600)}». ¿Qué es y qué hago con esto?`;
+        this.close(); send(q);
+      }
+    });
+  },
+  hideRes() { $('#camRes').classList.remove('show'); $('#camRes').innerHTML = ''; }
+};
+$('#camBtn').onclick = () => { buzz(); Cam.open(S.camMode || 'doc'); };
+$('#camClose').onclick = () => { buzz(); Cam.close(); };
+$('#camShot').onclick = () => Cam.shoot();
+$('#camDone').onclick = () => { buzz(); Cam.done(); };
+$$('#camModes button').forEach(b => b.onclick = () => { buzz(); S.camMode = b.dataset.m; saveS(); Cam.setMode(b.dataset.m); });
+$$('#camEff button').forEach(b => b.onclick = () => { buzz(); Cam.eff(b.dataset.e); });
+$('#camTorch').onclick = async () => {
+  buzz(); Cam.torch = !Cam.torch;
+  try { await Cam.track.applyConstraints({ advanced: [{ torch: Cam.torch }] }); $('#camTorch').classList.toggle('on', Cam.torch); } catch (e) { Cam.torch = false; toast('Esta cámara no deja usar la linterna'); }
+};
+$('#camGal').onclick = () => { buzz(); const i = $('#camFile'); i.multiple = Cam.mode === 'doc'; i.click(); };
+$('#camFile').onchange = async e => {
+  const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
+  Cam.busy = true;
+  try {
+    for (const f of fs) {
+      const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
+      const k = Math.min(1, 3000 / Math.max(bmp.width, bmp.height)); const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext('2d', { willReadFrequently: true }).drawImage(bmp, 0, 0, c.width, c.height);
+      Cam.busy = false; await Cam.useCanvas(c, null); Cam.busy = true;
+      if (Cam.mode !== 'doc') break;
+    }
+  } catch (err) { toast('No pude leer la foto: ' + err.message, 4000); }
+  finally { Cam.busy = false; }
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden && Cam.on) { Cam.stopStream(); } else if (!document.hidden && Cam.on && !Cam.stream) Cam.start(); });
 
 /* ---------- arranque ---------- */
 (async function init() {

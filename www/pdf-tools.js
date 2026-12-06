@@ -2,10 +2,13 @@
    Colita · Herramientas PDF
    Convierte Word, PowerPoint, Excel, imágenes y texto a PDF,
    y permite cortar, unir, reordenar, rotar, anotar, cambiar texto,
-   comprimir, numerar y renombrar.
+   comprimir, numerar, renombrar y escanear fotos de documentos
+   (Original, Blanco y negro, Mejorado).
    Todo corre en el celular; CloudConvert es opcional.
    Se carga a pedido desde index.html: import('./pdf-tools.js')
    ========================================================= */
+
+import { scanCanvas, detectQuad, applyEffect } from './scan.js';
 
 const V = './vendor/';
 let ctx = null;            // { toast, buzz, saveBlob, getS, setS }
@@ -1102,7 +1105,19 @@ async function fileToPdf(file, opts, prog) {
   const useCloud = opts.cloud && (ctx.getS().pdfCloudKey || '').trim() && (k === 'word' || k === 'ppt' || k === 'excel');
   if (k === 'cloud' || useCloud) return cloudToPdf(file, prog);
   if (k === 'pdf') return new Uint8Array(await file.arrayBuffer());
-  if (k === 'img') return canvasesToPdf(await imageCanvases(file), opts, 'image');
+  if (k === 'img') {
+    let cs = await imageCanvases(file);
+    if (opts.scan && opts.scan !== 'none') {
+      const out = [];
+      for (const [i, c] of cs.entries()) {
+        prog && prog(cs.length > 1 ? `escaneando ${i + 1} de ${cs.length}…` : 'escaneando…'); await sleep(16);
+        out.push(scanCanvas(c, { efecto: opts.scan, recorte: opts.crop !== false, quad: i === 0 ? opts.quad : undefined }));
+        c.width = c.height = 0;
+      }
+      return canvasesToPdf(out, { ...opts, margin: false }, 'image');   // como escáner: la hoja llena la página
+    }
+    return canvasesToPdf(cs, opts, 'image');
+  }
   if (k === 'word') return wordToPdf(file, opts, prog);
   if (k === 'ppt') return pptToPdf(file, opts, prog);
   if (k === 'excel') return excelToPdf(file, opts, prog);
@@ -1169,6 +1184,15 @@ const CSS = `
 details.pxAdv{margin-top:10px}
 details.pxAdv summary{color:var(--mut);font-size:13px;cursor:pointer;padding:6px 0}
 .pxHint{font-size:12px;color:var(--mut);margin-top:5px}
+.pxCrop{position:relative;margin:4px auto 0;touch-action:none;user-select:none;-webkit-user-select:none}
+.pxCrop canvas{display:block;width:100%;height:100%;border-radius:8px}
+.pxCrop svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pxCrop svg polygon{fill:rgba(255,170,40,.14);stroke:var(--amber);stroke-width:2;vector-effect:non-scaling-stroke}
+.pxCrop i{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid var(--amber);background:rgba(0,0,0,.25);touch-action:none;cursor:grab}
+.pxCrop i::after{content:"";position:absolute;inset:11px;border-radius:50%;background:var(--amber)}
+.pxCrop.prev i,.pxCrop.prev svg{display:none}
+.pxLoupe{position:absolute;width:96px;height:96px;border-radius:50%;border:2px solid var(--amber);overflow:hidden;pointer-events:none;display:none;box-shadow:0 4px 14px rgba(0,0,0,.5);background:#000}
+.pxLoupe canvas{width:100%;height:100%;border-radius:0}
 .pxHint a{color:var(--cyan2)}
 /* editor de páginas */
 #pxEd{position:fixed;inset:0;z-index:31;background:var(--bg);display:none;flex-direction:column;padding:var(--sat) var(--sar) 0 var(--sal)}
@@ -1231,6 +1255,7 @@ details.pxAdv summary{color:var(--mut);font-size:13px;cursor:pointer;padding:6px
 
 const I = {
   back: '<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',
+  crop: '<svg viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>',
   up: '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
   down: '<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
   x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
@@ -1251,7 +1276,13 @@ const I = {
   share: '<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>'
 };
 
-let ui = { tab: 'conv', queue: [], opts: { size: 'a4', orient: 'auto', margin: true, merge: true, name: '', cloud: false, excelPortrait: false } };
+let ui = { tab: 'conv', queue: [], opts: { size: 'a4', orient: 'auto', margin: true, merge: true, name: '', cloud: false, excelPortrait: false, scan: null, crop: true } };
+const SCAN_HINT = {
+  none: 'La foto entra tal cual, sin recortar.',
+  original: 'Recorta la hoja, corrige la perspectiva y conserva los colores tal como salieron en la foto.',
+  bn: 'Fondo blanco sin sombras y texto negro bien definido. Ideal para recibos, contratos y texto.',
+  mejorado: 'Fondo limpio con los colores vivos: firmas en tinta azul, sellos y gráficos. Se ve como escáner de oficina.'
+};
 
 function build() {
   if ($p('#pdfView')) return;
@@ -1281,6 +1312,7 @@ function setTab(t) {
 /* ---------- pestaña Convertir ---------- */
 function renderConv() {
   const o = ui.opts; const S = ctx.getS();
+  if (!o.scan) o.scan = SCAN_HINT[S.pdfScan] ? S.pdfScan : 'none';
   const body = $p('#pxBody');
   body.innerHTML = `
     <div class="pxDrop" id="pxDrop"><b>Elegir archivos</b>
@@ -1299,6 +1331,10 @@ function renderConv() {
       <div class="pxSeg" data-k="excelPortrait"><button data-v="0">Horizontal</button><button data-v="1">Vertical</button></div>
       <label>Orientación de la hoja (fotos e imágenes)</label>
       <div class="pxSeg" data-k="orient"><button data-v="auto">Según cada foto</button><button data-v="v">Siempre vertical</button><button data-v="h">Siempre horizontal</button></div>
+      <label>Efecto de escaneo (fotos de documentos)</label>
+      <div class="pxSeg" data-k="scan"><button data-v="none">Sin efecto</button><button data-v="original">Original</button><button data-v="bn">Blanco y negro</button><button data-v="mejorado">Mejorado</button></div>
+      <div class="pxHint" id="pxScanHint"></div>
+      <div class="sw" id="pxCropRow" style="border:0;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px"><span style="font-size:14px">Recortar la hoja y enderezarla sola (con el botón de bordes la ajustas a mano)</span><input type="checkbox" id="pxCrop" class="pxCheck"${o.crop !== false ? ' checked' : ''}></div>
       <div class="sw" style="border:0;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px"><span style="font-size:14px">Si pesa más de 2 MB, entregar el PDF optimizado por debajo de 1 MB</span><input type="checkbox" id="pxAuto" class="pxCheck"${ctx.getS().pdfAuto !== false ? ' checked' : ''}></div>
       <details class="pxAdv"><summary>Opciones avanzadas: alta fidelidad con CloudConvert</summary>
         <div class="pxHint">Convierte en los servidores de CloudConvert, con el mismo motor de Office. Sirve para .doc, .ppt, .odt, .rtf y otros formatos antiguos, y para que Word y PowerPoint salgan idénticos. Plan gratis con cupo diario limitado. Tus archivos se suben a sus servidores: no lo uses con documentos confidenciales.</div>
@@ -1320,17 +1356,21 @@ function renderConv() {
     const cur = typeof o[k] === 'boolean' ? (o[k] ? '1' : '0') : o[k];
     seg.querySelectorAll('button').forEach(b => {
       b.classList.toggle('on', b.dataset.v === cur);
-      b.onclick = () => { buzz(); o[k] = typeof o[k] === 'boolean' ? b.dataset.v === '1' : b.dataset.v; renderConvOpts(); };
+      b.onclick = () => { buzz(); o[k] = typeof o[k] === 'boolean' ? b.dataset.v === '1' : b.dataset.v; if (k === 'scan') { ctx.setS('pdfScan', o.scan); drawQueue(); } renderConvOpts(); };
     });
   });
   $p('#pxName').oninput = e => { o.name = e.target.value; };
   $p('#pxCK').oninput = e => ctx.setS('pdfCloudKey', e.target.value.trim());
   $p('#pxCloud').onchange = e => { o.cloud = e.target.checked; };
   $p('#pxAuto').onchange = e => { buzz(); ctx.setS('pdfAuto', e.target.checked); };
+  $p('#pxCrop').onchange = e => { buzz(); o.crop = e.target.checked; drawQueue(); };
+  renderConvOpts();
   $p('#pxGo').onclick = convertQueue;
 }
 function renderConvOpts() {
   const o = ui.opts;
+  const h = $p('#pxScanHint'); if (h) h.textContent = SCAN_HINT[o.scan || 'none'];
+  const cr = $p('#pxCropRow'); if (cr) cr.style.display = o.scan && o.scan !== 'none' ? 'flex' : 'none';
   $$p('.pxOpts .pxSeg').forEach(seg => {
     const k = seg.dataset.k; const cur = typeof o[k] === 'boolean' ? (o[k] ? '1' : '0') : o[k];
     seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === cur));
@@ -1347,15 +1387,19 @@ function drawQueue() {
   if (!ui.queue.length) { q.innerHTML = ''; return; }
   q.innerHTML = ui.queue.map((it, i) => {
     const bad = it.kind === 'unknown' || (it.kind === 'cloud' && !(ctx.getS().pdfCloudKey || '').trim());
+    const canCrop = it.kind === 'img' && ui.opts.scan && ui.opts.scan !== 'none';
+    const sub = it.err || it.status || (canCrop && it.quad ? (it.quad === 'full' ? 'foto completa' : 'bordes ajustados a mano') + ' · ' : '') + fmtSize(it.file.size);
     return `<div class="pxItem" data-id="${it.id}">
       <span class="tag${bad ? ' bad' : ''}">${esc(KIND_LABEL[it.kind])}</span>
-      <div class="nm"><b>${esc(it.file.name)}</b><span class="${it.err ? 'err' : ''}">${esc(it.err || it.status || fmtSize(it.file.size))}</span></div>
+      <div class="nm"><b>${esc(it.file.name)}</b><span class="${it.err ? 'err' : ''}">${esc(sub)}</span></div>
+      ${canCrop ? `<button class="pxMini" data-a="crop" aria-label="Ajustar bordes de la hoja">${I.crop}</button>` : ''}
       <button class="pxMini" data-a="up" aria-label="Subir"${i === 0 ? ' disabled' : ''}>${I.up}</button>
       <button class="pxMini" data-a="down" aria-label="Bajar"${i === ui.queue.length - 1 ? ' disabled' : ''}>${I.down}</button>
       <button class="pxMini" data-a="rm" aria-label="Quitar">${I.x}</button></div>`;
   }).join('');
   q.querySelectorAll('.pxItem').forEach(row => row.querySelectorAll('button').forEach(b => b.onclick = () => {
     buzz(); const i = ui.queue.findIndex(x => x.id === row.dataset.id);
+    if (b.dataset.a === 'crop') { editCorners(ui.queue[i]); return; }
     if (b.dataset.a === 'rm') ui.queue.splice(i, 1);
     if (b.dataset.a === 'up' && i > 0) [ui.queue[i - 1], ui.queue[i]] = [ui.queue[i], ui.queue[i - 1]];
     if (b.dataset.a === 'down' && i < ui.queue.length - 1) [ui.queue[i + 1], ui.queue[i]] = [ui.queue[i], ui.queue[i + 1]];
@@ -1379,7 +1423,7 @@ async function convertQueue() {
     go.textContent = `Convirtiendo ${done + 1} de ${ui.queue.length}…`;
     try {
       setRowStatus(it, 'convirtiendo…');
-      const bytes = await fileToPdf(it.file, o, s => setRowStatus(it, s));
+      const bytes = await fileToPdf(it.file, { ...o, quad: it.quad }, s => setRowStatus(it, s));
       results.push({ it, bytes }); setRowStatus(it, 'listo');
     } catch (e) { console.error(e); setRowStatus(it, '', String(e.message || e)); }
     done++; bar.firstElementChild.style.width = (done / ui.queue.length * 100) + '%';
@@ -1454,7 +1498,7 @@ async function importPdfs(fs) {
 }
 async function fileMenu(f) {
   const a = await menu(f.name, [['open', 'Abrir y editar páginas'], ['ren', 'Renombrar'], ['cut', 'Cortar por páginas'],
-    ['cmp', 'Comprimir'], ['num', 'Numerar páginas'],
+    ['cmp', 'Comprimir'], ['num', 'Numerar páginas'], ['scan', 'Efecto de escaneo'],
     ['save', 'Guardar en el teléfono'], ['share', 'Compartir'], ['dup', 'Duplicar'], ['del', 'Eliminar', 'danger']]);
   if (!a) return;
   if (a === 'open') return openEditor(f.id);
@@ -1462,6 +1506,7 @@ async function fileMenu(f) {
   if (a === 'cut') { await openEditor(f.id); return splitDialog(); }
   if (a === 'cmp') return compressFile(f);
   if (a === 'num') return numberFile(f);
+  if (a === 'scan') return scanFile(f);
   if (a === 'save' || a === 'share') return ctx.saveBlob(new Blob([f.bytes], { type: 'application/pdf' }), f.name, a);
   if (a === 'dup') { await addToLibrary(f.bytes, baseName(f.name) + ' copia'); return renderLib(); }
   if (a === 'del') {
@@ -2174,6 +2219,97 @@ function askText() {
    OPERACIONES PARA EL CHAT (sin interfaz): Colita las ejecuta
    cuando le pides algo en la conversación
    ========================================================= */
+/* =========================================================
+   ESCÁNER: bordes a mano y efecto sobre PDF existentes
+   ========================================================= */
+/* dibuja la foto con 4 esquinas que se arrastran; devuelve [esquinas 0..1], 'full' o null */
+async function editCorners(it) {
+  let src;
+  try { toast('Abriendo la foto…', 1500); src = it._cv || (it._cv = (await imageCanvases(it.file))[0]); }
+  catch (e) { toast(e.message, 4000); return; }
+  const start = Array.isArray(it.quad) ? it.quad : it.quad === 'full' ? null : detectQuad(src);
+  let q = (start || [{ x: .04, y: .04 }, { x: .96, y: .04 }, { x: .96, y: .96 }, { x: .04, y: .96 }]).map(p => ({ ...p }));
+  const r = await dialog(`<h3>Bordes de la hoja</h3>
+    <div class="pxHint" style="margin:0 0 8px">Arrastra los cuatro puntos a las esquinas del documento.${start ? '' : ' No encontré la hoja sola: ubícala tú.'}</div>
+    <div class="pxCrop"><canvas></canvas><svg viewBox="0 0 1 1" preserveAspectRatio="none"><polygon/></svg><i></i><i></i><i></i><i></i><div class="pxLoupe"><canvas width="192" height="192"></canvas></div></div>
+    <div class="pxRow"><button class="btn" data-auto>Detectar</button><button class="btn" data-full>Toda la foto</button><button class="btn" data-prev>Ver resultado</button></div>
+    <div class="pxRow"><button class="btn" data-x>Cancelar</button><button class="btn pri" data-ok>Listo</button></div>`, (d, done) => {
+    const box = d.querySelector('.pxCrop'), cv = box.querySelector('canvas'), poly = box.querySelector('polygon'), hs = [...box.querySelectorAll('i')];
+    const loupe = box.querySelector('.pxLoupe'), lc = loupe.querySelector('canvas').getContext('2d');
+    const maxW = Math.min(window.innerWidth - 40, 520), maxH = window.innerHeight * 0.52;
+    const k = Math.min(maxW / src.width, maxH / src.height);
+    box.style.width = Math.round(src.width * k) + 'px'; box.style.height = Math.round(src.height * k) + 'px';
+    const show = c => { cv.width = Math.round(c.width * Math.min(1, 1100 / Math.max(c.width, c.height))); cv.height = Math.round(c.height * cv.width / c.width); cv.getContext('2d').drawImage(c, 0, 0, cv.width, cv.height); };
+    show(src);
+    const draw = () => { hs.forEach((h, i) => { h.style.left = q[i].x * 100 + '%'; h.style.top = q[i].y * 100 + '%'; }); poly.setAttribute('points', q.map(p => p.x + ',' + p.y).join(' ')); };
+    draw();
+    hs.forEach((h, i) => {
+      h.onpointerdown = e => { e.preventDefault(); h.setPointerCapture(e.pointerId); buzz(5); loupe.style.display = 'block'; };
+      h.onpointermove = e => {
+        if (!h.hasPointerCapture(e.pointerId)) return;
+        const b = box.getBoundingClientRect();
+        q[i] = { x: Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)), y: Math.max(0, Math.min(1, (e.clientY - b.top) / b.height)) };
+        draw();
+        // lupa: amplía la esquina para ponerla justo encima del borde
+        const sx = q[i].x * src.width, sy = q[i].y * src.height, R = Math.max(src.width, src.height) * 0.045;
+        lc.fillStyle = '#000'; lc.fillRect(0, 0, 192, 192); lc.drawImage(src, sx - R, sy - R, 2 * R, 2 * R, 0, 0, 192, 192);
+        lc.strokeStyle = '#ffb020'; lc.lineWidth = 2; lc.beginPath(); lc.moveTo(96, 80); lc.lineTo(96, 112); lc.moveTo(80, 96); lc.lineTo(112, 96); lc.stroke();
+        loupe.style.left = (q[i].x < .5 ? b.width - 106 : 10) + 'px'; loupe.style.top = '10px';
+      };
+      h.onpointerup = h.onpointercancel = () => { loupe.style.display = 'none'; };
+    });
+    let prev = false;
+    const pb = d.querySelector('[data-prev]');
+    pb.onclick = () => {
+      buzz(); prev = !prev; box.classList.toggle('prev', prev); pb.textContent = prev ? 'Ajustar bordes' : 'Ver resultado';
+      if (prev) { pb.disabled = true; setTimeout(() => { const out = scanCanvas(src, { efecto: ui.opts.scan || 'original', quad: q }); const kk = Math.min(maxW / out.width, maxH / out.height); box.style.width = Math.round(out.width * kk) + 'px'; box.style.height = Math.round(out.height * kk) + 'px'; show(out); pb.disabled = false; }, 30); }
+      else { box.style.width = Math.round(src.width * k) + 'px'; box.style.height = Math.round(src.height * k) + 'px'; show(src); }
+    };
+    d.querySelector('[data-auto]').onclick = () => { buzz(); const a = detectQuad(src); if (a) { q = a.map(p => ({ ...p })); if (prev) pb.click(); draw(); } else toast('No distingo la hoja del fondo: ajusta los puntos a mano', 3500); };
+    d.querySelector('[data-full]').onclick = () => { buzz(); done('full'); };
+    d.querySelector('[data-x]').onclick = () => done(null);
+    d.querySelector('[data-ok]').onclick = () => { buzz(); done(q); };
+  });
+  if (r !== null && r !== undefined) { it.quad = r; drawQueue(); }
+}
+
+/* efecto de escáner sobre un PDF (páginas como imagen); recorte solo si son fotos de hojas */
+async function scanPdfBytes(src, efecto, recorte, prog = () => {}) {
+  const { PDFDocument } = await need.lib();
+  const pj = await pdfjsDoc(src); const out = await PDFDocument.create();
+  for (let i = 1; i <= pj.numPages; i++) {
+    prog(i, pj.numPages); await sleep(10);
+    const page = await pj.getPage(i);
+    const vp1 = page.getViewport({ scale: 1 });
+    const sc = Math.min(200 / 72, 2400 / Math.max(vp1.width, vp1.height));
+    const vp = page.getViewport({ scale: sc });
+    const c = whiteCanvas(Math.ceil(vp.width), Math.ceil(vp.height));
+    await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; page.cleanup();
+    let r;
+    if (recorte) r = scanCanvas(c, { efecto, recorte: true });
+    else { applyEffect(c, efecto); r = c; }
+    const img = await out.embedJpg(await canvasToJpg(r, 0.86));
+    let pw = vp1.width, ph = vp1.height;
+    if (recorte && r !== c) { const land = r.width > r.height; [pw, ph] = land ? [841.89, 595.28] : [595.28, 841.89]; const k = Math.min(pw / r.width, ph / r.height); pw = r.width * k; ph = r.height * k; }
+    out.addPage([pw, ph]).drawImage(img, { x: 0, y: 0, width: pw, height: ph });
+    c.width = c.height = 0; if (r !== c) r.width = r.height = 0;
+  }
+  try { pj.loadingTask ? pj.loadingTask.destroy() : pj.cleanup(); } catch (e) {}
+  return out.save({ useObjectStreams: true });
+}
+async function scanFile(f) {
+  const ef = await menu('Efecto de escaneo', [['mejorado', 'Mejorado: fondo limpio, colores vivos'], ['bn', 'Blanco y negro: texto nítido, sin sombras'], ['original', 'Original: solo recortar y enderezar']]);
+  if (!ef) return;
+  let rec = ef === 'original';
+  if (!rec) { const a = await menu('¿Las páginas son fotos de hojas?', [['no', 'No, solo aplica el efecto'], ['si', 'Sí, recorta y endereza cada hoja']]); if (!a) return; rec = a === 'si'; }
+  let bytes;
+  try { bytes = await scanPdfBytes(f.bytes, ef, rec, (i, n) => toast(`Escaneando página ${i} de ${n}…`, 60000)); }
+  catch (e) { toast('No pude aplicar el efecto: ' + e.message, 5000); return; }
+  const fin = autoOn() && bytes.byteLength > AUTO_FROM ? (await fitUnder(bytes)).bytes : bytes;
+  await saveResult(f, fin, ef === 'bn' ? 'escaneado BN' : 'escaneado', `Listo: ${fmtSize(fin.byteLength)}`);
+}
+const EFECTO = v => { v = String(v || '').toLowerCase(); return /negro|b\/?n|bw|gris/.test(v) ? 'bn' : /mejor|enhan|color/.test(v) ? 'mejorado' : /orig/.test(v) ? 'original' : /no|sin|ningun/.test(v) ? 'none' : v ? 'mejorado' : 'none'; };
+
 export function init(c) { ctx = c; }
 
 function pageList(spec, total) {
@@ -2208,6 +2344,7 @@ export const ops = {
   async convert(items, o = {}, prog = () => {}) {
     const opts = { size: 'a4', orient: 'auto', margin: true, cloud: false, excelPortrait: false, ...o };
     if (o.orientacion) opts.orient = /^h/i.test(o.orientacion) ? 'h' : /^v/i.test(o.orientacion) ? 'v' : 'auto';
+    if (o.efecto) { opts.scan = EFECTO(o.efecto); opts.crop = o.recorte !== false; }
     const done = [], errs = []; lastWarn = [];
     for (const [i, it] of items.entries()) {
       prog(`Convirtiendo ${i + 1} de ${items.length}: ${it.name}`);
@@ -2284,6 +2421,21 @@ export const ops = {
     } catch (e) { return ''; }
   },
   save(f, mode) { return ctx.saveBlob(new Blob([f.bytes], { type: 'application/pdf' }), f.name, mode); },
+  /* efecto de escáner sobre un PDF de la biblioteca */
+  async scan(f, efecto, recorte = false, prog = () => {}) {
+    const ef = EFECTO(efecto); if (ef === 'none') throw new Error('dime qué efecto quieres: original, blanco y negro o mejorado');
+    const b = await scanPdfBytes(f.bytes, ef, recorte || ef === 'original', (i, n) => prog(`Escaneando página ${i} de ${n}`));
+    return saveOut(b, `${baseName(f.name)} escaneado${ef === 'bn' ? ' BN' : ''}`, Math.max(f.size, b.byteLength), prog);
+  },
+  /* páginas fotografiadas con la cámara (lienzos) a un PDF escaneado */
+  async scanPages(pages, efecto, name, prog = () => {}) {
+    const ef = EFECTO(efecto) === 'none' ? 'original' : EFECTO(efecto); const out = [];
+    for (const [i, p] of pages.entries()) { prog(`Escaneando página ${i + 1} de ${pages.length}`); await sleep(16); out.push(scanCanvas(p.canvas, { efecto: ef, quad: p.quad || 'full', recorte: true })); }
+    const bytes = await canvasesToPdf(out, { size: 'a4', orient: 'auto', margin: false }, 'image');
+    out.forEach(c => { c.width = c.height = 0; });
+    return saveOut(bytes, name || `Escaneo ${new Date().toLocaleDateString('es-PE').replace(/\//g, '-')}`, bytes.byteLength, prog);
+  },
+  detectQuad, scanCanvas,
   openLibrary() { open(ctx, { tab: 'lib' }); }
 };
 
@@ -2297,4 +2449,4 @@ export function open(c, opts = {}) {
   setTab(opts.tab || ui.tab);
   if (opts.files && opts.files.length) { setTab('conv'); addFiles(opts.files); }
 }
-export const _test = { prepDocx, applyMarks, fixVectorImages, paginate, fitWidth, freeze, officeFonts, parseRanges, compactRanges, cleanName, kindOf, fileToPdf, mergePdfs, addToLibrary, Store, need, openEditor, buildPdf, getED: () => ED, compressFile, numberFile, placeOn };
+export const _test = { editCorners, scanPdfBytes, prepDocx, applyMarks, fixVectorImages, paginate, fitWidth, freeze, officeFonts, parseRanges, compactRanges, cleanName, kindOf, fileToPdf, mergePdfs, addToLibrary, Store, need, openEditor, buildPdf, getED: () => ED, compressFile, numberFile, placeOn };

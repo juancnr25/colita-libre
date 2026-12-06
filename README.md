@@ -18,6 +18,24 @@ Esta variante funciona solo con tu Xiaomi, sin laptop ni gateway. Usa dos servic
 - Los modelos se actualizaron a los vigentes en diciembre de 2026.
 - La firma de la APK es fija, así que actualizas sin desinstalar.
 
+## Novedades v2.1: cámara de Colita y efectos de escaneo
+
+- **Botón de cámara** junto al clip, con cuatro modos:
+  - **Documento:** marca la hoja en vivo, avisa cuando está lista y toma varias páginas seguidas. Con "Listo" entrega un PDF escaneado en el chat. Eliges el efecto abajo: Original, Blanco y negro o Mejorado.
+  - **Traducir:** fotografías un texto en inglés; Colita recorta la hoja, la limpia y te la traduce al español.
+  - **Identificar:** le muestras un objeto y te dice qué es. En el modo SST además señala los riesgos que vea.
+  - **Código:** lee QR y códigos de barras en vivo. Muestra el enlace completo antes de abrirlo, la clave de un QR de Wi-Fi y puede buscar un producto por su código.
+  - Galería para usar fotos que ya tienes y linterna si tu cámara la tiene.
+- **Efectos de escaneo** como el modo Documentos de la cámara Xiaomi, en Herramientas PDF → Convertir:
+  - **Original:** recorta la hoja, corrige la perspectiva y conserva los colores.
+  - **Blanco y negro:** fondo blanco sin sombras y texto negro definido (recibos, contratos, texto).
+  - **Mejorado:** fondo limpio y colores vivos (firmas en tinta azul, sellos, gráficos).
+  - La hoja sale derecha y con su proporción real (A4, carta u oficio). Con el botón de bordes ajustas las esquinas a mano, con lupa, y ves el resultado antes de convertir.
+- **Efecto de escaneo sobre un PDF** que ya tienes: Mis PDF → menú del archivo → Efecto de escaneo. Si las páginas son fotos de hojas, también las recorta y endereza.
+- **Colita ve tus fotos:** sube una foto y pregúntale qué es, qué dice o que la traduzca. Para eso usa Gemini, porque Groq no lee imágenes.
+- **Pídeselo conversando:** "escanéala en blanco y negro", "abre la cámara para leer un QR" o "quiero escanear un documento".
+- Todo el escaneo y la lectura de códigos ocurre en el teléfono, sin internet.
+
 ## Novedades v2.0: Colita más brillante y se adelanta a la jugada
 
 - **Cerebro adaptativo.** En cada mensaje Colita decide cuánto pensar. En la charla responde al toque. Si le pides analizar, comparar, calcular, planificar o "a fondo", razona más antes de hablar (verás "Pensando bien…" o "Pensando a fondo…"). Lo ajustas en Ajustes → Inteligencia: Rápida, Automática o Profunda.

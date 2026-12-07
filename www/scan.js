@@ -285,6 +285,15 @@ export function detectQuad(src) {
   return out;
 }
 
+/* esquinas ajustadas a mano: ¿algún lado quedó pegado al borde de la foto? (la hoja sigue fuera del encuadre) */
+export function withBorders(q) {
+  const e = 0.012, on = (a, b) => (a.y < e && b.y < e) || (a.x > 1 - e && b.x > 1 - e) || (a.y > 1 - e && b.y > 1 - e) || (a.x < e && b.x < e);
+  const out = q.map(p => ({ x: p.x, y: p.y }));
+  const bd = [0, 1, 2, 3].map(i => on(q[i], q[(i + 1) % 4]));
+  if (bd.some(Boolean)) { out.cut = true; out.borders = bd; }
+  return out;
+}
+
 /* foto pegada con márgenes blancos (p. ej. una página de PDF): busca la hoja dentro de lo que no es blanco */
 function detectInside(src) {
   const { c } = shrink(src, 500); const w = c.width, h = c.height, d = ctx2d(c).getImageData(0, 0, w, h).data;

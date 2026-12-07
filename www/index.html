@@ -153,6 +153,7 @@ body.kb #talk{display:none}
 #attach{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;flex:none;padding:0}
 #attach svg{width:21px;height:21px;fill:none;stroke:var(--cyan2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips span[data-ref]{cursor:pointer}
 /* campo de texto con la cámara y el clip adentro (como WhatsApp): el texto no se aplasta en pantallas angostas */
 #box{flex:1;min-width:0;position:relative;display:flex}
 #box #txt{width:100%;padding-right:86px}
@@ -1242,11 +1243,16 @@ function addMsg(role, text, opts = {}) {
   if (opts.imgs && opts.imgs.length) {
     const g = document.createElement('div'); g.className = 'pics';
     g.innerHTML = opts.imgs.map(u => `<img src="${u}" alt="Foto">`).join('');
+    g.querySelectorAll('img').forEach(im => im.onclick = async () => { buzz(); (await PDFX()).view(im.src, 'Foto'); });
     el.prepend(g);
   }
   if (opts.chips && opts.chips.length) {
     const c = document.createElement('div'); c.className = 'chips';
-    c.innerHTML = opts.chips.map(f => `<span><b>${esc(f.ref)}</b>${esc(f.name)}</span>`).join('');
+    c.innerHTML = opts.chips.map(f => `<span data-ref="${esc(f.ref)}" title="Toca para ver con zoom"><b>${esc(f.ref)}</b>${esc(f.name)}</span>`).join('');
+    c.querySelectorAll('span').forEach(sp => sp.onclick = async () => {
+      const f = FILES.find(x => x.ref === sp.dataset.ref); if (!f) return; buzz();
+      try { const ops = await PDFX(); const e = await entryOf(f); if (e instanceof Blob && !['img', 'pdf'].includes(f.type)) { toast('Ese archivo lo ves después de pasarlo a PDF'); return; } ops.view(e, f.name); } catch (err) { toast('No pude abrirlo: ' + err.message, 3000); }
+    });
     el.appendChild(c);
   }
   if (role === 'bot' && !opts.noSay) addSay(el, text);
@@ -1522,7 +1528,7 @@ function quickFileMoves(att) {
     say = n === 1 ? `¡Recibí tu foto! ¿La escaneo a PDF o quieres que te diga qué hay en ella?` : `¡Recibí ${n} fotos! ¿Las escaneo en un solo PDF?`;
     moves.push(n === 1 ? 'Escanéala en modo Mejorado' : 'Escanéalas en un PDF mejorado');
     moves.push(n === 1 ? 'Escanéala en blanco y negro' : 'Escanéalas en blanco y negro');
-    moves.push(n === 1 ? 'Conviértela a PDF tal cual' : 'Únelas tal cual en un PDF');
+    moves.push(n === 1 ? 'Pásala a PDF' : 'Únelas en un PDF');
     if (n === 1) moves.push('¿Qué ves en esta foto?');
   } else {
     say = `¡Recibido ${nm}! ${office ? 'Lo convierto a PDF con calidad de oficina' : 'Puedo pasarlo a PDF'}, ¿te parece?`;
@@ -2083,7 +2089,7 @@ ${lib}
 
 Acciones posibles:
 {"tipo":"pedir_archivo","acepta":"pdf|imagen|documento|cualquiera"} muestra un botón para subir archivos. Úsala cuando te pida algo y falte el archivo; en tu texto pídele que lo suba con calidez.
-{"tipo":"convertir","archivos":["A1","A2"],"unir":true,"nombre":"…","orientacion":"auto|vertical|horizontal"} Word, PowerPoint, Excel, imágenes o texto a PDF. "unir":false crea un PDF por archivo. Cada hoja sale vertical u horizontal según su foto; usa "orientacion" solo si lo pide. Las fotos llenan la hoja sin deformarse (se recorta un borde fino si no calzan); si pide la foto entera sin recortes usa "ajuste":"completa", y si pide marco blanco "ajuste":"margen".
+{"tipo":"convertir","archivos":["A1","A2"],"unir":true,"nombre":"…","orientacion":"auto|vertical|horizontal"} Word, PowerPoint, Excel, imágenes o texto a PDF. "unir":false crea un PDF por archivo. Cada hoja sale vertical u horizontal según su foto; usa "orientacion" solo si lo pide. Las fotos de documentos se enderezan solas (recorta la hoja y quita la perspectiva) y Colita le muestra los bordes para que los confirme antes de convertir; no necesitas pedirlo. Si pide la foto tal cual, sin enderezar, usa "efecto":"ninguno". Las fotos llenan la hoja sin deformarse; si pide la foto entera sin recortes usa "ajuste":"completa", y si pide marco blanco "ajuste":"margen".
 {"tipo":"camara","modo":"documento|traducir|identificar|codigo"} abre la cámara del celular. Úsala cuando quiera escanear un documento en papel (modo documento: varias páginas, sale un PDF escaneado), traducir algo impreso o un letrero (traducir), saber qué es un objeto o revisar riesgos de lo que tiene enfrente (identificar) o leer un código QR o de barras (codigo). En tu texto dile en media frase qué hacer ("apunta a la hoja y toca el botón").
 {"tipo":"escanear","archivos":["A1"],"efecto":"original|bn|mejorado","unir":true} efecto de escáner como el modo Documentos de la cámara: recorta la hoja de la foto, corrige la perspectiva y aplica el efecto. "original" conserva los colores; "bn" es blanco y negro de alto contraste sin sombras (recibos, contratos, texto); "mejorado" limpia el fondo y aviva colores (firmas en tinta azul, sellos, gráficos). Si no dice cuál, usa "mejorado". Con fotos crea el PDF; con un PDF aplica el efecto a sus páginas (agrega "recorte":true solo si sus páginas son fotos de hojas).
 {"tipo":"extraer","archivo":"A1","paginas":"3","nombre":"…"} PDF nuevo solo con esas páginas.
@@ -2154,7 +2160,7 @@ function deliver(entry, extra) {
 async function renderCard(id, extra, entry) {
   const el = document.createElement('div'); el.className = 'msg bot card';
   el.innerHTML = `<div class="th">PDF</div><div class="inf"><b>…</b><small></small><div class="acts">
-    <button class="pri" data-a="save">Guardar</button><button data-a="share">Compartir</button><button data-a="open">Abrir</button></div></div>`;
+    <button class="pri" data-a="save">Guardar</button><button data-a="share">Compartir</button><button data-a="view">Ver</button><button data-a="open">Editar</button></div></div>`;
   $('#chat').appendChild(el); scrollDown();
   const ops = await PDFX();
   const f = entry || await ops.get(id);
@@ -2163,7 +2169,9 @@ async function renderCard(id, extra, entry) {
   el.querySelector('small').textContent = `${f.pages || '?'} pág${f.pages === 1 ? '' : 's'} · ${kb(f.size)}${extra ? ' · ' + extra : ''}`;
   el.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
     buzz(); const cur = await ops.get(id); if (!cur) { toast('Ese PDF ya no está en Mis PDF'); return; }
-    if (b.dataset.a === 'open') { if (Live.on) Live.stop(true); ops.edit(cur); } else ops.save(cur, b.dataset.a);
+    if (b.dataset.a === 'open') { if (Live.on) Live.stop(true); ops.edit(cur); }
+    else if (b.dataset.a === 'view') ops.view(cur);
+    else ops.save(cur, b.dataset.a);
   });
   ops.thumb(f).then(u => { if (u) { const t = el.querySelector('.th'); t.style.backgroundImage = `url(${u})`; t.textContent = ''; } });
   return el;
@@ -2265,6 +2273,8 @@ $('#btnPdf').onclick = () => { buzz(); openPdf(); };
 
 /* botón Atrás de Android: cierra lo que esté encima antes de salir */
 if (NAPP) NAPP.addListener('backButton', () => {
+  const vw = document.querySelector('.pxViewer'); if (vw && vw._close) { vw._close(); return; }
+  const dl = document.querySelector('.pxDlg'); if (dl) { const x = dl.querySelector('[data-x]'); if (x) x.click(); else dl.remove(); return; }
   if (Cam.on && !document.querySelector('.pxDlg')) { if ($('#camRes').classList.contains('show')) { Cam.hideRes(); Cam.paused = false; Cam.hint(); } else Cam.close(); return; }
   const top = ['.pxDlg', '#pxAnn.open', '#pxEd.open', '#pdfView.open', '.sheet.open'].map(q => [q, document.querySelector(q)]).find(([, el]) => el);
   if (!top) { NAPP.minimizeApp ? NAPP.minimizeApp() : NAPP.exitApp(); return; }
@@ -2529,6 +2539,8 @@ const Cam = {
     this.msg(`Escaneando ${pages.length} página${pages.length > 1 ? 's' : ''}…`);
     try {
       const ops = await PDFX();
+      this.msg('Revisa los bordes de cada hoja');
+      if (!await ops.reviewPages(pages, ef)) { this.hint(); return; }   // cancelado: sigues en la cámara con tus páginas
       const entry = await ops.scanPages(pages, ef, null, t => this.msg(t));
       this.pages = []; this.close();
       const lbl = { original: 'Original', bn: 'Blanco y negro', mejorado: 'Mejorado' }[ef];

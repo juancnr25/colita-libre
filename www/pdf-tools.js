@@ -8,7 +8,7 @@
    Se carga a pedido desde index.html: import('./pdf-tools.js')
    ========================================================= */
 
-import { scanCanvas, detectQuad, applyEffect } from './scan.js';
+import { scanCanvas, detectQuad, applyEffect, withBorders } from './scan.js';
 
 const V = './vendor/';
 let ctx = null;            // { toast, buzz, saveBlob, getS, setS }
@@ -1202,7 +1202,25 @@ const CSS = `
 details.pxAdv{margin-top:10px}
 details.pxAdv summary{color:var(--mut);font-size:13px;cursor:pointer;padding:6px 0}
 .pxHint{font-size:12px;color:var(--mut);margin-top:5px}
-.pxCrop{position:relative;margin:4px auto 0;touch-action:none;user-select:none;-webkit-user-select:none}
+.pxCropWrap{position:relative;margin:4px auto 0;overflow:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;border-radius:8px;background:#111;max-width:100%}
+.pxCrop{position:relative;user-select:none;-webkit-user-select:none}
+.pxDlgTall .box{max-height:96vh;position:relative}
+.pxZoom{display:flex;align-items:center;gap:6px;justify-content:center;margin:0 0 6px}
+.pxZoom button{min-width:40px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font-size:17px;padding:0 10px}
+.pxZoom button[data-zm=fit]{font-size:13px}
+.pxZoom span{min-width:56px;text-align:center;font:13px var(--mono);color:var(--mut)}
+.pxViewer{position:fixed;inset:0;z-index:95;background:#1b1b1f;display:flex;flex-direction:column}
+.pxVHead{display:flex;align-items:center;gap:8px;padding:calc(8px + var(--sat,0px)) 10px 8px;background:var(--bg2);border-bottom:1px solid var(--line)}
+.pxVHead b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--amber2);font-size:15px}
+.pxVHead .pxZoom{margin:0}
+.pxVHead .ib{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;flex:none}
+.pxVHead .ib svg{width:20px;height:20px;stroke:var(--txt);fill:none;stroke-width:2.2;stroke-linecap:round}
+.pxVScroll{flex:1;overflow:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;padding:8px 8px calc(16px + var(--sab,0px))}
+.pxVPages{display:flex;flex-direction:column;align-items:flex-start;gap:10px;width:max-content;min-width:100%}
+.pxVPages .pg{position:relative;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.5);margin:0 auto}
+.pxVPages .pg canvas,.pxVPages .pg img{display:block;width:100%;height:100%}
+.pxVPages .pg span{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font:11px var(--mono);padding:2px 6px;border-radius:6px}
+.pxItem .nm{cursor:pointer}
 .pxCrop canvas{display:block;width:100%;height:100%;border-radius:8px}
 .pxCrop svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .pxCrop svg polygon{fill:rgba(255,170,40,.14);stroke:var(--amber);stroke-width:2;vector-effect:non-scaling-stroke}
@@ -1232,7 +1250,7 @@ details.pxAdv summary{color:var(--mut);font-size:13px;cursor:pointer;padding:6px
 .pxPg.sel .dot{display:grid}
 .pxPg .ann{position:absolute;top:4px;left:4px;font:10px var(--mono);background:var(--cyan);color:#001;padding:1px 5px;border-radius:6px}
 /* diálogos */
-.pxDlg{position:fixed;inset:0;z-index:40;background:var(--scrim);display:grid;place-items:end center}
+.pxDlg{position:fixed;inset:0;z-index:80;background:var(--scrim);display:grid;place-items:end center}
 @media(min-width:720px){.pxDlg{place-items:center}}
 .pxDlg .box{width:min(560px,100%);background:var(--bg2);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px calc(16px + var(--sar)) calc(18px + var(--sab)) calc(16px + var(--sal));max-height:90vh;overflow-y:auto}
 @media(min-width:720px){.pxDlg .box{border-radius:18px}}
@@ -1301,8 +1319,8 @@ const FIT_HINT = {
   margin: 'La foto entera con un marco blanco alrededor.'
 };
 const SCAN_HINT = {
-  none: 'La foto entra tal cual, sin recortar.',
-  original: 'Recorta la hoja, corrige la perspectiva y conserva los colores tal como salieron en la foto.',
+  none: 'La foto entra tal cual, sin recortar ni enderezar.',
+  original: 'Si la foto es de un documento, recorta la hoja y la endereza (sin trapecio) con sus colores reales. Si no hay documento, la foto queda igual.',
   bn: 'Fondo blanco sin sombras y texto negro bien definido. Ideal para recibos, contratos y texto.',
   mejorado: 'Fondo limpio con los colores vivos: firmas en tinta azul, sellos y gráficos. Se ve como escáner de oficina.'
 };
@@ -1335,7 +1353,7 @@ function setTab(t) {
 /* ---------- pestaña Convertir ---------- */
 function renderConv() {
   const o = ui.opts; const S = ctx.getS();
-  if (!o.scan) o.scan = SCAN_HINT[S.pdfScan] ? S.pdfScan : 'none';
+  if (!o.scan) o.scan = DEF_SCAN();
   if (!o.fit) o.fit = FIT_HINT[S.pdfFit] ? S.pdfFit : 'fill';
   const body = $p('#pxBody');
   body.innerHTML = `
@@ -1357,8 +1375,9 @@ function renderConv() {
       <label>Orientación de la hoja (fotos e imágenes)</label>
       <div class="pxSeg" data-k="orient"><button data-v="auto">Según cada foto</button><button data-v="v">Siempre vertical</button><button data-v="h">Siempre horizontal</button></div>
       <label>Efecto de escaneo (fotos de documentos)</label>
-      <div class="pxSeg" data-k="scan"><button data-v="none">Sin efecto</button><button data-v="original">Original</button><button data-v="bn">Blanco y negro</button><button data-v="mejorado">Mejorado</button></div>
+      <div class="pxSeg" data-k="scan"><button data-v="original">Original</button><button data-v="bn">Blanco y negro</button><button data-v="mejorado">Mejorado</button><button data-v="none">Foto tal cual</button></div>
       <div class="pxHint" id="pxScanHint"></div>
+      <div class="sw" id="pxRevRow" style="border:0;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px"><span style="font-size:14px">Revisar los bordes de cada hoja antes de convertir</span><input type="checkbox" id="pxRev" class="pxCheck"${ctx.getS().pdfReview !== false ? ' checked' : ''}></div>
       <div class="sw" id="pxCropRow" style="border:0;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px"><span style="font-size:14px">Recortar la hoja y enderezarla sola (con el botón de bordes la ajustas a mano)</span><input type="checkbox" id="pxCrop" class="pxCheck"${o.crop !== false ? ' checked' : ''}></div>
       <div class="sw" style="border:0;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px"><span style="font-size:14px">Si pesa más de 2 MB, entregar el PDF optimizado por debajo de 1 MB</span><input type="checkbox" id="pxAuto" class="pxCheck"${ctx.getS().pdfAuto !== false ? ' checked' : ''}></div>
       <details class="pxAdv"><summary>Opciones avanzadas: alta fidelidad con CloudConvert</summary>
@@ -1388,7 +1407,8 @@ function renderConv() {
   $p('#pxCK').oninput = e => ctx.setS('pdfCloudKey', e.target.value.trim());
   $p('#pxCloud').onchange = e => { o.cloud = e.target.checked; };
   $p('#pxAuto').onchange = e => { buzz(); ctx.setS('pdfAuto', e.target.checked); };
-  $p('#pxCrop').onchange = e => { buzz(); o.crop = e.target.checked; drawQueue(); };
+  $p('#pxCrop').onchange = e => { buzz(); o.crop = e.target.checked; drawQueue(); renderConvOpts(); };
+  $p('#pxRev').onchange = e => { buzz(); ctx.setS('pdfReview', e.target.checked); };
   renderConvOpts();
   $p('#pxGo').onclick = convertQueue;
 }
@@ -1397,6 +1417,7 @@ function renderConvOpts() {
   const h = $p('#pxScanHint'); if (h) h.textContent = SCAN_HINT[o.scan || 'none'];
   const fh = $p('#pxFitHint'); if (fh) fh.textContent = o.size === 'auto' ? 'Con "Igual a la imagen" la hoja toma la forma de la foto: no hay bordes ni recortes.' : FIT_HINT[o.fit || 'fill'];
   const cr = $p('#pxCropRow'); if (cr) cr.style.display = o.scan && o.scan !== 'none' ? 'flex' : 'none';
+  const rv = $p('#pxRevRow'); if (rv) rv.style.display = o.scan && o.scan !== 'none' && o.crop !== false ? 'flex' : 'none';
   $$p('.pxOpts .pxSeg').forEach(seg => {
     const k = seg.dataset.k; const cur = typeof o[k] === 'boolean' ? (o[k] ? '1' : '0') : o[k];
     seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === cur));
@@ -1417,12 +1438,18 @@ function drawQueue() {
     const sub = it.err || it.status || (canCrop && it.quad ? (it.quad === 'full' ? 'foto completa' : 'bordes ajustados a mano') + ' · ' : '') + fmtSize(it.file.size);
     return `<div class="pxItem" data-id="${it.id}">
       <span class="tag${bad ? ' bad' : ''}">${esc(KIND_LABEL[it.kind])}</span>
-      <div class="nm"><b>${esc(it.file.name)}</b><span class="${it.err ? 'err' : ''}">${esc(sub)}</span></div>
+      <div class="nm" data-a="view" title="Toca para ver con zoom"><b>${esc(it.file.name)}</b><span class="${it.err ? 'err' : ''}">${esc(sub)}</span></div>
       ${canCrop ? `<button class="pxMini" data-a="crop" aria-label="Ajustar bordes de la hoja">${I.crop}</button>` : ''}
       <button class="pxMini" data-a="up" aria-label="Subir"${i === 0 ? ' disabled' : ''}>${I.up}</button>
       <button class="pxMini" data-a="down" aria-label="Bajar"${i === ui.queue.length - 1 ? ' disabled' : ''}>${I.down}</button>
       <button class="pxMini" data-a="rm" aria-label="Quitar">${I.x}</button></div>`;
   }).join('');
+  q.querySelectorAll('.pxItem .nm').forEach(nm => nm.onclick = () => {
+    const it = ui.queue.find(x => x.id === nm.closest('.pxItem').dataset.id); if (!it) return; buzz();
+    if (it.kind === 'img') imageCanvases(it.file).then(cs => viewer({ title: it.file.name, image: cs[0] })).catch(e => toast(e.message, 3000));
+    else if (it.kind === 'pdf') it.file.arrayBuffer().then(b => viewer({ title: it.file.name, bytes: new Uint8Array(b) }));
+    else toast('Ese archivo lo puedes ver después de convertirlo');
+  });
   q.querySelectorAll('.pxItem').forEach(row => row.querySelectorAll('button').forEach(b => b.onclick = () => {
     buzz(); const i = ui.queue.findIndex(x => x.id === row.dataset.id);
     if (b.dataset.a === 'crop') { editCorners(ui.queue[i]); return; }
@@ -1445,6 +1472,12 @@ async function convertQueue() {
   const go = $p('#pxGo'); const bar = $p('#pxProg'); bar.style.display = 'block';
   go.disabled = true;
   const results = []; const o = ui.opts; let done = 0; lastWarn = [];
+  if (o.scan && o.scan !== 'none' && o.crop !== false && reviewOn()) {
+    go.textContent = 'Revisa los bordes…';
+    const ok = await reviewImages(ui.queue.filter(it => it.kind === 'img'), o.scan);
+    drawQueue();
+    if (!ok) { busy = false; go.disabled = false; bar.style.display = 'none'; go.textContent = 'Convertir a PDF'; toast('Revisión cancelada'); return; }
+  }
   for (const it of ui.queue) {
     go.textContent = `Convirtiendo ${done + 1} de ${ui.queue.length}…`;
     try {
@@ -1524,7 +1557,7 @@ async function importPdfs(fs) {
 }
 async function fileMenu(f) {
   const a = await menu(f.name, [['open', 'Abrir y editar páginas'], ['ren', 'Renombrar'], ['cut', 'Cortar por páginas'],
-    ['cmp', 'Comprimir'], ['num', 'Numerar páginas'], ['scan', 'Efecto de escaneo'],
+    ['view', 'Ver con zoom'], ['cmp', 'Comprimir'], ['num', 'Numerar páginas'], ['scan', 'Efecto de escaneo'],
     ['save', 'Guardar en el teléfono'], ['share', 'Compartir'], ['dup', 'Duplicar'], ['del', 'Eliminar', 'danger']]);
   if (!a) return;
   if (a === 'open') return openEditor(f.id);
@@ -1533,6 +1566,7 @@ async function fileMenu(f) {
   if (a === 'cmp') return compressFile(f);
   if (a === 'num') return numberFile(f);
   if (a === 'scan') return scanFile(f);
+  if (a === 'view') return viewer({ title: f.name, bytes: f.bytes });
   if (a === 'save' || a === 'share') return ctx.saveBlob(new Blob([f.bytes], { type: 'application/pdf' }), f.name, a);
   if (a === 'dup') { await addToLibrary(f.bytes, baseName(f.name) + ' copia'); return renderLib(); }
   if (a === 'del') {
@@ -2248,55 +2282,182 @@ function askText() {
 /* =========================================================
    ESCÁNER: bordes a mano y efecto sobre PDF existentes
    ========================================================= */
-/* dibuja la foto con 4 esquinas que se arrastran; devuelve [esquinas 0..1], 'full' o null */
+/* ---------- zoom con pellizco, doble toque y botones ----------
+   wrap: contenedor con scroll; apply(z): redimensiona el contenido a base*z */
+function zoomer(wrap, apply, label, { min = 1, max = 6 } = {}) {
+  let z = 1, pinch = null, lastTap = 0, settle = 0;
+  const setZ = (nz, cx, cy, quiet) => {
+    nz = Math.max(min, Math.min(max, nz)); if (Math.abs(nz - z) < 0.001) return;
+    const r = wrap.getBoundingClientRect();
+    const px = (cx == null ? r.left + r.width / 2 : cx) - r.left, py = (cy == null ? r.top + r.height / 2 : cy) - r.top;
+    const fx = (wrap.scrollLeft + px) / z, fy = (wrap.scrollTop + py) / z;
+    z = nz; apply(z, false);
+    wrap.scrollLeft = fx * z - px; wrap.scrollTop = fy * z - py;
+    if (label) label.textContent = Math.round(z * 100) + ' %';
+    clearTimeout(settle); settle = setTimeout(() => apply(z, true), quiet ? 0 : 260);   // nitidez al terminar
+  };
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  wrap.addEventListener('touchstart', e => { if (e.touches.length === 2) { pinch = { d: dist(e.touches), z }; e.preventDefault(); } }, { passive: false });
+  wrap.addEventListener('touchmove', e => {
+    if (e.touches.length === 2 && pinch) { e.preventDefault(); setZ(pinch.z * dist(e.touches) / pinch.d, (e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2); }
+  }, { passive: false });
+  wrap.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; });
+  wrap.addEventListener('pointerup', e => {   // doble toque: acerca o vuelve a ajustar
+    if (e.target.closest('i,button')) return;
+    const now = Date.now(); if (now - lastTap < 320) { setZ(z > 1.4 ? 1 : 2.5, e.clientX, e.clientY); lastTap = 0; } else lastTap = now;
+  });
+  wrap.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); setZ(z * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); }, { passive: false });
+  return { get z() { return z; }, set: setZ, in: () => setZ(z * 1.5), out: () => setZ(z / 1.5), fit: () => setZ(1) };
+}
+const ZOOM_BAR = `<div class="pxZoom"><button data-zm="out" aria-label="Alejar">−</button><span>100 %</span><button data-zm="in" aria-label="Acercar">+</button><button data-zm="fit">Ajustar</button></div>`;
+function bindZoomBar(root, zm) { root.querySelectorAll('[data-zm]').forEach(b => b.onclick = () => { buzz(); zm[b.dataset.zm](); }); }
+
+/* editor de esquinas con zoom. Devuelve [esquinas 0..1], 'full' o null (cancelado) */
+async function cornerDialog(src, start, efecto, { title = 'Bordes de la hoja', next = 'Listo', note = '' } = {}) {
+  ensureCss();
+  const orig = start;
+  let q = (start || [{ x: .04, y: .04 }, { x: .96, y: .04 }, { x: .96, y: .96 }, { x: .04, y: .96 }]).map(p => ({ ...p }));
+  let touched = false;
+  return dialog(`<h3>${esc(title)}</h3>
+    ${note ? `<div class="pxHint" style="margin:-4px 0 4px;color:var(--txt);font-weight:600">${esc(note)}</div>` : ''}<div class="pxHint" style="margin:0 0 8px">Arrastra los cuatro puntos a las esquinas del documento. Con dos dedos o con + haces zoom.${start ? '' : ' No encontré la hoja sola: ubícala tú.'}</div>
+    ${ZOOM_BAR}
+    <div class="pxCropWrap"><div class="pxCrop"><canvas></canvas><svg viewBox="0 0 1 1" preserveAspectRatio="none"><polygon/></svg><i></i><i></i><i></i><i></i></div></div>
+    <div class="pxLoupe"><canvas width="192" height="192"></canvas></div>
+    <div class="pxRow"><button class="btn" data-auto>Detectar</button><button class="btn" data-full>Toda la foto</button><button class="btn" data-prev>Ver resultado</button></div>
+    <div class="pxRow"><button class="btn" data-x>Cancelar</button><button class="btn pri" data-ok>${esc(next)}</button></div>`, (d, done) => {
+    d.classList.add('pxDlgTall');
+    const wrap = d.querySelector('.pxCropWrap'), box = d.querySelector('.pxCrop'), cv = box.querySelector('canvas'), poly = box.querySelector('polygon'), hs = [...box.querySelectorAll('i')];
+    const loupe = d.querySelector('.pxLoupe'), lc = loupe.querySelector('canvas').getContext('2d');
+    const maxW = Math.min(window.innerWidth - 40, 520), maxH = Math.max(220, window.innerHeight * 0.46);
+    let view = src, prev = false;
+    const baseOf = c => { const k = Math.min(maxW / c.width, maxH / c.height); return { w: Math.round(c.width * k), h: Math.round(c.height * k) }; };
+    let base = baseOf(src);
+    wrap.style.height = base.h + 'px'; wrap.style.width = base.w + 'px';
+    const paint = (z, sharp) => {   // dibuja a la resolución que pide el zoom
+      const px = Math.min(view.width, Math.round(base.w * z * (window.devicePixelRatio || 1) * (sharp ? 1 : 0.6)), 4096);
+      if (Math.abs(cv.width - px) > 4 || sharp) { cv.width = px; cv.height = Math.round(view.height * px / view.width); cv.getContext('2d').drawImage(view, 0, 0, cv.width, cv.height); }
+    };
+    const apply = (z, sharp) => { box.style.width = base.w * z + 'px'; box.style.height = base.h * z + 'px'; paint(z, sharp); };
+    const zm = zoomer(wrap, apply, d.querySelector('.pxZoom span'));
+    bindZoomBar(d, zm); apply(1, true);
+    const draw = () => { hs.forEach((h, i) => { h.style.left = q[i].x * 100 + '%'; h.style.top = q[i].y * 100 + '%'; }); poly.setAttribute('points', q.map(p => p.x + ',' + p.y).join(' ')); };
+    draw();
+    hs.forEach((h, i) => {
+      h.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); h.setPointerCapture(e.pointerId); buzz(5); loupe.style.display = 'block'; };
+      h.onpointermove = e => {
+        if (!h.hasPointerCapture(e.pointerId)) return;
+        const b = box.getBoundingClientRect(); touched = true;
+        q[i] = { x: Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)), y: Math.max(0, Math.min(1, (e.clientY - b.top) / b.height)) };
+        draw();
+        // lupa: amplía la esquina para dejarla justo sobre el borde
+        const sx = q[i].x * src.width, sy = q[i].y * src.height, R = Math.max(src.width, src.height) * 0.04 / zm.z;
+        lc.fillStyle = '#000'; lc.fillRect(0, 0, 192, 192); lc.drawImage(src, sx - R, sy - R, 2 * R, 2 * R, 0, 0, 192, 192);
+        lc.strokeStyle = '#ffb020'; lc.lineWidth = 2; lc.beginPath(); lc.moveTo(96, 78); lc.lineTo(96, 114); lc.moveTo(78, 96); lc.lineTo(114, 96); lc.stroke();
+        const wr = wrap.getBoundingClientRect(), dr = d.querySelector('.box').getBoundingClientRect();
+        loupe.style.left = ((e.clientX - wr.left) < wr.width / 2 ? wr.right - dr.left - 106 : wr.left - dr.left + 10) + 'px'; loupe.style.top = (wr.top - dr.top + 10 + d.querySelector('.box').scrollTop) + 'px';
+      };
+      h.onpointerup = h.onpointercancel = () => { loupe.style.display = 'none'; };
+    });
+    const pb = d.querySelector('[data-prev]');
+    pb.onclick = () => {
+      buzz(); prev = !prev; box.classList.toggle('prev', prev); pb.textContent = prev ? 'Ajustar bordes' : 'Ver resultado';
+      if (prev) {
+        pb.disabled = true;
+        setTimeout(() => {
+          view = scanCanvas(src, { efecto: efecto && efecto !== 'none' ? efecto : 'original', quad: touched ? withBorders(q) : (orig && !touched ? orig : q) });
+          base = baseOf(view); wrap.style.height = base.h + 'px'; wrap.style.width = base.w + 'px'; zm.fit(); apply(1, true); pb.disabled = false;
+        }, 30);
+      } else { if (view !== src) { view.width = view.height = 0; } view = src; base = baseOf(src); wrap.style.height = base.h + 'px'; wrap.style.width = base.w + 'px'; zm.fit(); apply(1, true); }
+    };
+    d.querySelector('[data-auto]').onclick = () => { buzz(); const a = detectQuad(src); if (a) { q = a.map(p => ({ ...p })); touched = true; if (prev) pb.click(); draw(); } else toast('No distingo la hoja del fondo: ajusta los puntos a mano', 3500); };
+    const fin = v => { if (view !== src) view.width = view.height = 0; cv.width = cv.height = 0; done(v); };   // libera memoria (iPhone)
+    d.querySelector('[data-full]').onclick = () => { buzz(); fin('full'); };
+    d.querySelector('[data-x]').onclick = () => fin(null);
+    d.querySelector('[data-ok]').onclick = () => { buzz(); fin(touched || !orig ? withBorders(q) : orig); };
+  });
+}
+
+/* bordes a mano de una foto de la cola de Convertir */
 async function editCorners(it) {
   let src;
   try { toast('Abriendo la foto…', 1500); src = it._cv || (it._cv = (await imageCanvases(it.file))[0]); }
   catch (e) { toast(e.message, 4000); return; }
   const start = Array.isArray(it.quad) ? it.quad : it.quad === 'full' ? null : detectQuad(src);
-  let q = (start || [{ x: .04, y: .04 }, { x: .96, y: .04 }, { x: .96, y: .96 }, { x: .04, y: .96 }]).map(p => ({ ...p }));
-  const r = await dialog(`<h3>Bordes de la hoja</h3>
-    <div class="pxHint" style="margin:0 0 8px">Arrastra los cuatro puntos a las esquinas del documento.${start ? '' : ' No encontré la hoja sola: ubícala tú.'}</div>
-    <div class="pxCrop"><canvas></canvas><svg viewBox="0 0 1 1" preserveAspectRatio="none"><polygon/></svg><i></i><i></i><i></i><i></i><div class="pxLoupe"><canvas width="192" height="192"></canvas></div></div>
-    <div class="pxRow"><button class="btn" data-auto>Detectar</button><button class="btn" data-full>Toda la foto</button><button class="btn" data-prev>Ver resultado</button></div>
-    <div class="pxRow"><button class="btn" data-x>Cancelar</button><button class="btn pri" data-ok>Listo</button></div>`, (d, done) => {
-    const box = d.querySelector('.pxCrop'), cv = box.querySelector('canvas'), poly = box.querySelector('polygon'), hs = [...box.querySelectorAll('i')];
-    const loupe = box.querySelector('.pxLoupe'), lc = loupe.querySelector('canvas').getContext('2d');
-    const maxW = Math.min(window.innerWidth - 40, 520), maxH = window.innerHeight * 0.52;
-    const k = Math.min(maxW / src.width, maxH / src.height);
-    box.style.width = Math.round(src.width * k) + 'px'; box.style.height = Math.round(src.height * k) + 'px';
-    const show = c => { cv.width = Math.round(c.width * Math.min(1, 1100 / Math.max(c.width, c.height))); cv.height = Math.round(c.height * cv.width / c.width); cv.getContext('2d').drawImage(c, 0, 0, cv.width, cv.height); };
-    show(src);
-    const draw = () => { hs.forEach((h, i) => { h.style.left = q[i].x * 100 + '%'; h.style.top = q[i].y * 100 + '%'; }); poly.setAttribute('points', q.map(p => p.x + ',' + p.y).join(' ')); };
-    draw();
-    hs.forEach((h, i) => {
-      h.onpointerdown = e => { e.preventDefault(); h.setPointerCapture(e.pointerId); buzz(5); loupe.style.display = 'block'; };
-      h.onpointermove = e => {
-        if (!h.hasPointerCapture(e.pointerId)) return;
-        const b = box.getBoundingClientRect();
-        q[i] = { x: Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)), y: Math.max(0, Math.min(1, (e.clientY - b.top) / b.height)) };
-        draw();
-        // lupa: amplía la esquina para ponerla justo encima del borde
-        const sx = q[i].x * src.width, sy = q[i].y * src.height, R = Math.max(src.width, src.height) * 0.045;
-        lc.fillStyle = '#000'; lc.fillRect(0, 0, 192, 192); lc.drawImage(src, sx - R, sy - R, 2 * R, 2 * R, 0, 0, 192, 192);
-        lc.strokeStyle = '#ffb020'; lc.lineWidth = 2; lc.beginPath(); lc.moveTo(96, 80); lc.lineTo(96, 112); lc.moveTo(80, 96); lc.lineTo(112, 96); lc.stroke();
-        loupe.style.left = (q[i].x < .5 ? b.width - 106 : 10) + 'px'; loupe.style.top = '10px';
-      };
-      h.onpointerup = h.onpointercancel = () => { loupe.style.display = 'none'; };
-    });
-    let prev = false;
-    const pb = d.querySelector('[data-prev]');
-    pb.onclick = () => {
-      buzz(); prev = !prev; box.classList.toggle('prev', prev); pb.textContent = prev ? 'Ajustar bordes' : 'Ver resultado';
-      if (prev) { pb.disabled = true; setTimeout(() => { const out = scanCanvas(src, { efecto: ui.opts.scan || 'original', quad: q }); const kk = Math.min(maxW / out.width, maxH / out.height); box.style.width = Math.round(out.width * kk) + 'px'; box.style.height = Math.round(out.height * kk) + 'px'; show(out); pb.disabled = false; }, 30); }
-      else { box.style.width = Math.round(src.width * k) + 'px'; box.style.height = Math.round(src.height * k) + 'px'; show(src); }
-    };
-    d.querySelector('[data-auto]').onclick = () => { buzz(); const a = detectQuad(src); if (a) { q = a.map(p => ({ ...p })); if (prev) pb.click(); draw(); } else toast('No distingo la hoja del fondo: ajusta los puntos a mano', 3500); };
-    d.querySelector('[data-full]').onclick = () => { buzz(); done('full'); };
-    d.querySelector('[data-x]').onclick = () => done(null);
-    d.querySelector('[data-ok]').onclick = () => { buzz(); done(q); };
-  });
+  const r = await cornerDialog(src, start, ui.opts.scan);
   if (r !== null && r !== undefined) { it.quad = r; drawQueue(); }
+}
+
+/* antes de convertir: muestra cada foto de documento con sus bordes para confirmarlos o corregirlos.
+   list: [{ file, quad? }] — escribe it.quad. Devuelve false si cancelas. */
+async function reviewImages(list, efecto) {
+  const todo = [];
+  for (const it of list) {
+    if (it.quad) continue;
+    try { const src = it._cv || (it._cv = (await imageCanvases(it.file))[0]); const q = detectQuad(src); if (q) todo.push({ it, src, q }); } catch (e) { /* se convierte sin revisar */ }
+  }
+  for (const [i, t] of todo.entries()) {
+    const r = await cornerDialog(t.src, t.q, efecto, { title: todo.length > 1 ? `Revisa la hoja ${i + 1} de ${todo.length}` : 'Revisa la hoja', next: i < todo.length - 1 ? 'Siguiente' : 'Convertir', note: t.it.file.name });
+    t.src.width = t.src.height = 0; t.it._cv = null;   // la conversión vuelve a leer la foto: no se guardan dos copias en memoria
+    if (r === null || r === undefined) { todo.forEach(x => { x.src.width = x.src.height = 0; x.it._cv = null; }); return false; }
+    t.it.quad = r;
+  }
+  return true;
+}
+const reviewOn = () => ctx.getS().pdfReview !== false;
+const DEF_SCAN = () => { const v = ctx.getS().pdfScan; return ['original', 'bn', 'mejorado', 'none'].includes(v) ? v : 'original'; };
+
+/* =========================================================
+   VISOR CON ZOOM (fotos y PDF, antes y después de convertir)
+   ========================================================= */
+async function viewer({ title = '', bytes = null, image = null }) {
+  ensureCss();
+  const v = document.createElement('div'); v.className = 'pxViewer';
+  v.innerHTML = `<div class="pxVHead"><button class="ib" data-close aria-label="Cerrar">${I.x}</button><b>${esc(title)}</b>${ZOOM_BAR}</div>
+    <div class="pxVScroll"><div class="pxVPages"></div></div>`;
+  document.body.appendChild(v); document.body.classList.add('pxViewing');
+  const sc = v.querySelector('.pxVScroll'), pages = v.querySelector('.pxVPages');
+  const close = () => { try { io && io.disconnect(); } catch (e) {} v.remove(); document.body.classList.remove('pxViewing'); if (url) URL.revokeObjectURL(url); try { pj && (pj.loadingTask ? pj.loadingTask.destroy() : pj.cleanup()); } catch (e) {} };
+  v.querySelector('[data-close]').onclick = () => { buzz(); close(); };
+  v._close = close;
+  const baseW = () => Math.min(sc.clientWidth - 16, 900);
+  let url = null, pj = null, io = null; const items = [];
+  if (image) {
+    url = image instanceof Blob ? URL.createObjectURL(image) : null;
+    const img = new Image(); img.src = url || (image.toDataURL ? image.toDataURL('image/jpeg', 0.92) : image); await img.decode().catch(() => {});
+    const pg = document.createElement('div'); pg.className = 'pg'; pg.appendChild(img); pages.appendChild(pg);
+    items.push({ el: pg, ar: (img.naturalHeight || 1) / (img.naturalWidth || 1) });
+  } else {
+    try { pj = await pdfjsDoc(bytes); } catch (e) { toast('No pude abrir el PDF: ' + e.message, 4000); close(); return; }
+    for (let i = 1; i <= pj.numPages; i++) {
+      const page = await pj.getPage(i); const vp = page.getViewport({ scale: 1 });
+      const pg = document.createElement('div'); pg.className = 'pg'; pg.dataset.n = i;
+      pg.innerHTML = `<canvas></canvas><span>${i} / ${pj.numPages}</span>`; pages.appendChild(pg);
+      items.push({ el: pg, page, vp, ar: vp.height / vp.width, done: 0, vis: false });
+    }
+  }
+  let z = 1;
+  const render = async it => {
+    if (!it.page) return;
+    const want = Math.min(4096, Math.round(baseW() * z * (window.devicePixelRatio || 1)));
+    if (it.done && it.done >= want * 0.92 && it.done <= want * 1.6) return;
+    const sc_ = want / it.vp.width, vp = it.page.getViewport({ scale: sc_ });
+    if (vp.width * vp.height > 16e6) return;   // límite de memoria del iPhone
+    const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    try { await it.page.render({ canvasContext: g, viewport: vp }).promise; } catch (e) { return; }
+    const old = it.el.querySelector('canvas'); it.el.replaceChild(c, old); old.width = old.height = 0; it.done = want;
+  };
+  const layout = () => { const w = baseW() * z; items.forEach(it => { it.el.style.width = w + 'px'; it.el.style.height = w * it.ar + 'px'; }); };
+  const apply = (nz, sharp) => { z = nz; layout(); if (sharp) items.filter(it => it.vis).forEach(render); };
+  layout();
+  if (items.some(it => it.page)) {
+    io = new IntersectionObserver(es => es.forEach(e => { const it = items.find(x => x.el === e.target); if (!it) return; it.vis = e.isIntersecting; if (it.vis) render(it); }), { root: sc, rootMargin: '300px' });
+    items.forEach(it => io.observe(it.el));
+  }
+  const zm = zoomer(sc, apply, v.querySelector('.pxZoom span'), { max: 6 });
+  bindZoomBar(v, zm);
+  window.addEventListener('resize', () => { if (v.isConnected) apply(z, true); });
+  return v;
 }
 
 /* efecto de escáner sobre un PDF (páginas como imagen); recorte solo si son fotos de hojas */
@@ -2334,7 +2495,7 @@ async function scanFile(f) {
   const fin = autoOn() && bytes.byteLength > AUTO_FROM ? (await fitUnder(bytes)).bytes : bytes;
   await saveResult(f, fin, ef === 'bn' ? 'escaneado BN' : 'escaneado', `Listo: ${fmtSize(fin.byteLength)}`);
 }
-const EFECTO = v => { v = String(v || '').toLowerCase(); return /negro|b\/?n|bw|gris/.test(v) ? 'bn' : /mejor|enhan|color/.test(v) ? 'mejorado' : /orig/.test(v) ? 'original' : /no|sin|ningun/.test(v) ? 'none' : v ? 'mejorado' : 'none'; };
+const EFECTO = v => { v = String(v || '').toLowerCase(); return /negro|b\/?n|bw|gris/.test(v) ? 'bn' : /mejor|enhan|color/.test(v) ? 'mejorado' : /orig|endere|recto/.test(v) ? 'original' : /no|sin|ningun|tal cual|none/.test(v) ? 'none' : v ? 'mejorado' : 'none'; };
 
 export function init(c) { ctx = c; }
 
@@ -2372,11 +2533,18 @@ export const ops = {
     const opts = { size: 'a4', orient: 'auto', fit: FIT_HINT[S0.pdfFit] ? S0.pdfFit : 'fill', cloud: false, excelPortrait: false, ...o };
     if (o.ajuste) opts.fit = /marg/i.test(o.ajuste) ? 'margin' : /complet|enter|sin rec/i.test(o.ajuste) ? 'whole' : 'fill';
     if (o.orientacion) opts.orient = /^h/i.test(o.orientacion) ? 'h' : /^v/i.test(o.orientacion) ? 'v' : 'auto';
-    if (o.efecto) { opts.scan = EFECTO(o.efecto); opts.crop = o.recorte !== false; }
+    // fotos de documentos: siempre se enderezan (recorte y perspectiva) con el efecto elegido; "ninguno" deja la foto tal cual
+    opts.scan = o.efecto ? EFECTO(o.efecto) : DEF_SCAN(); opts.crop = o.recorte !== false;
+    const imgs = items.filter(it => it instanceof Blob && kindOf(asFile(it)) === 'img').map(it => ({ src: it, file: asFile(it), quad: o.quads && o.quads.get ? o.quads.get(it) : undefined }));
+    if (opts.scan !== 'none' && opts.crop && imgs.length && (o.revisar != null ? o.revisar : reviewOn())) {
+      prog('Revisa los bordes de la hoja');
+      if (!await reviewImages(imgs, opts.scan)) throw new Error('cancelaste la revisión de bordes; no convertí nada');
+    }
+    const quadOf = it => { const r = imgs.find(x => x.src === it); return r ? r.quad : undefined; };
     const done = [], errs = []; lastWarn = [];
     for (const [i, it] of items.entries()) {
       prog(`Convirtiendo ${i + 1} de ${items.length}: ${it.name}`);
-      try { done.push({ name: it.name, size: it.size || (it.bytes && it.bytes.byteLength) || 0, bytes: it.bytes && !(it instanceof Blob) ? it.bytes : await fileToPdf(asFile(it), opts, s => prog(`${it.name}: ${s}`)) }); }
+      try { done.push({ name: it.name, size: it.size || (it.bytes && it.bytes.byteLength) || 0, bytes: it.bytes && !(it instanceof Blob) ? it.bytes : await fileToPdf(asFile(it), { ...opts, quad: quadOf(it) }, s => prog(`${it.name}: ${s}`)) }); }
       catch (e) { errs.push(`${it.name}: ${e.message || e}`); }
     }
     if (!window.__pxKeep) clearStage();
@@ -2470,6 +2638,29 @@ export const ops = {
     return saveOut(bytes, name || `Escaneo ${new Date().toLocaleDateString('es-PE').replace(/\//g, '-')}`, bytes.byteLength, prog);
   },
   detectQuad, scanCanvas,
+  /* visor con zoom: entrada de la biblioteca, File/Blob de imagen o PDF, o lienzo */
+  async view(x, title) {
+    if (x && x.bytes && !(x instanceof Blob)) return viewer({ title: title || x.name, bytes: x.bytes });
+    if (x instanceof Blob) {
+      const f = asFile(x);
+      if (kindOf(f) === 'pdf') return viewer({ title: title || f.name, bytes: new Uint8Array(await f.arrayBuffer()) });
+      return viewer({ title: title || f.name, image: (await imageCanvases(f))[0] });
+    }
+    return viewer({ title: title || 'Foto', image: x });
+  },
+  /* páginas de la cámara: revisar bordes antes de escanear (devuelve false si cancelas) */
+  async reviewPages(pages, efecto) {
+    if (!reviewOn()) return true;
+    for (const [i, p] of pages.entries()) {
+      const src = p.canvas || (await imageCanvases(new File([p.blob], 'pagina.jpg', { type: 'image/jpeg' })))[0];
+      const r = await cornerDialog(src, Array.isArray(p.quad) ? p.quad : null, efecto, { title: pages.length > 1 ? `Revisa la página ${i + 1} de ${pages.length}` : 'Revisa la hoja', next: i < pages.length - 1 ? 'Siguiente' : 'Escanear' });
+      if (!p.canvas) src.width = src.height = 0;
+      if (r === null || r === undefined) return false;
+      p.quad = r;
+    }
+    return true;
+  },
+  closeViewer() { const v = document.querySelector('.pxViewer'); if (v && v._close) { v._close(); return true; } return false; },
   openLibrary() { open(ctx, { tab: 'lib' }); }
 };
 

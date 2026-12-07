@@ -18,6 +18,13 @@ Esta variante funciona solo con tu Xiaomi, sin laptop ni gateway. Usa dos servic
 - Los modelos se actualizaron a los vigentes en diciembre de 2026.
 - La firma de la APK es fija, así que actualizas sin desinstalar.
 
+## Novedades v2.2: hojas siempre derechas, revisión de bordes y zoom
+
+- **Sin trapecios al pedirlo por texto.** "Conviértelo a PDF" en el chat ahora endereza la hoja igual que Herramientas PDF: recorta el documento y quita la perspectiva. Las fotos sin documento quedan como están. Si quieres la foto sin enderezar, pide "tal cual".
+- **Revisa los bordes antes de convertir.** En el chat, en Herramientas PDF y en la cámara, Colita te muestra cada hoja con sus esquinas marcadas. Las mueves a mano si hace falta, ves el resultado y confirmas. Si cancelas, no se convierte nada (en la cámara vuelves con tus páginas). Se apaga en Herramientas PDF → "Revisar los bordes de cada hoja antes de convertir".
+- **Zoom antes y después.** El editor de bordes acerca con dos dedos, doble toque o los botones − y +, con lupa en cada esquina. Los PDF terminados, las fotos adjuntas y los archivos de la cola se abren en un visor con zoom (botón "Ver" en la tarjeta del chat, "Ver con zoom" en Mis PDF, o tocando el nombre del archivo).
+- Efecto por defecto: Original (endereza con los colores reales). "Foto tal cual" queda como opción.
+
 ## Novedades v2.1.4: detección de la hoja más precisa
 
 - La hoja se busca por sus bordes rectos. Cada lado se revisa: adentro debe haber papel más claro que afuera. Así Colita no confunde las líneas de las tablas impresas con el borde, ni un piso gris claro con el papel.

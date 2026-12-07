@@ -18,6 +18,15 @@ Esta variante funciona solo con tu Xiaomi, sin laptop ni gateway. Usa dos servic
 - Los modelos se actualizaron a los vigentes en diciembre de 2026.
 - La firma de la APK es fija, así que actualizas sin desinstalar.
 
+## Novedades v2.3: varias fotos en un solo PDF, rápido y sin trabarse
+
+- **Una sola pasada.** Cada foto se lee ya reducida, se endereza, se comprime con el peso que le toca y se suelta de la memoria antes de la siguiente. 12 fotos de 12 MP: de más de 5 minutos sin terminar a unos 6 segundos. 25 fotos: unos 14 segundos, con unos 90 MB de memoria.
+- **Revisión en cuadrícula.** Con varias fotos ves todas las hojas ya enderezadas, con su número de página. Tocas una para mover sus esquinas (con zoom), ↻ la gira, ‹ › cambia su lugar y ✕ la quita. Puedes ordenarlas como las elegiste, por nombre o por la fecha en que se tomaron.
+- **Botones que no fallan.** Al subir varias fotos al chat, "Únelas en un solo PDF", "Únelas en blanco y negro", "Únelas en modo Mejorado" y "Un PDF por cada foto" trabajan directo, sin consultar a la IA. Si le escribes y la IA nombra menos fotos de las que subiste, Colita usa todas (salvo que pidas algunas, como "solo la 1 y la 3").
+- **Peso y lectura.** Si las fotos pesan más de 2 MB, el PDF apunta a menos de 1 MB sin bajar de unos 120 ppp. Si con muchas páginas eso no alcanza, queda un poco sobre 1 MB, Colita te avisa y te ofrece "Bájalo de 1 MB igual".
+- **Corrección:** la compresión podía quedarse pegada para siempre en "Optimizando página 1" cuando una página quedaba apenas sobre su presupuesto. Ya no pasa.
+- En la cámara, Galería acepta varias fotos a la vez en modo Documento.
+
 ## Novedades v2.2: hojas siempre derechas, revisión de bordes y zoom
 
 - **Sin trapecios al pedirlo por texto.** "Conviértelo a PDF" en el chat ahora endereza la hoja igual que Herramientas PDF: recorta el documento y quita la perspectiva. Las fotos sin documento quedan como están. Si quieres la foto sin enderezar, pide "tal cual".

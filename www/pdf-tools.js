@@ -146,7 +146,7 @@ function fitCanvas(src, max = 3000) {
 
 /* lee la orientación EXIF y el tamaño real guardado en un JPEG */
 async function jpegInfo(file) {
-  const info = { o: 1, w: 0, h: 0 };
+  const info = { o: 1, w: 0, h: 0, date: '' };
   try {
     const b = new DataView(await file.slice(0, 262144).arrayBuffer());
     if (b.getUint16(0) !== 0xFFD8) return info;
@@ -156,7 +156,11 @@ async function jpegInfo(file) {
       const len = b.getUint16(o + 2);
       if (m === 0xFFE1 && b.getUint32(o + 4) === 0x45786966) {
         const t = o + 10, le = b.getUint16(t) === 0x4949, ifd = t + b.getUint32(t + 4, le), n = b.getUint16(ifd, le);
-        for (let i = 0; i < n; i++) { const e = ifd + 2 + i * 12; if (b.getUint16(e, le) === 0x0112) { info.o = b.getUint16(e + 8, le); break; } }
+        let exif = 0;
+        for (let i = 0; i < n; i++) { const e = ifd + 2 + i * 12, tag = b.getUint16(e, le); if (tag === 0x0112) info.o = b.getUint16(e + 8, le); if (tag === 0x8769) exif = t + b.getUint32(e + 8, le); }
+        try {   // fecha en que se tomó la foto (DateTimeOriginal), para ordenar las páginas
+          if (exif) { const m2 = b.getUint16(exif, le); for (let i = 0; i < m2; i++) { const e = exif + 2 + i * 12; if (b.getUint16(e, le) === 0x9003) { const off = t + b.getUint32(e + 8, le); let str = ''; for (let k = 0; k < 19; k++) str += String.fromCharCode(b.getUint8(off + k)); info.date = str; break; } } }
+        } catch (e) { /* sin fecha */ }
       }
       if (m >= 0xFFC0 && m <= 0xFFC3) { info.h = b.getUint16(o + 5); info.w = b.getUint16(o + 7); break; }
       o += 2 + len;
@@ -178,9 +182,13 @@ async function fixExif(file, c, bw, bh) {
 }
 
 /* imágenes: devuelve una o varias páginas (TIFF multipágina) como canvas */
-async function imageCanvases(file) {
+async function imageCanvases(file, max = 3000) {
   const e = extOf(file);
   if (e === 'heic' || e === 'heif' || /hei[cf]/.test(file.type)) {
+    try {   // Safari (iPhone) abre HEIC solo: mucho más rápido y liviano que convertirlo
+      const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      const c = fitCanvas(bmp, max); bmp.close && bmp.close(); return [c];
+    } catch (err) { /* este navegador no abre HEIC: se convierte */ }
     const h2a = await need.heic();
     let out = await h2a({ blob: file, toType: 'image/jpeg', quality: 0.92 });
     out = Array.isArray(out) ? out : [out];
@@ -209,16 +217,110 @@ async function imageCanvases(file) {
     } finally { URL.revokeObjectURL(url); }
   }
   try {
+    // JPEG grande: se decodifica ya reducido (una foto de 12 MP no ocupa 48 MB de memoria)
+    if (/jpe?g|jfif/i.test(file.type + e)) {
+      const x = await jpegInfo(file);
+      if (x.w && Math.max(x.w, x.h) > max * 1.15) {
+        const sw = x.o >= 5 ? x.h : x.w, sh = x.o >= 5 ? x.w : x.h, k = max / Math.max(sw, sh);
+        try {
+          const bmp = await createImageBitmap(file, { imageOrientation: 'from-image', resizeWidth: Math.round(sw * k), resizeHeight: Math.round(sh * k), resizeQuality: 'high' });
+          if (Math.abs(bmp.width / bmp.height - sw / sh) < 0.02) { const c = whiteCanvas(bmp.width, bmp.height); c.getContext('2d').drawImage(bmp, 0, 0); bmp.close && bmp.close(); return [c]; }
+          bmp.close && bmp.close();
+        } catch (err) { /* sin reducción al decodificar: camino normal */ }
+      }
+    }
     const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    let c = fitCanvas(bmp); const bw = bmp.width, bh = bmp.height; bmp.close && bmp.close();
+    let c = fitCanvas(bmp, max); const bw = bmp.width, bh = bmp.height; bmp.close && bmp.close();
     c = await fixExif(file, c, bw, bh);
     return [c];
   } catch (err) {
     const url = URL.createObjectURL(file);
-    try { const img = new Image(); img.src = url; await img.decode(); return [fitCanvas(img)]; }
+    try { const img = new Image(); img.src = url; await img.decode(); return [fitCanvas(img, max)]; }
     catch (e2) { throw new Error('No pude leer la imagen ' + file.name); }
     finally { URL.revokeObjectURL(url); }
   }
+}
+
+/* coloca un lienzo en una hoja nueva del PDF según tamaño, orientación y ajuste (llenar / completa / margen).
+   encode(lienzo) devuelve el JPEG; dpi limita la resolución guardada (null = la del lienzo) */
+async function addImagePage(pdf, c, opts, encode, dpi = null) {
+  const iw = c.width * 0.75, ih = c.height * 0.75;
+  const [pw, ph] = pageFor(opts, iw, ih);
+  const page = pdf.addPage([pw, ph]);
+  let sx = 0, sy = 0, sw = c.width, sh = c.height, dx = 0, dy = 0, dw = pw, dh = ph;
+  if (opts.size !== 'auto') {
+    const fit = opts.fit || (opts.margin ? 'margin' : 'whole'); const m = fit === 'margin' ? 28 : 0;
+    const sIn = Math.min((pw - 2 * m) / iw, (ph - 2 * m) / ih), sCover = Math.max(pw / iw, ph / ih);
+    const sc = fit === 'fill' ? Math.min(sCover, sIn / (1 - 0.06)) : sIn;   // máx. 6 % recortado, protege sellos de fecha
+    const w = iw * sc, h = ih * sc;
+    dw = Math.min(w, pw); dh = Math.min(h, ph); dx = (pw - dw) / 2; dy = (ph - dh) / 2;
+    sw = Math.round(c.width * Math.min(1, pw / w)); sh = Math.round(c.height * Math.min(1, ph / h));
+    sx = Math.round((c.width - sw) / 2); sy = Math.round((c.height - sh) / 2);
+  }
+  // resolución guardada: la que pide el dpi en el tamaño final, sin agrandar
+  const k = dpi ? Math.min(1, (dw / 72 * dpi) / sw) : 1;
+  let cc = c;
+  if (sx || sy || sw !== c.width || sh !== c.height || k < 1) {
+    cc = whiteCanvas(Math.max(1, Math.round(sw * k)), Math.max(1, Math.round(sh * k)));
+    const g = cc.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, sx, sy, sw, sh, 0, 0, cc.width, cc.height);
+  }
+  const jpg = await encode(cc);
+  if (cc !== c) cc.width = cc.height = 0;
+  page.drawImage(await pdf.embedJpg(jpg), { x: dx, y: dy, width: dw, height: dh });
+  return jpg.byteLength;
+}
+
+/* JPEG dentro de un presupuesto: primero baja la calidad, luego la resolución, sin pasar del mínimo legible */
+async function jpgBudget(c, budget, floorSide) {
+  let cur = c, jpg = null;
+  for (let it = 0; it < 10; it++) {   // tope de vueltas: nunca se queda pegado
+    for (const q of [0.86, 0.8, 0.74, 0.68, 0.62]) { jpg = await canvasToJpg(cur, q); if (!budget || jpg.byteLength <= budget) break; }
+    if (!budget || jpg.byteLength <= budget || Math.max(cur.width, cur.height) <= floorSide) break;
+    const k = Math.min(0.92, Math.max(0.7, Math.sqrt(budget / jpg.byteLength) * 1.04, floorSide / Math.max(cur.width, cur.height)));   // siempre achica
+    const sm = whiteCanvas(Math.max(1, Math.round(cur.width * k)), Math.max(1, Math.round(cur.height * k)));
+    const g = sm.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(cur, 0, 0, sm.width, sm.height);
+    if (cur !== c) cur.width = cur.height = 0; cur = sm;
+  }
+  if (cur !== c) cur.width = cur.height = 0;
+  return jpg;
+}
+const rotCanvas = (c, deg) => {
+  deg = ((deg || 0) % 360 + 360) % 360; if (!deg) return c;
+  const r = whiteCanvas(deg % 180 ? c.height : c.width, deg % 180 ? c.width : c.height), g = r.getContext('2d');
+  g.translate(r.width / 2, r.height / 2); g.rotate(deg * Math.PI / 180); g.drawImage(c, -c.width / 2, -c.height / 2);
+  c.width = c.height = 0; return r;
+};
+
+/* VARIAS FOTOS → UN PDF en una sola pasada.
+   list: [{ file | blob, quad?, rot? }]. Cada foto se lee, se endereza, se comprime ya con su
+   presupuesto y se suelta antes de la siguiente: memoria constante aunque sean 30 fotos. */
+async function buildImagesPdf(list, opts, prog = () => {}) {
+  const { PDFDocument } = await need.lib();
+  const pdf = await PDFDocument.create();
+  const n = list.length, src = list.reduce((a, it) => a + ((it.file || it.blob || {}).size || 0), 0);
+  const squeeze = autoOn() && src > AUTO_FROM;
+  const scan = opts.scan && opts.scan !== 'none';
+  // presupuesto: el total queda por debajo de 1 MB; nunca por debajo de lo legible (~120 ppp en A4)
+  const per = squeeze ? Math.max(30000, (AUTO_MAX * 0.97 - 12000) / n) : 0;
+  const floor = scan ? 1400 : 1200;
+  const dpi = squeeze ? (per > 300000 ? 200 : per > 120000 ? 170 : 150) : 200;
+  let used = 0; const errs = [];
+  for (const [i, it] of list.entries()) {
+    prog(`Página ${i + 1} de ${n}`, i, n); await sleep(8);
+    const f = it.file || new File([it.blob], 'pagina.jpg', { type: 'image/jpeg' });
+    let c;
+    try { c = (await imageCanvases(f, squeeze ? 2600 : 3000))[0]; }
+    catch (e) { errs.push(`${it.name || f.name}: no pude leer la foto`); continue; }
+    if (scan) { const s2 = scanCanvas(c, { efecto: opts.scan, recorte: opts.crop !== false, quad: it.quad }); if (s2 !== c) { c.width = c.height = 0; c = s2; } }
+    c = rotCanvas(c, it.rot);
+    const left = n - i, budget = squeeze ? Math.max(30000, Math.min(per * 1.6, (AUTO_MAX * 0.97 - 12000 - used) / left)) : 0;
+    used += await addImagePage(pdf, c, { ...opts, fit: opts.fit || 'fill' }, cc => squeeze ? jpgBudget(cc, budget, floor) : canvasToJpg(cc, 0.88), dpi);
+    c.width = c.height = 0;
+  }
+  if (!pdf.getPageCount()) throw new Error(errs.join('; ') || 'no pude leer ninguna foto');
+  prog('Guardando el PDF', n, n);
+  const bytes = await pdf.save({ useObjectStreams: true });
+  return { bytes, src, squeezed: squeeze, over: squeeze && bytes.byteLength > AUTO_MAX, errs };
 }
 
 /* pinta lienzos (páginas rasterizadas) dentro de un PDF nuevo */
@@ -1202,6 +1304,22 @@ const CSS = `
 details.pxAdv{margin-top:10px}
 details.pxAdv summary{color:var(--mut);font-size:13px;cursor:pointer;padding:6px 0}
 .pxHint{font-size:12px;color:var(--mut);margin-top:5px}
+.pxDlgWide .box{width:min(760px,100%)}
+.pxSortRow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 8px;font-size:13px;color:var(--mut)}
+.pxSortRow button{border:1px solid var(--line);background:var(--panel);color:var(--txt);border-radius:14px;padding:5px 10px;font-size:12.5px}
+.pxSortRow button.on{background:var(--amber);border-color:var(--amber);color:#000;font-weight:700}
+.pxGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;max-height:58vh;overflow-y:auto;padding:2px}
+.pxTile{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.pxTile.off{opacity:.4}
+.pxTile .num{position:absolute;left:8px;top:8px;z-index:1;background:var(--amber);color:#000;border-radius:9px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px}
+.pxTile .im{aspect-ratio:3/4;display:grid;place-items:center;background:#fff;border-radius:6px;overflow:hidden;cursor:pointer}
+.pxTile .im img{max-width:100%;max-height:100%;display:block}
+.pxTile .tb{display:flex;gap:3px}
+.pxTile .tb button{flex:1;min-width:0;height:30px;border-radius:7px;border:1px solid var(--line);background:var(--bg2);color:var(--txt);font-size:15px;padding:0}
+.pxTile .tb button:disabled{opacity:.35}
+.pxTile small{font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pxSpin{width:22px;height:22px;border-radius:50%;border:3px solid #ddd;border-top-color:var(--amber);animation:pxspin .8s linear infinite}
+@keyframes pxspin{to{transform:rotate(360deg)}}
 .pxCropWrap{position:relative;margin:4px auto 0;overflow:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;border-radius:8px;background:#111;max-width:100%}
 .pxCrop{position:relative;user-select:none;-webkit-user-select:none}
 .pxDlgTall .box{max-height:96vh;position:relative}
@@ -1472,6 +1590,18 @@ async function convertQueue() {
   const go = $p('#pxGo'); const bar = $p('#pxProg'); bar.style.display = 'block';
   go.disabled = true;
   const results = []; const o = ui.opts; let done = 0; lastWarn = [];
+  if (ui.queue.every(it => it.kind === 'img')) {   // solo fotos: camino rápido
+    try {
+      const saved = await convertImages(ui.queue.map(it => ({ file: it.file, name: it.file.name, quad: it.quad, rot: it.rot })), o,
+        { merge: o.merge, name: o.name.trim() }, (t, i, n) => { go.textContent = t + '…'; if (n) bar.firstElementChild.style.width = (i / n * 100) + '%'; });
+      ui.queue = []; o.name = '';
+      toast(saved.length === 1 ? `Listo: ${saved[0].name} (${saved[0].pages} págs., ${fmtSize(saved[0].size)})${autoNote(saved[0])}` : `Listo: ${saved.length} PDF guardados en Mis PDF`, 4500);
+      if (saved.errors && saved.errors.length) setTimeout(() => toast('No pude leer: ' + saved.errors.join('; '), 7000), 3000);
+      setTab('lib');
+    } catch (e) { toast(String(e.message || e), 5000); }
+    finally { busy = false; go.disabled = false; bar.style.display = 'none'; bar.firstElementChild.style.width = '0'; go.textContent = 'Convertir a PDF'; }
+    return;
+  }
   if (o.scan && o.scan !== 'none' && o.crop !== false && reviewOn()) {
     go.textContent = 'Revisa los bordes…';
     const ok = await reviewImages(ui.queue.filter(it => it.kind === 'img'), o.scan);
@@ -1673,10 +1803,10 @@ async function fitUnder(src, prog = () => {}, limit = AUTO_MAX) {
       let c = whiteCanvas(Math.ceil(vp.width), Math.ceil(vp.height));
       await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; page.cleanup();
       let jpg = null;
-      for (;;) {
+      for (let it = 0; it < 10; it++) {   // tope de vueltas: nunca se queda pegado
         for (const q of [0.86, 0.8, 0.74, 0.68, 0.62]) { jpg = await canvasToJpg(c, q); if (jpg.byteLength <= budget) break; }
         if (jpg.byteLength <= budget || Math.max(c.width, c.height) <= minSide) break;
-        const k = Math.max(0.6, Math.sqrt(budget / jpg.byteLength) * 1.05);
+        const k = Math.min(0.92, Math.max(0.6, Math.sqrt(budget / jpg.byteLength) * 1.05));   // siempre achica
         const sm = whiteCanvas(Math.max(1, Math.round(c.width * k)), Math.max(1, Math.round(c.height * k)));
         const g = sm.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, sm.width, sm.height);
         c.width = c.height = 0; c = sm;
@@ -1694,9 +1824,10 @@ async function fitUnder(src, prog = () => {}, limit = AUTO_MAX) {
   return { bytes: out, before, after: out.byteLength, changed: true, kept: false, over: out.byteLength > limit };
 }
 /* guarda en la biblioteca aplicando la regla de 2 MB → menos de 1 MB */
-async function saveOut(bytes, name, srcSize = 0, prog) {
+async function saveOut(bytes, name, srcSize = 0, prog, pre = null) {
   let auto = null;
-  if (autoOn() && (srcSize > AUTO_FROM || bytes.byteLength > AUTO_FROM) && bytes.byteLength > AUTO_MAX) {
+  if (pre) auto = pre.squeezed ? { before: pre.src, after: bytes.byteLength, kept: false, over: pre.over } : null;
+  else if (autoOn() && (srcSize > AUTO_FROM || bytes.byteLength > AUTO_FROM) && bytes.byteLength > AUTO_MAX) {
     const r = await fitUnder(bytes, prog || (t => toast(t + '…', 20000)));
     bytes = r.bytes; auto = { before: r.before, after: r.after, kept: r.kept, over: r.over };
   }
@@ -1704,7 +1835,7 @@ async function saveOut(bytes, name, srcSize = 0, prog) {
   if (auto) { f.auto = auto; await Store.put(f); }
   return f;
 }
-const autoNote = f => f && f.auto ? ` · optimizado de ${fmtSize(f.auto.before)} a ${fmtSize(f.auto.after)}` : '';
+const autoNote = f => f && f.auto ? ` · optimizado de ${fmtSize(f.auto.before)} a ${fmtSize(f.auto.after)}${f.auto.over ? ' (algo sobre 1 MB para que la letra se lea bien)' : ''}` : '';
 
 /* punto visual (origen abajo a la izquierda de la hoja como se ve) → coordenadas PDF */
 function placeOn(page, vx, vy) {
@@ -2403,6 +2534,104 @@ async function reviewImages(list, efecto) {
   }
   return true;
 }
+/* REVISIÓN DE VARIAS HOJAS EN CUADRÍCULA
+   items: [{ file | blob, name?, quad?, rot? }]. Devuelve la lista final (en el orden que dejes, sin las quitadas) o null. */
+async function batchReview(items, efecto, { title, go } = {}) {
+  ensureCss();
+  const ef = efecto && efecto !== 'none' ? efecto : 'original';
+  const L = items.map((it, k) => ({ it, k, name: it.name || (it.file && it.file.name) || `Página ${k + 1}`, rot: it.rot || 0, quad: it.quad, work: null, thumb: '', date: '', ready: false, removed: false }));
+  let order = L.slice();
+  const thumbOf = (c, x) => {   // vista previa ya enderezada, con el efecto y el giro
+    const { c: sm } = { c: (() => { const k = Math.min(1, 520 / Math.max(c.width, c.height)); const t = whiteCanvas(Math.round(c.width * k), Math.round(c.height * k)); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); return t; })() };
+    let r = scanCanvas(sm, { efecto: ef, quad: x.quad || 'full', recorte: true }); if (r !== sm) sm.width = sm.height = 0;
+    r = rotCanvas(r, x.rot); const u = r.toDataURL('image/jpeg', 0.72); r.width = r.height = 0; return u;
+  };
+  return dialog(`<h3>${esc(title || `Revisa las ${items.length} hojas`)}</h3>
+    <div class="pxHint" style="margin:0 0 8px">Así quedará cada página. Toca una hoja para mover sus esquinas. ↻ la gira, ‹ › cambia su lugar y ✕ la quita.</div>
+    <div class="pxSortRow"><span>Orden:</span><button data-s="sel" class="on">Como las elegiste</button><button data-s="name">Por nombre</button><button data-s="date">Por fecha de la foto</button></div>
+    <div class="pxGrid"></div>
+    <div class="pxHint pxPrep" style="margin-top:8px"></div>
+    <div class="pxRow"><button class="btn" data-x>Cancelar</button><button class="btn pri" data-ok></button></div>`, (d, done) => {
+    d.classList.add('pxDlgTall', 'pxDlgWide');
+    const grid = d.querySelector('.pxGrid'), prep = d.querySelector('.pxPrep'), ok = d.querySelector('[data-ok]');
+    const live = () => order.filter(x => !x.removed).length;
+    const label = () => { const n = live(); ok.textContent = go ? go(n) : `Unir ${n} en un PDF`; ok.disabled = !n; };
+    const draw = () => {
+      grid.innerHTML = order.map((x, i) => `<div class="pxTile${x.removed ? ' off' : ''}" data-k="${x.k}">
+        <b class="num">${x.removed ? '—' : order.slice(0, i + 1).filter(y => !y.removed).length}</b>
+        <div class="im">${x.thumb ? `<img src="${x.thumb}" alt="">` : '<i class="pxSpin"></i>'}</div>
+        <div class="tb"><button data-a="l" aria-label="Antes"${i === 0 ? ' disabled' : ''}>‹</button><button data-a="r" aria-label="Girar">↻</button><button data-a="d" aria-label="Después"${i === order.length - 1 ? ' disabled' : ''}>›</button><button data-a="x" aria-label="${x.removed ? 'Volver a poner' : 'Quitar'}">${x.removed ? '↺' : '✕'}</button></div>
+        <small>${esc(x.name)}</small></div>`).join('');
+      label();
+    };
+    draw();
+    grid.onclick = async e => {
+      const tile = e.target.closest('.pxTile'); if (!tile) return;
+      const x = L.find(y => y.k === +tile.dataset.k); const i = order.indexOf(x); const a = e.target.closest('button') && e.target.closest('button').dataset.a;
+      buzz();
+      if (a === 'l' && i > 0) { [order[i - 1], order[i]] = [order[i], order[i - 1]]; d.querySelectorAll('.pxSortRow button').forEach(b => b.classList.remove('on')); draw(); return; }
+      if (a === 'd' && i < order.length - 1) { [order[i + 1], order[i]] = [order[i], order[i + 1]]; d.querySelectorAll('.pxSortRow button').forEach(b => b.classList.remove('on')); draw(); return; }
+      if (a === 'x') { x.removed = !x.removed; draw(); return; }
+      if (a === 'r') {
+        x.rot = (x.rot + 90) % 360;
+        if (x.thumb) { const im = new Image(); im.src = x.thumb; await im.decode(); const c = whiteCanvas(im.naturalHeight, im.naturalWidth), g = c.getContext('2d'); g.translate(c.width / 2, c.height / 2); g.rotate(Math.PI / 2); g.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight / 2); x.thumb = c.toDataURL('image/jpeg', 0.72); c.width = 0; }
+        draw(); return;
+      }
+      if (a || !x.ready || x.removed) return;
+      // tocar la hoja: editor de esquinas con zoom
+      const src = await imageCanvases(new File([x.work], 'w.jpg', { type: 'image/jpeg' }), 1600).then(r => r[0]);
+      const r = await cornerDialog(src, Array.isArray(x.quad) ? x.quad : null, ef, { title: x.name, next: 'Listo' });
+      if (r !== null && r !== undefined) { x.quad = r; x.thumb = thumbOf(src, x); draw(); }
+      src.width = src.height = 0;
+    };
+    d.querySelectorAll('.pxSortRow button').forEach(b => b.onclick = () => {
+      buzz(); d.querySelectorAll('.pxSortRow button').forEach(y => y.classList.toggle('on', y === b));
+      const nat = (a, c) => a.name.localeCompare(c.name, 'es', { numeric: true, sensitivity: 'base' });
+      if (b.dataset.s === 'sel') order.sort((a, c) => a.k - c.k);
+      if (b.dataset.s === 'name') order.sort((a, c) => nat(a, c) || a.k - c.k);
+      if (b.dataset.s === 'date') { if (!L.some(x => x.date)) toast('Estas fotos no traen la fecha en que se tomaron: quedan como las elegiste', 3500); order.sort((a, c) => (a.date && c.date ? a.date.localeCompare(c.date) : 0) || a.k - c.k); }
+      draw();
+    });
+    d.querySelector('[data-x]').onclick = () => { closed = true; done(null); };
+    ok.onclick = () => { buzz(); closed = true; done(order.filter(x => !x.removed).map(x => ({ ...x.it, name: x.name, quad: x.quad, rot: x.rot }))); };
+    let closed = false;
+    (async () => {   // prepara cada foto de a una: detecta la hoja y arma su vista previa
+      for (const [n, x] of L.entries()) {
+        if (closed) return;
+        prep.textContent = `Preparando ${n + 1} de ${L.length}…`;
+        try {
+          const f = x.it.file || new File([x.it.blob], 'p.jpg', { type: 'image/jpeg' });
+          const c = (await imageCanvases(f, 1600))[0];
+          if (x.quad === undefined) x.quad = detectQuad(c) || 'full';
+          if (/jpe?g|jfif/i.test(f.type + extOf(f))) x.date = (await jpegInfo(f)).date;
+          x.work = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+          x.thumb = thumbOf(c, x); c.width = c.height = 0; x.ready = true;
+        } catch (e) { x.ready = false; x.name += ' (no se pudo leer)'; }
+        if (!closed) draw();
+        await sleep(10);
+      }
+      if (!closed) prep.textContent = L.some(x => x.quad === 'full') ? 'Las fotos sin hoja detectada van completas; tócalas si quieres marcar sus esquinas.' : '';
+    })();
+  });
+}
+
+/* varias fotos → PDF (uno solo o uno por foto), con revisión opcional */
+async function convertImages(list, opts, { merge = true, name = '', review = reviewOn() } = {}, prog = () => {}) {
+  if (opts.scan && opts.scan !== 'none' && opts.crop !== false && review) {
+    prog('Revisa las hojas');
+    if (list.length > 1) { const r = await batchReview(list, opts.scan, { go: n => merge ? `Unir ${n} en un PDF` : `Convertir ${n}` }); if (!r) throw new Error('cancelaste la revisión; no convertí nada'); list = r; }
+    else if (!await reviewImages(list, opts.scan)) throw new Error('cancelaste la revisión de bordes; no convertí nada');
+  }
+  const out = []; let errs = [];
+  if (merge || list.length === 1) {
+    const b = await buildImagesPdf(list, opts, prog); errs = b.errs;
+    out.push(await saveOut(b.bytes, name || baseName(list[0].name || (list[0].file && list[0].file.name) || 'fotos'), b.src, prog, b));
+  } else {
+    for (const it of list) { try { const b = await buildImagesPdf([it], opts, prog); out.push(await saveOut(b.bytes, baseName(it.name || it.file.name), b.src, prog, b)); } catch (e) { errs.push(`${it.name}: ${e.message}`); } }
+  }
+  out.errors = errs; out.warnings = []; return out;
+}
+
 const reviewOn = () => ctx.getS().pdfReview !== false;
 const DEF_SCAN = () => { const v = ctx.getS().pdfScan; return ['original', 'bn', 'mejorado', 'none'].includes(v) ? v : 'original'; };
 
@@ -2535,6 +2764,11 @@ export const ops = {
     if (o.orientacion) opts.orient = /^h/i.test(o.orientacion) ? 'h' : /^v/i.test(o.orientacion) ? 'v' : 'auto';
     // fotos de documentos: siempre se enderezan (recorte y perspectiva) con el efecto elegido; "ninguno" deja la foto tal cual
     opts.scan = o.efecto ? EFECTO(o.efecto) : DEF_SCAN(); opts.crop = o.recorte !== false;
+    // solo fotos: constructor de una pasada (rápido, liviano y con revisión en cuadrícula)
+    if (items.length && items.every(it => it instanceof Blob && kindOf(asFile(it)) === 'img')) {
+      lastWarn = [];
+      return convertImages(items.map(it => ({ file: asFile(it), name: it.name })), opts, { merge: o.merge !== false, name: o.name, review: o.revisar != null ? o.revisar : reviewOn() }, prog);
+    }
     const imgs = items.filter(it => it instanceof Blob && kindOf(asFile(it)) === 'img').map(it => ({ src: it, file: asFile(it), quad: o.quads && o.quads.get ? o.quads.get(it) : undefined }));
     if (opts.scan !== 'none' && opts.crop && imgs.length && (o.revisar != null ? o.revisar : reviewOn())) {
       prog('Revisa los bordes de la hoja');
@@ -2625,17 +2859,9 @@ export const ops = {
   },
   /* páginas fotografiadas con la cámara (lienzos) a un PDF escaneado */
   async scanPages(pages, efecto, name, prog = () => {}) {
-    const ef = EFECTO(efecto) === 'none' ? 'original' : EFECTO(efecto); const out = [];
-    for (const [i, p] of pages.entries()) {
-      prog(`Escaneando página ${i + 1} de ${pages.length}`); await sleep(16);
-      let src = p.canvas;
-      if (!src && p.blob) { const im = await imageCanvases(new File([p.blob], 'pagina.jpg', { type: 'image/jpeg' })); src = im[0]; }
-      out.push(scanCanvas(src, { efecto: ef, quad: p.quad || 'full', recorte: true }));
-      if (!p.canvas) src.width = src.height = 0;
-    }
-    const bytes = await canvasesToPdf(out, { size: 'a4', orient: 'auto', fit: 'fill', scan: ef }, 'image');
-    out.forEach(c => { c.width = c.height = 0; });
-    return saveOut(bytes, name || `Escaneo ${new Date().toLocaleDateString('es-PE').replace(/\//g, '-')}`, bytes.byteLength, prog);
+    const ef = EFECTO(efecto) === 'none' ? 'original' : EFECTO(efecto);
+    const b = await buildImagesPdf(pages.map((p, i) => ({ blob: p.blob, name: `Página ${i + 1}`, quad: p.quad || 'full', rot: p.rot })), { size: 'a4', orient: 'auto', fit: 'fill', scan: ef, crop: true }, t => prog('Escaneando: ' + t));
+    return saveOut(b.bytes, name || `Escaneo ${new Date().toLocaleDateString('es-PE').replace(/\//g, '-')}`, b.src, prog, b);
   },
   detectQuad, scanCanvas,
   /* visor con zoom: entrada de la biblioteca, File/Blob de imagen o PDF, o lienzo */
@@ -2651,6 +2877,13 @@ export const ops = {
   /* páginas de la cámara: revisar bordes antes de escanear (devuelve false si cancelas) */
   async reviewPages(pages, efecto) {
     if (!reviewOn()) return true;
+    if (pages.length > 1) {
+      const r = await batchReview(pages.map((p, i) => ({ blob: p.blob, canvas: p.canvas, name: `Página ${i + 1}`, quad: Array.isArray(p.quad) ? p.quad : (p.quad === 'full' ? 'full' : undefined), _p: p })), efecto, { title: `Revisa las ${pages.length} páginas`, go: n => `Escanear ${n} página${n > 1 ? 's' : ''}` });
+      if (!r) return false;
+      const sel = r.map(x => { x._p.quad = x.quad; x._p.rot = x.rot; return x._p; });
+      pages.splice(0, pages.length, ...sel);
+      return true;
+    }
     for (const [i, p] of pages.entries()) {
       const src = p.canvas || (await imageCanvases(new File([p.blob], 'pagina.jpg', { type: 'image/jpeg' })))[0];
       const r = await cornerDialog(src, Array.isArray(p.quad) ? p.quad : null, efecto, { title: pages.length > 1 ? `Revisa la página ${i + 1} de ${pages.length}` : 'Revisa la hoja', next: i < pages.length - 1 ? 'Siguiente' : 'Escanear' });

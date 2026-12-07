@@ -1483,12 +1483,26 @@ function renderNext(el, list) {
   clearNext();
   if (!list || !list.length) return;
   const box = document.createElement('div'); box.className = 'next';
-  for (const t of list) {
+  for (const it of list) {
+    const t = typeof it === 'string' ? it : it.t;
     const b = document.createElement('button'); b.textContent = t;
-    b.onclick = () => { buzz(); if (thinking) return; if (t === 'Abre los ajustes') { openSheet('setSheet'); return; } if (Live.on) Live.stop(true); send(t); };
+    b.onclick = () => {
+      buzz(); if (thinking) return; if (t === 'Abre los ajustes') { openSheet('setSheet'); return; } if (Live.on) Live.stop(true);
+      if (it && it.a) localAct(t, it.a); else send(t);
+    };
     box.appendChild(b);
   }
   el.after(box); scrollDown();
+}
+/* acción directa de un botón (sin consultar a la IA): queda en la conversación como si se lo hubieras pedido */
+async function localAct(label, act) {
+  clearNext(); Speaker.stop();
+  addMsg('user', label); chat.messages.push({ role: 'user', content: label, ts: Date.now() });
+  const say = '¡Voy!'; const el = addMsg('bot', say, { noSay: true }); emote('alegre');
+  const am = { role: 'assistant', content: say, ts: Date.now() }; chat.messages.push(am);
+  thinking = true;
+  try { await runActions([act], el, am); } finally { thinking = false; face('idle', MODES[S.mode].status); }
+  chat.updated = Date.now(); DB.saveChat(chat); setBadge();
 }
 function cleanSources(list) {
   const seen = new Set(); const out = [];
@@ -1523,17 +1537,24 @@ function quickFileMoves(att) {
     moves.push('Dale efecto de escáner', 'Numera sus páginas');
   } else if (allPdf) {
     say = `¡Recibí ${n} PDF! ¿Los uno o quieres otra cosa?`;
-    moves.push('Únelos en un solo PDF', 'Únelos y comprímelo', 'Sácame la página 1 de cada uno');
+    const refs = att.map(f => f.ref);
+    moves.push({ t: 'Únelos en un solo PDF', a: { tipo: 'unir', archivos: refs } }, 'Únelos y comprímelo', 'Sácame la página 1 de cada uno');
   } else if (allImg) {
-    say = n === 1 ? `¡Recibí tu foto! ¿La escaneo a PDF o quieres que te diga qué hay en ella?` : `¡Recibí ${n} fotos! ¿Las escaneo en un solo PDF?`;
-    moves.push(n === 1 ? 'Escanéala en modo Mejorado' : 'Escanéalas en un PDF mejorado');
-    moves.push(n === 1 ? 'Escanéala en blanco y negro' : 'Escanéalas en blanco y negro');
-    moves.push(n === 1 ? 'Pásala a PDF' : 'Únelas en un PDF');
-    if (n === 1) moves.push('¿Qué ves en esta foto?');
+    const refs = att.map(f => f.ref);
+    say = n === 1 ? `¡Recibí tu foto! ¿La escaneo a PDF o quieres que te diga qué hay en ella?` : `¡Recibí ${n} fotos! Las uno en un solo PDF, una página por foto y en el orden que elijas.`;
+    if (n === 1) {
+      moves.push({ t: 'Pásala a PDF', a: { tipo: 'convertir', archivos: refs } }, { t: 'Escanéala en blanco y negro', a: { tipo: 'escanear', archivos: refs, efecto: 'bn' } }, { t: 'Escanéala en modo Mejorado', a: { tipo: 'escanear', archivos: refs, efecto: 'mejorado' } }, '¿Qué ves en esta foto?');
+    } else {
+      moves.push({ t: `Únelas en un solo PDF`, a: { tipo: 'convertir', archivos: refs, unir: true } },
+        { t: 'Únelas en blanco y negro', a: { tipo: 'escanear', archivos: refs, efecto: 'bn', unir: true } },
+        { t: 'Únelas en modo Mejorado', a: { tipo: 'escanear', archivos: refs, efecto: 'mejorado', unir: true } },
+        { t: 'Un PDF por cada foto', a: { tipo: 'convertir', archivos: refs, unir: false } });
+    }
   } else {
+    const refs = att.map(f => f.ref);
     say = `¡Recibido ${nm}! ${office ? 'Lo convierto a PDF con calidad de oficina' : 'Puedo pasarlo a PDF'}, ¿te parece?`;
-    moves.push(n > 1 ? 'Únelo todo en un PDF' : 'Pásalo a PDF');
-    if (n > 1) moves.push('Un PDF por archivo');
+    moves.push({ t: n > 1 ? 'Únelo todo en un PDF' : 'Pásalo a PDF', a: { tipo: 'convertir', archivos: refs, unir: true } });
+    if (n > 1) moves.push({ t: 'Un PDF por archivo', a: { tipo: 'convertir', archivos: refs, unir: false } });
     if (types.includes('excel')) moves.push('Pásalo a PDF horizontal');
   }
   if (big && !moves.some(x => /compr/i.test(x))) say += ' Como pesa más de 2 MB, te lo entrego por debajo de 1 MB.';
@@ -1541,7 +1562,7 @@ function quickFileMoves(att) {
   const el = addMsg('bot', say);
   emote('alegre');
   if (S.autoSpeak) Speaker.push(say);
-  const am = { role: 'assistant', content: say, ts: Date.now(), next: moves };
+  const am = { role: 'assistant', content: say, ts: Date.now(), next: moves.map(m => typeof m === 'string' ? m : m.t) };
   chat.messages.push(am); renderNext(el, moves);
   chat.updated = Date.now(); DB.saveChat(chat); setBadge();
   if (!Speaker.busy) afterTurn();
@@ -2089,7 +2110,7 @@ ${lib}
 
 Acciones posibles:
 {"tipo":"pedir_archivo","acepta":"pdf|imagen|documento|cualquiera"} muestra un botón para subir archivos. Úsala cuando te pida algo y falte el archivo; en tu texto pídele que lo suba con calidez.
-{"tipo":"convertir","archivos":["A1","A2"],"unir":true,"nombre":"…","orientacion":"auto|vertical|horizontal"} Word, PowerPoint, Excel, imágenes o texto a PDF. "unir":false crea un PDF por archivo. Cada hoja sale vertical u horizontal según su foto; usa "orientacion" solo si lo pide. Las fotos de documentos se enderezan solas (recorta la hoja y quita la perspectiva) y Colita le muestra los bordes para que los confirme antes de convertir; no necesitas pedirlo. Si pide la foto tal cual, sin enderezar, usa "efecto":"ninguno". Las fotos llenan la hoja sin deformarse; si pide la foto entera sin recortes usa "ajuste":"completa", y si pide marco blanco "ajuste":"margen".
+{"tipo":"convertir","archivos":["A1","A2"],"unir":true,"nombre":"…","orientacion":"auto|vertical|horizontal"} (si adjuntó varias fotos y pide unirlas o convertirlas, pon TODAS sus referencias en "archivos" en el orden en que llegaron; Colita le muestra una cuadrícula para revisar, girar y ordenar las hojas) Word, PowerPoint, Excel, imágenes o texto a PDF. "unir":false crea un PDF por archivo. Cada hoja sale vertical u horizontal según su foto; usa "orientacion" solo si lo pide. Las fotos de documentos se enderezan solas (recorta la hoja y quita la perspectiva) y Colita le muestra los bordes para que los confirme antes de convertir; no necesitas pedirlo. Si pide la foto tal cual, sin enderezar, usa "efecto":"ninguno". Las fotos llenan la hoja sin deformarse; si pide la foto entera sin recortes usa "ajuste":"completa", y si pide marco blanco "ajuste":"margen".
 {"tipo":"camara","modo":"documento|traducir|identificar|codigo"} abre la cámara del celular. Úsala cuando quiera escanear un documento en papel (modo documento: varias páginas, sale un PDF escaneado), traducir algo impreso o un letrero (traducir), saber qué es un objeto o revisar riesgos de lo que tiene enfrente (identificar) o leer un código QR o de barras (codigo). En tu texto dile en media frase qué hacer ("apunta a la hoja y toca el botón").
 {"tipo":"escanear","archivos":["A1"],"efecto":"original|bn|mejorado","unir":true} efecto de escáner como el modo Documentos de la cámara: recorta la hoja de la foto, corrige la perspectiva y aplica el efecto. "original" conserva los colores; "bn" es blanco y negro de alto contraste sin sombras (recibos, contratos, texto); "mejorado" limpia el fondo y aviva colores (firmas en tinta azul, sellos, gráficos). Si no dice cuál, usa "mejorado". Con fotos crea el PDF; con un PDF aplica el efecto a sus páginas (agrega "recorte":true solo si sus páginas son fotos de hojas).
 {"tipo":"extraer","archivo":"A1","paginas":"3","nombre":"…"} PDF nuevo solo con esas páginas.
@@ -2177,20 +2198,40 @@ async function renderCard(id, extra, entry) {
   return el;
 }
 
+/* el PDF quedó sobre 1 MB porque más compresión lo haría ilegible: se avisa y se ofrece bajarlo igual */
+function overNote(r, fe, notes) {
+  if (!r || !r.auto || !r.auto.over || !fe) return;
+  const kb = (r.size / 1048576).toFixed(2).replace('.', ',');
+  const t = `Quedó en ${kb} MB con ${r.pages} páginas: lo dejé un poco sobre 1 MB para que la letra se lea bien. Si igual lo necesitas bajo 1 MB, tócalo abajo (la letra pequeña perderá nitidez).`;
+  const n = addMsg('note', t); notes.push('(' + t + ')');
+  setTimeout(() => renderNext(n, [{ t: 'Bájalo de 1 MB igual', a: { tipo: 'comprimir', archivo: fe.ref } }]), 50);
+}
+
 async function runActions(acts, el, am) {
   const ops = await PDFX(); const notes = []; let delivered = 0;
   const prog = t => face('thinking', String(t).slice(0, 70));
   const one = r => { const fe = resolveRef(r); if (!fe) throw new Error(`no encuentro ${r ? '«' + r + '»' : 'el archivo'}; súbelo con el clip`); return fe; };
   const many = rs => (Array.isArray(rs) && rs.length ? rs : ['ultimo']).map(one);
+  // lote: la última vez que JC adjuntó varias fotos juntas
+  const lastU = [...chat.messages].reverse().find(m => m.role === 'user' && m.content);
+  const batch = [...chat.messages].reverse().find(m => m.role === 'user' && m.files && m.files.length > 1);
+  const pick = /\b(solo|sólo|excepto|menos|sin la|sin el|la primera|la segunda|la tercera|la última|las? \d|n[uú]mero \d)\b/i.test(lastU ? lastU.content : '');
+  const allOf = rs => {
+    if (!batch || pick || !Array.isArray(rs) || !rs.length) return rs;
+    const refs = rs.map(r => { const f = resolveRef(r); return f && f.ref; });
+    return refs.every(r => r && batch.files.includes(r)) && refs.length < batch.files.length ? batch.files.slice() : rs;
+  };
   for (const a of acts.slice(0, 6)) {
     const tipo = String(a.tipo || '').toLowerCase().replace(/\s+/g, '_');
     try {
       if (tipo === 'pedir_archivo') { addUpload(el, a.acepta); continue; }
       face('thinking', 'Preparando tu archivo…');
-      if (tipo === 'convertir') {
+      if (tipo === 'unir' && many(allOf(a.archivos)).every(f => f.type !== 'pdf')) { a.unir = true; a.archivos = allOf(a.archivos); }
+      if (tipo === 'convertir' || (tipo === 'unir' && a.unir === true && many(a.archivos).every(f => f.type !== 'pdf'))) {
+        if (a.unir !== false) a.archivos = allOf(a.archivos);
         const items = await Promise.all(many(a.archivos).map(entryOf));
         const out = await ops.convert(items, { merge: a.unir !== false, name: a.nombre, orientacion: a.orientacion, efecto: a.efecto, recorte: a.recorte }, prog);
-        out.forEach(r => deliver(r)); delivered += out.length;
+        out.forEach(r => { const fe = deliver(r); overNote(r, fe, notes); }); delivered += out.length;
         if (out.warnings && out.warnings.length) { const t = out.warnings.join(' '); addMsg('note', t); notes.push('(Aviso de conversión: ' + t + ')'); }
         if (out.errors && out.errors.length) { addMsg('err', 'No pude convertir: ' + out.errors.join('; ')); notes.push('(Falló al convertir: ' + out.errors.join('; ') + ')'); }
         continue;
@@ -2202,11 +2243,11 @@ async function runActions(acts, el, am) {
       }
       if (tipo === 'camara' || tipo === 'cámara') { Cam.open(a.modo || 'documento'); notes.push(`(Abrí la cámara en modo ${a.modo || 'documento'})`); continue; }
       if (tipo === 'escanear') {   // fotos: convierte con efecto; PDF: aplica el efecto a sus páginas
-        const fes = many(a.archivos || (a.archivo ? [a.archivo] : null));
+        const fes = many(a.unir !== false ? allOf(a.archivos || (a.archivo ? [a.archivo] : null)) : (a.archivos || (a.archivo ? [a.archivo] : null)));
         const imgs = fes.filter(f => f.type !== 'pdf'), pdfs = fes.filter(f => f.type === 'pdf');
         if (imgs.length) {
           const out = await ops.convert(await Promise.all(imgs.map(entryOf)), { merge: a.unir !== false, name: a.nombre, efecto: a.efecto || 'mejorado', recorte: a.recorte }, prog);
-          out.forEach(r => deliver(r)); delivered += out.length;
+          out.forEach(r => { const fe = deliver(r); overNote(r, fe, notes); }); delivered += out.length;
           if (out.errors && out.errors.length) addMsg('err', 'No pude escanear: ' + out.errors.join('; '));
         }
         for (const fe of pdfs) { deliver(await ops.scan(await pdfOf(fe, prog), a.efecto || 'mejorado', !!a.recorte, prog)); delivered++; }
@@ -2421,6 +2462,7 @@ const Cam = {
     $$('#camModes button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
     $('#camEff').style.display = m === 'doc' ? 'flex' : 'none';
     $('#camShot').classList.toggle('hide', m === 'cod');
+    $('#camFile').multiple = m === 'doc';   // en Documento puedes elegir varias fotos de la galería
     $('#camGal').classList.toggle('off', m === 'cod');
     this.counter();
     if (m === 'cod') Codes.init().catch(e => toast('No pude preparar el lector: ' + e.message, 4000));

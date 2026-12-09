@@ -1651,6 +1651,7 @@ async function renderLib() {
     <div class="pxRow" style="margin-top:0">
       <button class="btn" id="pxImp">Importar PDF</button>
       <button class="btn" id="pxMerge"${libSel.size < 2 ? ' disabled' : ''}>Unir seleccionados${libSel.size > 1 ? ` (${libSel.size})` : ''}</button>
+      <button class="btn" id="pxSaveAll"${files.length ? '' : ' disabled'}>${libSel.size ? `Guardar seleccionados (${libSel.size})` : 'Guardar todos en el teléfono'}</button>
     </div>
     <div class="pxList">${files.length ? files.map(f => `
       <div class="pxItem" data-id="${f.id}">
@@ -1660,6 +1661,12 @@ async function renderLib() {
         <button class="pxMini" data-a="menu" aria-label="Más opciones">${I.dots}</button>
       </div>`).join('') : '<div class="pxEmpty">Aquí aparecen los PDF que conviertas, cortes o importes.</div>'}</div>`;
   $p('#pxImp').onclick = () => { buzz(); $p('#pxInPdf').click(); };
+  $p('#pxSaveAll').onclick = async () => {
+    buzz(); const sel = libSel.size ? files.filter(f => libSel.has(f.id)) : files; if (!sel.length) return;
+    if (sel.length > 1 && !(await confirmBox('Guardar en el teléfono', `Se guardan ${sel.length} PDF. Los de Mis PDF se quedan también dentro de Colita.`, 'Guardar', true))) return;
+    const n = await ctx.saveMany(sel.map(f => ({ blob: new Blob([f.bytes], { type: 'application/pdf' }), name: f.name })));
+    if (n > 1) toast(`${n} PDF guardados en el teléfono`, 4000);
+  };
   $p('#pxMerge').onclick = async () => {
     buzz(); const sel = files.filter(f => libSel.has(f.id)).reverse(); // en el orden en que los creaste
     const name = await ask('Unir PDF', 'Nombre del nuevo PDF', baseName(sel[0].name) + ' unido');
@@ -1926,8 +1933,8 @@ function ask(title, label, value = '') {
     d.querySelector('[data-ok]').onclick = () => { buzz(); done(inp.value.trim() || value); };
   });
 }
-function confirmBox(title, msg, ok = 'Aceptar') {
-  return dialog(`<h3>${esc(title)}</h3><p>${esc(msg)}</p><div class="pxRow"><button class="btn" data-x>Cancelar</button><button class="btn danger" data-ok>${esc(ok)}</button></div>`, (d, done) => {
+function confirmBox(title, msg, ok = 'Aceptar', safe = false) {
+  return dialog(`<h3>${esc(title)}</h3><p>${esc(msg)}</p><div class="pxRow"><button class="btn" data-x>Cancelar</button><button class="btn ${safe ? 'pri' : 'danger'}" data-ok>${esc(ok)}</button></div>`, (d, done) => {
     d.querySelector('[data-x]').onclick = () => done(false);
     d.querySelector('[data-ok]').onclick = () => { buzz(); done(true); };
   }).then(v => !!v);

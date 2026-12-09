@@ -18,6 +18,15 @@ Esta variante funciona solo con tu Xiaomi, sin laptop ni gateway. Usa dos servic
 - Los modelos se actualizaron a los vigentes en diciembre de 2026.
 - La firma de la APK es fija, así que actualizas sin desinstalar.
 
+## Novedades v2.4: funciona sin internet y guarda tus PDF en el teléfono
+
+- **Herramientas completas sin conexión.** La app guarda desde la primera visita todas las librerías (Word, Excel, PowerPoint, HEIC, visor de PDF, lector de códigos). En iPhone antes se guardaban recién al usarlas. En la APK ya venían dentro.
+- **Aviso "Sin internet".** Una barra fina te dice cuándo no hay señal, incluso si el wifi está conectado pero sin salida. Traducir e identificar se ven apagados.
+- **Cola de mensajes.** Si escribes sin internet, o la señal se cae a mitad de respuesta, el mensaje queda marcado "En cola" y se envía solo, en orden, cuando vuelve la conexión. Un error de clave o de cupo no se encola: lo ves al instante.
+- **Órdenes que no necesitan IA.** Sin internet, "únelas en un solo PDF", "en blanco y negro", "modo Mejorado", "comprímelo", "numera las páginas" o "separa por páginas" se resuelven en el teléfono.
+- **Guardar en el teléfono.** Opción en Ajustes para copiar cada PDF convertido a Documentos/Colita (Android) o a tus descargas. En iPhone el botón dice "Guardar en Archivos" y abre la hoja de compartir. Mis PDF tiene "Guardar todos en el teléfono". Si Android bloquea la carpeta, Colita te muestra el motivo y abre la hoja de compartir.
+- **Corrección:** al abrir la app con señal débil, el navegador esperaba sin fin; ahora a los 3,5 s abre la copia guardada.
+
 ## Novedades v2.3: varias fotos en un solo PDF, rápido y sin trabarse
 
 - **Una sola pasada.** Cada foto se lee ya reducida, se endereza, se comprime con el peso que le toca y se suelta de la memoria antes de la siguiente. 12 fotos de 12 MP: de más de 5 minutos sin terminar a unos 6 segundos. 25 fotos: unos 14 segundos, con unos 90 MB de memoria.

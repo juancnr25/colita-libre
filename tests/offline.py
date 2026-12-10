@@ -34,7 +34,7 @@ async def main():
         # ---- A. precarga
         n=0
         for _ in range(60):
-            n=await pg.evaluate("caches.open('colita-libre-v26').then(c=>c.keys()).then(k=>k.length).catch(()=>0)")
+            n=await pg.evaluate("caches.open('colita-libre-v27').then(c=>c.keys()).then(k=>k.length).catch(()=>0)")
             if n>=64: break
             await pg.wait_for_timeout(500)
         check('A1 caché con shell + librerías', n>=64, n)

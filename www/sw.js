@@ -1,7 +1,7 @@
 /* Colita · service worker. Sube CACHE en cada despliegue.
    v2.4: todo lo necesario para trabajar sin internet queda guardado desde la primera visita.
    v2.5: recibe archivos compartidos desde otras apps (share_target) y guarda el motor de OCR en una segunda fase. */
-const CACHE = 'colita-libre-v26';
+const CACHE = 'colita-libre-v27';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './pdf-tools.js', './scan.js', './extras.js', './pdf-pro.js', './phone.js'];
 /* motor de lectura de texto (OCR): ~8 MB, se baja después de instalar para no retrasar la primera apertura */
 const OCR = ['./vendor/ocr/tesseract.min.js', './vendor/ocr/worker.min.js', './vendor/ocr/tesseract-core-relaxedsimd-lstm.wasm.js', './vendor/ocr/tesseract-core-simd-lstm.wasm.js', './vendor/ocr/spa.traineddata.gz'];
@@ -43,6 +43,8 @@ const EXTRA = [
   './vendor/pdf-lib.min.js',
   './vendor/pdfjs/pdf.min.mjs',
   './vendor/pdfjs/pdf.worker.min.mjs',
+  './vendor/pdfjs/pdf.worker.shim.mjs',
+  './vendor/pdfjs/shim.mjs',
   './vendor/pdfjs/standard_fonts/FoxitDingbats.pfb',
   './vendor/pdfjs/standard_fonts/FoxitFixed.pfb',
   './vendor/pdfjs/standard_fonts/FoxitFixedBold.pfb',

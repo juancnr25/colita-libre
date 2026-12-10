@@ -909,7 +909,7 @@ const Net = {
     if (isNative) return { ok: true, txt: 'Esta app ya trae todas las herramientas dentro: funcionan sin internet.' };
     try {
       if (!('caches' in window)) return { ok: false, txt: 'Este navegador no guarda la app para usarla sin internet.' };
-      const need = ['./vendor/pdf-lib.min.js', './vendor/pdfjs/pdf.min.mjs', './vendor/pdfjs/pdf.worker.min.mjs', './vendor/xlsx.full.min.js', './vendor/heic2any.min.js', './pdf-tools.js', './scan.js'];
+      const need = ['./vendor/pdf-lib.min.js', './vendor/pdfjs/pdf.min.mjs', './vendor/pdfjs/pdf.worker.min.mjs', './vendor/pdfjs/pdf.worker.shim.mjs', './vendor/pdfjs/shim.mjs', './vendor/xlsx.full.min.js', './vendor/heic2any.min.js', './pdf-tools.js', './scan.js'];
       const miss = []; for (const u of need) if (!(await caches.match(u))) miss.push(u);
       return miss.length ? { ok: false, txt: 'Todavía se están guardando las herramientas para usarlas sin internet. Deja Colita abierta con señal unos segundos.' }
         : { ok: true, txt: 'Listo para usar sin internet: las herramientas de PDF, el escáner y la cámara ya están guardados en este teléfono.' };

@@ -344,3 +344,6 @@ El modelo de voz pequeño no trae la palabra «colita». En Ajustes > Guía, toc
 
 ### v2.7.2 · Más sensible
 Amplificación automática del micrófono (×2 a ×10), «Colita» reconocida por parecido (cola, cola ita, coli ta…), y las órdenes ignoran hasta 3 palabras sueltas al inicio. Si no entiende, Colita dice qué oyó.
+
+### v2.7.3 · PDF en iPhone 8
+El visor de PDF (pdf.js 6) usa funciones de JavaScript que iOS 16 o anterior no tiene (`Promise.withResolvers` y otras). `www/vendor/pdfjs/shim.mjs` las define solo si faltan, tanto en la página como en el worker, así que en iOS 17+ y Android no cambia nada. Prueba: `tests/oldios.py`.

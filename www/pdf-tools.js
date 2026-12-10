@@ -34,8 +34,9 @@ const need = {
   lib: () => loadScript(V + 'pdf-lib.min.js').then(() => window.PDFLib),
   async pdfjs() {
     if (!pdfjsMod) {
+      await import(V + 'pdfjs/shim.mjs');          // iOS 16 o anterior (iPhone 8): completa lo que falta; en teléfonos nuevos no hace nada
       pdfjsMod = await import(V + 'pdfjs/pdf.min.mjs');
-      pdfjsMod.GlobalWorkerOptions.workerSrc = new URL(V + 'pdfjs/pdf.worker.min.mjs', location.href).href;
+      pdfjsMod.GlobalWorkerOptions.workerSrc = new URL(V + 'pdfjs/pdf.worker.shim.mjs', location.href).href;
     }
     return pdfjsMod;
   },

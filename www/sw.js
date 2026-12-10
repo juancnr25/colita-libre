@@ -1,8 +1,8 @@
 /* Colita · service worker. Sube CACHE en cada despliegue.
    v2.4: todo lo necesario para trabajar sin internet queda guardado desde la primera visita.
    v2.5: recibe archivos compartidos desde otras apps (share_target) y guarda el motor de OCR en una segunda fase. */
-const CACHE = 'colita-libre-v22';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './pdf-tools.js', './scan.js', './extras.js', './pdf-pro.js'];
+const CACHE = 'colita-libre-v23';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './pdf-tools.js', './scan.js', './extras.js', './pdf-pro.js', './phone.js'];
 /* motor de lectura de texto (OCR): ~8 MB, se baja después de instalar para no retrasar la primera apertura */
 const OCR = ['./vendor/ocr/tesseract.min.js', './vendor/ocr/worker.min.js', './vendor/ocr/tesseract-core-relaxedsimd-lstm.wasm.js', './vendor/ocr/tesseract-core-simd-lstm.wasm.js', './vendor/ocr/spa.traineddata.gz'];
 /* librerías de las herramientas (Word, Excel, PowerPoint, HEIC, visor de PDF, QR…). Los mapas de caracteres

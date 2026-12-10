@@ -6,10 +6,15 @@ p = sys.argv[1]
 s = open(p, encoding='utf-8').read()
 
 perms = ['android.permission.CAMERA', 'android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.VIBRATE', 'android.permission.INTERNET',
-         'android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED']
+         'android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED',
+         'android.permission.CALL_PHONE', 'android.permission.ANSWER_PHONE_CALLS', 'android.permission.READ_PHONE_STATE',
+         'android.permission.READ_CONTACTS', 'com.android.alarm.permission.SET_ALARM']
 for perm in perms:
     if perm not in s:
         s = s.replace('<application', f'<uses-permission android:name="{perm}" />\n    <application', 1)
+
+if 'android.hardware.telephony' not in s:
+    s = s.replace('<application', '<uses-feature android:name="android.hardware.telephony" android:required="false" />\n    <application', 1)
 
 if 'android.hardware.camera' not in s:
     s = s.replace('<application', '<uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application', 1)
@@ -21,6 +26,28 @@ if 'android.speech.RecognitionService' not in s:
     </queries>
 '''
     s = s.replace('</manifest>', q + '</manifest>')
+
+# v2.6: Android 11+ oculta las demás apps; esto deja a Colita verlas y abrirlas
+if 'colita-visibilidad' not in s:
+    q2 = '''    <!-- colita-visibilidad -->
+    <queries>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="tel" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
+        <intent><action android:name="android.media.action.STILL_IMAGE_CAMERA" /></intent>
+        <intent><action android:name="android.media.action.VIDEO_CAMERA" /></intent>
+        <intent><action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" /></intent>
+        <intent><action android:name="android.intent.action.SET_ALARM" /></intent>
+        <intent><action android:name="android.intent.action.SET_TIMER" /></intent>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <package android:name="com.google.android.apps.youtube.music" />
+        <package android:name="com.google.android.youtube" />
+        <package android:name="com.spotify.music" />
+        <package android:name="com.google.android.apps.maps" />
+    </queries>
+'''
+    s = s.replace('</manifest>', q2 + '</manifest>')
 
 # v2.5: Colita aparece en "Compartir" de WhatsApp, Galería, Archivos, etc. (fotos, PDF y documentos de Office)
 MIMES = ['image/*', 'application/pdf', 'application/msword',

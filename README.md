@@ -18,6 +18,17 @@ Esta variante funciona solo con tu Xiaomi, sin laptop ni gateway. Usa dos servic
 - Los modelos se actualizaron a los vigentes en diciembre de 2026.
 - La firma de la APK es fija, así que actualizas sin desinstalar.
 
+## Novedades v2.6: Colita maneja tu teléfono (solo APK Android)
+
+- **Música.** «Reproduce la canción X en YouTube Music» (o Spotify) le pide al reproductor que busque y suene la canción. Si la app solo abre su búsqueda, Colita lo avisa.
+- **WhatsApp.** «Escríbele a mamá que ya llegué» abre el chat con el mensaje escrito; tú tocas Enviar. Busca el nombre en los contactos del teléfono (pide el permiso la primera vez) o te pide el número una vez y lo guarda.
+- **Llamadas.** «Llama a mamá» muestra el nombre y el número y espera tu confirmación antes de marcar. «Contesta la llamada», «cuelga» y «rechaza la llamada» funcionan con la app abierta.
+- **Cámara, alarmas y rutas.** «Abre la cámara», «graba un video», «ponme una alarma a las 6:30», «temporizador de 10 minutos» (usan el reloj del teléfono) y «cómo llego a…» (abre Maps).
+- **Abrir apps.** «Abre WhatsApp», «abre YouTube Music», «abre la calculadora»: busca entre las apps instaladas por nombre.
+- **Contactos propios.** «Guarda a mamá como 987 654 321», «olvida a mamá de mis contactos», «mis contactos».
+- Las órdenes se entienden en el teléfono, sin gastar IA y sin internet. Si Colita no reconoce la frase, la IA también puede disparar estas acciones, y toda llamada pide confirmación.
+- En el iPhone (PWA) no existen: iOS no deja que una web abra otras apps.
+
 ## Novedades v2.5: copia de seguridad, OCR, firma, plantillas SST y recordatorios
 
 - **Copia de seguridad.** Ajustes > Guardar copia crea un `.zip` con conversaciones, perfil, memoria, recordatorios, firma y (si quieres) tus PDF. Restaurar suma lo del archivo a lo que ya tienes y deja la conversación más reciente cuando está en los dos lados. Las API keys solo entran si lo marcas. Cada 14 días Colita te lo recuerda al abrir.

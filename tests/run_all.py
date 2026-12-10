@@ -11,7 +11,7 @@ try:
         try: urllib.request.urlopen(env['COLITA_URL'], timeout=1); break
         except Exception: time.sleep(0.25)
     failed = []
-    for name in ['offline.py', 'save.py', 'v25.py']:
+    for name in ['offline.py', 'save.py', 'v25.py', 'v26.py']:
         for attempt in (1, 2):
             t = time.time()
             r = subprocess.run([sys.executable, os.path.join(HERE, name)], env=env, capture_output=True, text=True, timeout=1500)

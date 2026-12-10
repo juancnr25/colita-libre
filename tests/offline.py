@@ -34,10 +34,10 @@ async def main():
         # ---- A. precarga
         n=0
         for _ in range(60):
-            n=await pg.evaluate("caches.open('colita-libre-v22').then(c=>c.keys()).then(k=>k.length).catch(()=>0)")
-            if n>=63: break
+            n=await pg.evaluate("caches.open('colita-libre-v23').then(c=>c.keys()).then(k=>k.length).catch(()=>0)")
+            if n>=64: break
             await pg.wait_for_timeout(500)
-        check('A1 caché con shell + librerías', n>=63, n)
+        check('A1 caché con shell + librerías', n>=64, n)
         miss=await pg.evaluate("Promise.all(['./vendor/pdf-lib.min.js','./vendor/pdfjs/pdf.worker.min.mjs','./vendor/xlsx.full.min.js','./vendor/zxing/zxing.min.js','./vendor/fonts/carlito-regular.woff2','./scan.js'].map(u=>caches.match(u).then(r=>!!r)))")
         check('A2 piezas clave guardadas', all(miss), miss)
         await pg.evaluate("navigator.serviceWorker.ready.then(()=>1)")

@@ -48,6 +48,7 @@ public class MainActivity extends BridgeActivity {{
         super.onCreate(savedInstanceState);
         fixWebView();
         try {{ if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().addJavascriptInterface(new ShareBridge(), "ColitaShare"); }} catch (Throwable t) {{ }}
+        try {{ if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().addJavascriptInterface(new ColitaPhone(this), "ColitaPhone"); }} catch (Throwable t) {{ }}
         takeIntent(getIntent());
     }}
 
@@ -125,6 +126,9 @@ public class MainActivity extends BridgeActivity {{
     }}
 }}
 ''')
+    # v2.6: órdenes de teléfono (abrir apps, música, WhatsApp, llamadas, cámara, alarmas)
+    src = (pathlib.Path(__file__).parent / 'ColitaPhone.java').read_text(encoding='utf-8')
+    (a.parent / 'ColitaPhone.java').write_text(src.replace('__PKG__', pkg), encoding='utf-8')
     print('MainActivity parchado:', a)
 
 # 2) tema sin oscuro forzado

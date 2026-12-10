@@ -1333,7 +1333,7 @@ ${live ? '' : `Tu cuerpo de gatita reacciona: empieza SIEMPRE tu respuesta con l
 
 ${filesPrompt()}
 
-Siguientes jugadas: al final de cada respuesta agrega en una línea aparte <siguiente>["…","…","…"]</siguiente> con 2 o 3 cosas que ${name} probablemente querrá decirte después, escritas como él te las diría (máximo 7 palabras cada una, en primera persona o como pedido). Deben ser concretas a esta conversación y distintas entre sí: la primera es la que más le conviene; si hiciste una pregunta, una puede ser su respuesta probable; otra puede adelantar algo que todavía no pidió. Nada genérico como "explícame más". Nunca menciones ni leas esa etiqueta.
+${phoneOn() ? PH_PROMPT + '\n\n' : ''}Siguientes jugadas: al final de cada respuesta agrega en una línea aparte <siguiente>["…","…","…"]</siguiente> con 2 o 3 cosas que ${name} probablemente querrá decirte después, escritas como él te las diría (máximo 7 palabras cada una, en primera persona o como pedido). Deben ser concretas a esta conversación y distintas entre sí: la primera es la que más le conviene; si hiciste una pregunta, una puede ser su respuesta probable; otra puede adelantar algo que todavía no pidió. Nada genérico como "explícame más". Nunca menciones ni leas esa etiqueta.
 
 Memoria: al final de tu respuesta, SOLO si aprendiste algo nuevo sobre ${name}, agrega en una línea aparte la etiqueta <memoria>{...}</memoria> con un JSON de una sola línea y solo las claves que apliquen: "tema" (tema actual, 2 a 5 palabras), "logro" (algo que entendió o hizo bien), "dificultad" (algo que le costó), "supero" (una dificultad anterior que ya superó, con el mismo texto), "nivel" (su nivel estimado en este modo), "objetivo" (algo que quiere lograr y que dijo), "pendiente" (algo que quedó por hacer o retomar), "listo" (un pendiente anterior ya resuelto, con el mismo texto), "perfil" (un dato estable de ${name} útil en todos los temas, que él mismo dijo: su trabajo, sus equipos, cómo prefiere aprender). Nunca menciones ni leas en voz alta esa etiqueta.`}`;
 }
@@ -1500,6 +1500,7 @@ async function send(text, attach = [], images = [], opts = {}) {
   clearNext();
   // sin internet: lo que se puede resolver en el teléfono se resuelve en el teléfono
   if (!redo && text) {
+    if (!attach.length && (await tryPhone(text))) return;
     let pool = attach.length ? attach : lastBatch();
     if (!attach.length) { const lf = FILES[FILES.length - 1]; if (lf && lf.type === 'pdf' && !pool.includes(lf) && fastIntent(text, [lf])) pool = [lf]; }   // "hazlo buscable" se refiere al último PDF que tienes a la vista
     if (pool.length) {
@@ -2322,7 +2323,7 @@ async function visionCall(prompt, urls) {
 /* =========================================================
    v2.5 · extras: versión, recordatorios, plantillas, copia, compartir hacia Colita
    ========================================================= */
-const APP_VERSION = '2.5.0';
+const APP_VERSION = '2.6.0';
 let exMod = null;
 const EX = async () => exMod || (exMod = await import('./extras.js'));
 const foldTxt = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -2571,6 +2572,34 @@ async function takeShared() {
 }
 window.__colitaShare = () => takeShared();
 
+/* ---------- órdenes del teléfono (solo APK Android): abrir apps, música, WhatsApp, llamadas, cámara, alarmas ---------- */
+const phoneOn = () => isNative && !!window.ColitaPhone;
+let phMod = null;
+const PHX = async () => phMod || (phMod = (await import('./phone.js')).make({
+  S, saveS, toast, kvGet: k => DB.get(k), kvSet: (k, v) => DB.set(k, v),
+  parseWhen: async t => { const X = await EX(); const r = X.parseReminder(t) || X.parseReminder('recuerdame ' + t); return r && r.when ? r.when : null; }
+}));
+const PH_PROMPT = `Órdenes del teléfono (solo en esta app Android): cuando pida abrir una app, poner música, escribir por WhatsApp, llamar, usar la cámara del teléfono, contestar o cortar una llamada, poner una alarma o un temporizador, o ir a un lugar, escribe una etiqueta <accion> con una de estas y anuncia en media frase lo que haces:
+{"tipo":"tel_abrir","app":"nombre de la app"}
+{"tipo":"tel_musica","consulta":"canción y artista","app":"youtube music|spotify|youtube"}
+{"tipo":"tel_whatsapp","contacto":"mamá","texto":"mensaje opcional"} (abre el chat con el mensaje escrito; la persona toca Enviar)
+{"tipo":"tel_llamar","contacto":"mamá"} (Colita siempre pide confirmación antes de marcar)
+{"tipo":"tel_camara","video":false} (cámara del teléfono; para escanear documentos usa la acción "camara")
+{"tipo":"tel_contestar"} {"tipo":"tel_colgar"}
+{"tipo":"tel_alarma","hora":6,"minuto":30} {"tipo":"tel_temporizador","minutos":10} {"tipo":"tel_ir","destino":"lugar"}`;
+async function tryPhone(text) {
+  if (!phoneOn() || Rem.pending) return false;
+  const P = await PHX();
+  const r = await P.tryText(text, () => {
+    clearNext(); Speaker.stop();
+    addMsg('user', text); chat.messages.push({ role: 'user', content: text, ts: Date.now() });
+    if (!chat.title) chat.title = text.slice(0, 70);
+  });
+  if (!r) return false;
+  botSay(r.say, r.chips); if (r.after) r.after();
+  return true;
+}
+
 async function PDFX() { if (!pdfMod) pdfMod = await import('./pdf-tools.js'); pdfMod.init(pdfCtx()); return pdfMod.ops; }
 const TYPE_ES = { pdf: 'PDF', img: 'imagen', word: 'Word', ppt: 'PowerPoint', excel: 'Excel', text: 'texto', cloud: 'formato antiguo', unknown: 'formato desconocido' };
 const kb = b => !b ? '' : b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
@@ -2737,6 +2766,11 @@ async function runActions(acts, el, am) {
   for (const a of acts.slice(0, 6)) {
     const tipo = String(a.tipo || '').toLowerCase().replace(/\s+/g, '_');
     try {
+      if (tipo.startsWith('tel_')) {
+        if (!phoneOn()) { const t = 'Esa orden del teléfono solo funciona en la app Android de Colita.'; addMsg('note', t); notes.push('(' + t + ')'); continue; }
+        const P = await PHX(); const r = await P.exec({ ...a, tipo }); addMsg('note', r.say); notes.push('(' + r.say + ')');
+        if (r.chips) renderNext(el, r.chips); if (r.after) r.after(); continue;
+      }
       if (tipo === 'pedir_archivo') { addUpload(el, a.acepta); continue; }
       face('thinking', 'Preparando tu archivo…');
       if (tipo === 'unir' && many(allOf(a.archivos)).every(f => f.type !== 'pdf')) { a.unir = true; a.archivos = allOf(a.archivos); }

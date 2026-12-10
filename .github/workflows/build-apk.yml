@@ -19,7 +19,9 @@ jobs:
           python-version: '3.12'
       - name: Instalar herramientas de prueba
         run: pip install playwright pillow openpyxl
-      - name: Correr pruebas (offline, guardado, recordatorios, plantillas, OCR, firma, copia)
+      - name: Probar el analizador de órdenes de voz (Java)
+        run: bash tests/run_java.sh
+      - name: Correr pruebas (offline, guardado, recordatorios, plantillas, OCR, firma, copia, teléfono, escucha)
         run: python3 tests/run_all.py
         env:
           CHROME: /usr/bin/google-chrome
@@ -68,6 +70,22 @@ jobs:
       - name: Generar íconos y splash
         run: npx capacitor-assets generate --android --iconBackgroundColor '#0b0f14' --iconBackgroundColorDark '#0b0f14' --splashBackgroundColor '#0b0f14' --splashBackgroundColorDark '#0b0f14'
         continue-on-error: true
+
+      - name: Modelo de voz sin internet (Vosk, español)
+        continue-on-error: true
+        run: |
+          set -e
+          curl -L --fail --retry 3 -o model.zip https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip
+          unzip -q model.zip
+          mkdir -p android/app/src/main/assets
+          mv vosk-model-small-es-0.42 android/app/src/main/assets/model-es
+          rm -f model.zip
+          du -sh android/app/src/main/assets/model-es
+          ls android/app/src/main/assets/model-es
+          if grep -q '^colita ' android/app/src/main/assets/model-es/graph/words.txt; then echo "El modelo conoce la palabra colita"; else echo "AVISO: el modelo NO trae la palabra colita, se usara reconocimiento aproximado"; fi
+
+      - name: Vosk en Gradle (voz sin internet)
+        run: python3 scripts/patch_gradle.py android/app/build.gradle
 
       - name: Permisos (micrófono y voz)
         run: python3 scripts/patch_manifest.py android/app/src/main/AndroidManifest.xml

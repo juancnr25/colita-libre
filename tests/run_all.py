@@ -11,7 +11,12 @@ try:
         try: urllib.request.urlopen(env['COLITA_URL'], timeout=1); break
         except Exception: time.sleep(0.25)
     failed = []
-    for name in ['offline.py', 'save.py', 'v25.py', 'v26.py']:
+    if subprocess.run(['which', 'javac'], capture_output=True).returncode == 0:
+        r = subprocess.run(['bash', os.path.join(HERE, 'run_java.sh')], capture_output=True, text=True)
+        bad = [l for l in (r.stdout + r.stderr).splitlines() if l.startswith('✗')]
+        print(f"== run_java.sh: {'OK' if r.returncode == 0 and not bad else 'FALLÓ'}", flush=True)
+        if r.returncode != 0 or bad: print('\n'.join(bad) or (r.stdout + r.stderr)[-1200:], flush=True); failed.append('run_java.sh')
+    for name in ['offline.py', 'save.py', 'v25.py', 'v26.py', 'v27.py']:
         for attempt in (1, 2):
             t = time.time()
             r = subprocess.run([sys.executable, os.path.join(HERE, name)], env=env, capture_output=True, text=True, timeout=1500)

@@ -16,7 +16,7 @@ async def main():
         await ctx.route('https://generativelanguage.googleapis.com/**', gem)
         # ---------- versión y ajustes
         await pg.click('#btnSet'); await pg.wait_for_timeout(500)
-        v=await pg.inner_text('#verHint'); check('V1 Ajustes muestra la versión 2.6.0', '2.6.0' in v, v)
+        v=await pg.inner_text('#verHint'); check('V1 Ajustes muestra la versión 2.7.0', '2.7.0' in v, v)
         check('V2 Ajustes tiene copia de seguridad y firma', await pg.evaluate("!!document.querySelector('#bkOut') && !!document.querySelector('#sgEdit')"))
         await pg.keyboard.press('Escape'); await pg.evaluate("document.querySelector('#setSheet').classList.remove('open')")
         # ---------- recordatorios por chat

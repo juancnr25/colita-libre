@@ -5,6 +5,11 @@ import android.app.SearchManager;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.content.ComponentName;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.database.Cursor;
@@ -28,7 +33,8 @@ import org.json.JSONObject;
 /* Órdenes de teléfono de Colita: abrir apps, música, WhatsApp, llamadas, cámara, alarmas.
    La web las llama como window.ColitaPhone.metodo(...). Todo devuelve texto simple ("ok", "perm", "no"...). */
 public class ColitaPhone {
-    private final Activity act;
+    private final Context ctx;
+    private final Activity act;   // null cuando lo usa el servicio de escucha
     private static final Map<String, String> PK = new HashMap<String, String>();
     static {
         PK.put("whatsapp", "com.whatsapp");
@@ -54,20 +60,24 @@ public class ColitaPhone {
         PK.put("google fotos", "com.google.android.apps.photos");
     }
 
-    public ColitaPhone(Activity a) { this.act = a; }
+    public ColitaPhone(Context c) { this.ctx = c; this.act = (c instanceof Activity) ? (Activity) c : null; }
+
+    private SharedPreferences prefs() { return ctx.getSharedPreferences("colita", Context.MODE_PRIVATE); }
 
     private static String fold(String s) {
         if (s == null) return "";
         return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase().trim();
     }
 
-    private void go(Intent i) { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); act.startActivity(i); }
+    private void go(Intent i) { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); ctx.startActivity(i); }
 
     /* ---- permisos ---- */
     private String[] perms(String k) {
         if ("call".equals(k)) return new String[]{"android.permission.CALL_PHONE"};
         if ("contacts".equals(k)) return new String[]{"android.permission.READ_CONTACTS"};
         if ("answer".equals(k)) return new String[]{"android.permission.ANSWER_PHONE_CALLS", "android.permission.READ_PHONE_STATE"};
+        if ("mic".equals(k)) return new String[]{"android.permission.RECORD_AUDIO"};
+        if ("notif".equals(k)) return Build.VERSION.SDK_INT >= 33 ? new String[]{"android.permission.POST_NOTIFICATIONS"} : new String[0];
         return new String[0];
     }
 
@@ -76,8 +86,8 @@ public class ColitaPhone {
         try {
             if (Build.VERSION.SDK_INT < 23) return true;
             String[] ps = perms(k);
-            if (ps.length == 0) return false;
-            for (String p : ps) if (act.checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) return false;
+            if (ps.length == 0) return "notif".equals(k);
+            for (String p : ps) if (ctx.checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) return false;
             return true;
         } catch (Throwable t) { return false; }
     }
@@ -86,7 +96,7 @@ public class ColitaPhone {
     public void ask(final String k) {
         try {
             final String[] ps = perms(k);
-            if (ps.length == 0 || Build.VERSION.SDK_INT < 23) return;
+            if (ps.length == 0 || Build.VERSION.SDK_INT < 23 || act == null) return;
             act.runOnUiThread(new Runnable() { public void run() {
                 try { act.requestPermissions(ps, 7311); } catch (Throwable t) { }
             } });
@@ -99,7 +109,7 @@ public class ColitaPhone {
         try {
             String q = fold(name);
             if (q.length() < 2) return "no";
-            PackageManager pm = act.getPackageManager();
+            PackageManager pm = ctx.getPackageManager();
             String pkg = PK.get(q);
             Intent li = null; String label = name;
             if (pkg != null) {
@@ -188,7 +198,14 @@ public class ColitaPhone {
         String n = tel(number);
         if (n.length() < 3) return "no";
         if (!hasPerm("call")) return "perm";
-        try { go(new Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(n)))); return "ok"; }
+        try {
+            if (act == null && Build.VERSION.SDK_INT >= 23) {
+                TelecomManager tc = (TelecomManager) ctx.getSystemService(Context.TELECOM_SERVICE);
+                tc.placeCall(Uri.fromParts("tel", n, null), new Bundle());
+                return "ok";
+            }
+            go(new Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(n)))); return "ok";
+        }
         catch (SecurityException e) { return "perm"; }
         catch (Throwable t) { return "no"; }
     }
@@ -206,9 +223,9 @@ public class ColitaPhone {
         try {
             if (Build.VERSION.SDK_INT < 26) return "err";
             if (!hasPerm("answer")) return "perm";
-            TelephonyManager tm = (TelephonyManager) act.getSystemService(Context.TELEPHONY_SERVICE);
+            TelephonyManager tm = (TelephonyManager) ctx.getSystemService(Context.TELEPHONY_SERVICE);
             if (tm.getCallState() != TelephonyManager.CALL_STATE_RINGING) return "none";
-            TelecomManager tc = (TelecomManager) act.getSystemService(Context.TELECOM_SERVICE);
+            TelecomManager tc = (TelecomManager) ctx.getSystemService(Context.TELECOM_SERVICE);
             tc.acceptRingingCall();
             return "ok";
         } catch (SecurityException e) { return "perm"; }
@@ -220,9 +237,9 @@ public class ColitaPhone {
         try {
             if (Build.VERSION.SDK_INT < 28) return "err";
             if (!hasPerm("answer")) return "perm";
-            TelephonyManager tm = (TelephonyManager) act.getSystemService(Context.TELEPHONY_SERVICE);
+            TelephonyManager tm = (TelephonyManager) ctx.getSystemService(Context.TELEPHONY_SERVICE);
             if (tm.getCallState() == TelephonyManager.CALL_STATE_IDLE) return "none";
-            TelecomManager tc = (TelecomManager) act.getSystemService(Context.TELECOM_SERVICE);
+            TelecomManager tc = (TelecomManager) ctx.getSystemService(Context.TELECOM_SERVICE);
             return tc.endCall() ? "ok" : "err";
         } catch (SecurityException e) { return "perm"; }
         catch (Throwable t) { return "err"; }
@@ -278,7 +295,7 @@ public class ColitaPhone {
             if (!hasPerm("contacts")) return "[]";
             String fq = fold(query);
             if (fq.length() < 2) return "[]";
-            c = act.getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            c = ctx.getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
                     new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER}, null, null, null);
             HashSet<String> seen = new HashSet<String>();
             while (c != null && c.moveToNext()) {
@@ -298,5 +315,60 @@ public class ColitaPhone {
         } catch (Throwable t) { }
         finally { try { if (c != null) c.close(); } catch (Throwable t) { } }
         return (exact.length() > 0 ? exact : part).toString();
+    }
+
+    /* ---- escucha "Colita" con la pantalla apagada (servicio en primer plano) ---- */
+    @JavascriptInterface
+    public String wakeStart() {
+        if (act == null) return "err";
+        if (!hasPerm("mic")) return "perm_mic";
+        try {
+            Intent i = new Intent(ctx, WakeService.class); i.setAction(WakeService.ACTION_START);
+            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i); else ctx.startService(i);
+            prefs().edit().putBoolean("wake_on", true).apply();
+            return "ok";
+        } catch (Throwable t) { return "err:" + t.getClass().getSimpleName() + " " + t.getMessage(); }
+    }
+
+    @JavascriptInterface
+    public void wakeStop() {
+        try { prefs().edit().putBoolean("wake_on", false).apply(); ctx.stopService(new Intent(ctx, WakeService.class)); } catch (Throwable t) { }
+    }
+
+    @JavascriptInterface
+    public boolean wakeWanted() { return prefs().getBoolean("wake_on", false); }
+
+    @JavascriptInterface
+    public String wakeStatus() { return WakeService.statusJson(); }
+
+    /* alias de contactos que Colita guardó (para que el servicio los use sin abrir la app) */
+    @JavascriptInterface
+    public void setAliases(String json) { try { prefs().edit().putString("aliases", json == null ? "{}" : json).apply(); } catch (Throwable t) { } }
+
+    @JavascriptInterface
+    public boolean check(String k) {
+        try {
+            if ("overlay".equals(k)) return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(ctx);
+            if ("battery".equals(k)) { PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE); return Build.VERSION.SDK_INT < 23 || pm.isIgnoringBatteryOptimizations(ctx.getPackageName()); }
+        } catch (Throwable t) { }
+        return false;
+    }
+
+    /* abre la pantalla de Android donde se concede cada cosa */
+    @JavascriptInterface
+    public String openSetting(String kind) {
+        String pkg = ctx.getPackageName();
+        try {
+            if ("overlay".equals(kind)) { go(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + pkg))); return "ok"; }
+            if ("battery".equals(kind)) {
+                try { go(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + pkg))); return "ok"; }
+                catch (Throwable t) { go(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); return "ok"; }
+            }
+            if ("autostart".equals(kind)) {
+                try { Intent i = new Intent(); i.setComponent(new ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")); go(i); return "ok"; }
+                catch (Throwable t) { /* no es Xiaomi: se abre la ficha de la app */ }
+            }
+            go(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg))); return "ok";
+        } catch (Throwable t) { return "no"; }
     }
 }

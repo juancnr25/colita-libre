@@ -8,7 +8,9 @@ s = open(p, encoding='utf-8').read()
 perms = ['android.permission.CAMERA', 'android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.VIBRATE', 'android.permission.INTERNET',
          'android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED',
          'android.permission.CALL_PHONE', 'android.permission.ANSWER_PHONE_CALLS', 'android.permission.READ_PHONE_STATE',
-         'android.permission.READ_CONTACTS', 'com.android.alarm.permission.SET_ALARM']
+         'android.permission.READ_CONTACTS', 'com.android.alarm.permission.SET_ALARM',
+         'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_MICROPHONE', 'android.permission.WAKE_LOCK',
+         'android.permission.SYSTEM_ALERT_WINDOW', 'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS']
 for perm in perms:
     if perm not in s:
         s = s.replace('<application', f'<uses-permission android:name="{perm}" />\n    <application', 1)
@@ -26,6 +28,10 @@ if 'android.speech.RecognitionService' not in s:
     </queries>
 '''
     s = s.replace('</manifest>', q + '</manifest>')
+
+# v2.7: servicio que escucha «Colita» (micrófono en primer plano)
+if 'WakeService' not in s:
+    s = s.replace('</application>', '    <service android:name=".WakeService" android:exported="false" android:foregroundServiceType="microphone" />\n    </application>', 1)
 
 # v2.6: Android 11+ oculta las demás apps; esto deja a Colita verlas y abrirlas
 if 'colita-visibilidad' not in s:

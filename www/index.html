@@ -241,6 +241,12 @@ body.mode-texto #mic{display:none}
 #tplStrip::-webkit-scrollbar{display:none}
 #tplStrip span{font:12px var(--mono);color:var(--mut);flex:none}
 #tplStrip button{flex:none;border:1px solid var(--cyan);background:transparent;color:var(--cyan2);border-radius:16px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.wkRow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.wkRow .t{flex:1;min-width:0;font-size:15px}.wkRow .t small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.wkRow .st{flex:none;font-weight:700;font-size:13px;color:var(--mut)}.wkRow .st.ok{color:#7bd88f}.wkRow .st.no{color:var(--bad)}
+.wkRow button{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:7px 10px;font-size:13px;flex:none}
+#wkLive{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#wkLive b{font-weight:600}#wkBar{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}#wkBar i{display:block;height:100%;width:0;background:var(--amber);transition:width .25s}
 .remRow{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
 .remRow .t{flex:1;min-width:0}.remRow .t b{display:block;font-weight:600;overflow-wrap:anywhere}.remRow .t small{color:var(--mut);font-size:13px}
 .remRow.late .t small{color:var(--bad)}.remRow.done .t b{text-decoration:line-through;opacity:.55}
@@ -575,6 +581,14 @@ body.kb #toast{bottom:80px}
   <div class="hint" id="saveHint"></div>
   <div class="hint" id="offHint" style="margin-top:6px"></div>
 
+  <div id="wakeBox" hidden>
+    <h3>Escuchar «Colita» con la pantalla apagada (beta)</h3>
+    <div class="hint" style="margin-top:0">Colita se queda con el micrófono abierto, sin internet, y reacciona cuando dices «Colita» y una orden: «Colita, reproduce… en YouTube Music», «Colita, llama a mamá», «Colita, contesta». Gasta batería y deja un aviso fijo en el panel de notificaciones. Apágala cuando no la necesites.</div>
+    <div class="sw"><span>Escuchar «Colita»</span><input type="checkbox" id="wakeSw"></div>
+    <div class="hint" id="wakeLine"></div>
+    <div class="btns"><button class="btn" id="wakeGuide">Guía, permisos y estado</button></div>
+  </div>
+
   <h3>Copia de seguridad, firma y versión</h3>
   <div class="hint" style="margin-top:0">La copia es un solo archivo .zip con tus conversaciones, tu perfil, la memoria, los recordatorios, tu firma y (si quieres) tus PDF. Sirve para pasar todo a otro teléfono o para no perderlo si desinstalas.</div>
   <div class="sw"><span>Incluir mis PDF de «Mis PDF»</span><input type="checkbox" id="bkPdf" checked></div>
@@ -667,6 +681,15 @@ body.kb #toast{bottom:80px}
   <div class="hint">También puedes escribirle a Colita: «recuérdame mañana a las 8 revisar el EPP».</div>
   <div class="btns"><button class="btn pri" id="remAdd">Agregar</button><button class="btn" id="remIcs">Añadir al calendario</button><button class="btn" id="remPerm" hidden>Activar avisos</button></div>
   <div class="hint" id="remHint" style="margin-top:8px"></div>
+</div></div>
+
+<div class="sheet" id="wakeSheet"><div class="card">
+  <h2>Escucha con pantalla apagada <button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
+  <div class="hint" style="margin-top:0">Para que funcione con la pantalla apagada, Android y Xiaomi piden estos permisos. Tócalos de arriba hacia abajo.</div>
+  <div id="wkList"></div>
+  <div id="wkLive"></div>
+  <div class="hint">Para probar: con la pantalla apagada di «Colita, qué hora es». Debes oír un pitido y la respuesta hablada. Si no pasa nada, mira arriba qué entendió Colita.</div>
+  <div class="btns"><button class="btn pri" id="wkToggle">Activar</button><button class="btn" data-close>Cerrar</button></div>
 </div></div>
 
 <!-- Plantillas SST -->
@@ -2323,7 +2346,7 @@ async function visionCall(prompt, urls) {
 /* =========================================================
    v2.5 · extras: versión, recordatorios, plantillas, copia, compartir hacia Colita
    ========================================================= */
-const APP_VERSION = '2.6.0';
+const APP_VERSION = '2.7.0';
 let exMod = null;
 const EX = async () => exMod || (exMod = await import('./extras.js'));
 const foldTxt = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -2523,6 +2546,7 @@ async function fillExtras() {
   $('#bkHint').textContent = lb ? `Última copia: ${new Date(lb).toLocaleDateString('es-PE', { day: 'numeric', month: 'long' })} (${days === 0 ? 'hoy' : 'hace ' + days + ' día' + (days === 1 ? '' : 's')}).` : 'Todavía no hiciste ninguna copia.';
   const has = await DB.get('signature'); $('#sgDel').hidden = !has; $('#sgEdit').textContent = has ? 'Cambiar mi firma' : 'Crear mi firma';
   $('#sgHint').textContent = has ? 'Tu firma está guardada solo en este teléfono. Se usa desde «Firmar y sellar» en Mis PDF.' : 'Dibújala una vez con el dedo y la usas en cualquier PDF.';
+  $('#wakeBox').hidden = !wakeOn(); if (wakeOn()) { $('#wakeSw').checked = !!S.wake; WK.line(); }
   $('#verHint').textContent = `Colita v${APP_VERSION}${isNative ? ' · app Android' : ''}`; $('#updRow').hidden = !isNative;
 }
 $('#bkOut').onclick = () => { buzz(); backupExport({ pdf: $('#bkPdf').checked, keys: $('#bkKeys').checked }); };
@@ -2577,6 +2601,7 @@ const phoneOn = () => isNative && !!window.ColitaPhone;
 let phMod = null;
 const PHX = async () => phMod || (phMod = (await import('./phone.js')).make({
   S, saveS, toast, kvGet: k => DB.get(k), kvSet: (k, v) => DB.set(k, v),
+  onContacts: c => { try { if (window.ColitaPhone.setAliases) window.ColitaPhone.setAliases(JSON.stringify(c || {})); } catch (e) {} },
   parseWhen: async t => { const X = await EX(); const r = X.parseReminder(t) || X.parseReminder('recuerdame ' + t); return r && r.when ? r.when : null; }
 }));
 const PH_PROMPT = `Órdenes del teléfono (solo en esta app Android): cuando pida abrir una app, poner música, escribir por WhatsApp, llamar, usar la cámara del teléfono, contestar o cortar una llamada, poner una alarma o un temporizador, o ir a un lugar, escribe una etiqueta <accion> con una de estas y anuncia en media frase lo que haces:
@@ -2599,6 +2624,69 @@ async function tryPhone(text) {
   botSay(r.say, r.chips); if (r.after) r.after();
   return true;
 }
+
+/* ---------- escucha «Colita» con la pantalla apagada (APK Android) ---------- */
+const wakeOn = () => phoneOn() && typeof window.ColitaPhone.wakeStart === 'function';
+const WK = {
+  st() { try { return JSON.parse(window.ColitaPhone.wakeStatus()); } catch (e) { return null; } },
+  async start() {
+    const N = window.ColitaPhone;
+    if (!N.hasPerm('mic')) {
+      toast('Android te va a pedir el permiso del micrófono: toca «Permitir»', 6000); N.ask('mic');
+      for (let i = 0; i < 60 && !N.hasPerm('mic'); i++) await new Promise(r => setTimeout(r, 500));
+      if (!N.hasPerm('mic')) return 'Sin el permiso del micrófono no puedo escuchar.';
+    }
+    if (!N.hasPerm('notif')) N.ask('notif');
+    const r = String(N.wakeStart());
+    return r === 'ok' ? '' : (r === 'perm_mic' ? 'Sin el permiso del micrófono no puedo escuchar.' : 'No pude arrancar la escucha (' + r + ').');
+  },
+  text(st) {
+    if (!S.wake) return 'Apagada.';
+    if (!st) return 'Sin datos todavía.';
+    if (!st.running) return st.err ? 'Detenida: ' + st.err : 'Arrancando… ' + (st.state || '');
+    return 'Escuchando «Colita»' + (st.wakeMode ? ' (' + st.wakeMode + ')' : '') + '.' + (st.err ? ' Aviso: ' + st.err : '');
+  },
+  line() { if (!wakeOn()) return; const el = $('#wakeLine'); if (el) el.textContent = this.text(this.st()); },
+  async rows() {
+    const N = window.ColitaPhone;
+    const items = [
+      { k: 'mic', t: 'Micrófono', d: 'Para oír «Colita».', ok: N.hasPerm('mic'), b: 'Dar permiso', f: () => N.ask('mic') },
+      { k: 'overlay', t: 'Mostrar sobre otras apps', d: 'Sin esto Android no deja que Colita abra WhatsApp, YouTube Music o la cámara con la pantalla apagada.', ok: N.check('overlay'), b: 'Abrir', f: () => N.openSetting('overlay') },
+      { k: 'battery', t: 'Batería sin restricciones', d: 'Si no, Android apaga la escucha a los pocos minutos.', ok: N.check('battery'), b: 'Abrir', f: () => N.openSetting('battery') },
+      { k: 'auto', t: 'Inicio automático (Xiaomi)', d: 'Actívalo para Colita. No puedo comprobarlo desde la app.', ok: null, b: 'Abrir', f: () => N.openSetting('autostart') },
+      { k: 'pop', t: 'Ventanas emergentes en segundo plano (Xiaomi)', d: 'En «Permisos > Otros permisos» de Colita, activa «Mostrar ventanas emergentes mientras se ejecuta en segundo plano». También bloquea Colita en la pantalla de apps recientes.', ok: null, b: 'Abrir', f: () => N.openSetting('app') },
+    ];
+    const box = $('#wkList'); box.innerHTML = items.map(i => `<div class="wkRow"><div class="t">${esc(i.t)}<small>${esc(i.d)}</small></div>${i.ok === null ? '' : `<span class="st ${i.ok ? 'ok' : 'no'}">${i.ok ? 'Listo' : 'Falta'}</span>`}${i.ok ? '' : `<button data-k="${i.k}">${i.b}</button>`}</div>`).join('');
+    items.forEach(i => { const b = box.querySelector(`[data-k="${i.k}"]`); if (b) b.onclick = () => { buzz(); i.f(); }; });
+  },
+  live() {
+    const st = this.st(); const el = $('#wkLive'); if (!el) return;
+    if (!st) { el.textContent = 'Sin datos.'; return; }
+    el.innerHTML = `<b>Estado:</b> ${esc(this.text(st))}<br><b>Fase:</b> ${esc(st.state || '-')}<br><b>Último texto oído:</b> ${esc(st.heard || '-')}<br><b>Última orden:</b> ${esc(st.last || '-')}<br><b>Respondí:</b> ${esc(st.reply || '-')}<br><b>Veces que dijiste «Colita»:</b> ${st.wakes || 0}<div id="wkBar"><i style="width:${Math.min(100, st.level || 0)}%"></i></div>`;
+    $('#wkToggle').textContent = S.wake ? 'Apagar la escucha' : 'Activar';
+  },
+  async open() {
+    await this.rows(); this.live(); openSheet('wakeSheet');
+    const sh = $('#wakeSheet'); clearInterval(this.tm);
+    this.tm = setInterval(() => { if (!sh.classList.contains('open')) { clearInterval(this.tm); return; } this.live(); this.line(); this.rows(); }, 1200);
+  },
+  async set(on) {
+    if (on) {
+      S.wake = true; saveS(); const err = await this.start();
+      if (err) { S.wake = false; saveS(); toast(err, 5000); } else { toast('Escuchando «Colita»', 3000); if (!S.wakeGuided) { S.wakeGuided = 1; saveS(); this.open(); } }
+    } else { S.wake = false; saveS(); window.ColitaPhone.wakeStop(); toast('Escucha apagada'); }
+    const sw = $('#wakeSw'); if (sw) sw.checked = !!S.wake; this.line();
+  },
+  async resume() {
+    if (!wakeOn()) return;
+    try { const c = await DB.get('contacts'); if (window.ColitaPhone.setAliases) window.ColitaPhone.setAliases(JSON.stringify(c || {})); } catch (e) {}
+    const st = this.st(); if (S.wake && !(st && st.running)) { const err = await this.start(); if (err) { toast(err, 4000); } }
+    this.line();
+  }
+};
+$('#wakeSw').onchange = e => { buzz(); WK.set(e.target.checked); };
+$('#wakeGuide').onclick = () => { buzz(); WK.open(); };
+$('#wkToggle').onclick = () => { buzz(); WK.set(!S.wake).then(() => WK.live()); };
 
 async function PDFX() { if (!pdfMod) pdfMod = await import('./pdf-tools.js'); pdfMod.init(pdfCtx()); return pdfMod.ops; }
 const TYPE_ES = { pdf: 'PDF', img: 'imagen', word: 'Word', ppt: 'PowerPoint', excel: 'Excel', text: 'texto', cloud: 'formato antiguo', unknown: 'formato desconocido' };
@@ -3255,6 +3343,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && Cam
   Net.init();
   if (!S.firstRun) { S.firstRun = Date.now(); saveS(); }
   await Rem.load(); Rem.badge(); Rem.tick(); setInterval(() => Rem.tick(), 20000);
+  setTimeout(() => WK.resume(), 1800);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { Rem.tick(); takeShared(); } });
   takeShared(); setTimeout(() => checkUpdate(false), 6000);
   if (NAPP && NAPP.addListener) { try { NAPP.addListener('resume', () => { takeShared(); Rem.tick(); }); } catch (e) {} }

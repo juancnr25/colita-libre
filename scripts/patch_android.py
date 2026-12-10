@@ -129,6 +129,10 @@ public class MainActivity extends BridgeActivity {{
     # v2.6: órdenes de teléfono (abrir apps, música, WhatsApp, llamadas, cámara, alarmas)
     src = (pathlib.Path(__file__).parent / 'ColitaPhone.java').read_text(encoding='utf-8')
     (a.parent / 'ColitaPhone.java').write_text(src.replace('__PKG__', pkg), encoding='utf-8')
+    # v2.7: escucha «Colita» con la pantalla apagada (servicio + analizador de voz)
+    for nm in ('VoiceCommands.java', 'WakeService.java'):
+        t = (pathlib.Path(__file__).parent / nm).read_text(encoding='utf-8')
+        (a.parent / nm).write_text(t.replace('__PKG__', pkg), encoding='utf-8')
     print('MainActivity parchado:', a)
 
 # 2) tema sin oscuro forzado

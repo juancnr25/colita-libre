@@ -18,6 +18,16 @@ Esta variante funciona solo con tu Xiaomi, sin laptop ni gateway. Usa dos servic
 - Los modelos se actualizaron a los vigentes en diciembre de 2026.
 - La firma de la APK es fija, así que actualizas sin desinstalar.
 
+## Novedades v2.7: escucha «Colita» con la pantalla apagada (solo APK Android, beta)
+
+- **Interruptor en Ajustes** («Escuchar «Colita»»). Al activarlo arranca un servicio en primer plano con una notificación fija (botón Detener). Al apagarlo se cierra el micrófono.
+- **Sin internet y sin enviar audio a nadie.** El reconocimiento corre en el teléfono con Vosk (modelo pequeño en español, dentro de la APK). Dices «Colita», suena un pitido, dices la orden y Colita responde hablando.
+- **Órdenes con voz:** música, WhatsApp, llamadas (con confirmación hablada: «¿Llamo a mamá? Di sí o no»), contestar y cortar llamadas, cámara, alarma, temporizador, rutas, abrir apps, «qué hora es» y «qué día es hoy».
+- **Guía y estado en vivo** (Ajustes > Guía, permisos y estado): permisos que pide Android y Xiaomi, el último texto oído, la última orden, la respuesta y el nivel del micrófono.
+- Para abrir apps con la pantalla apagada Android exige «Mostrar sobre otras apps»; en Xiaomi además «Inicio automático», «Ventanas emergentes en segundo plano» y batería sin restricciones.
+- Límites: consume batería, el modelo pequeño entiende peor los títulos de canciones en inglés, WhatsApp abre el chat pero Enviar sigue siendo tu toque, y si usas el micrófono dentro de Colita la escucha en segundo plano se silencia mientras tanto.
+- Pruebas: el analizador de órdenes de voz es Java puro y se prueba en CI (`tests/run_java.sh`); la parte web con un teléfono simulado (`tests/v27.py`).
+
 ## Novedades v2.6: Colita maneja tu teléfono (solo APK Android)
 
 - **Música.** «Reproduce la canción X en YouTube Music» (o Spotify) le pide al reproductor que busque y suene la canción. Si la app solo abre su búsqueda, Colita lo avisa.

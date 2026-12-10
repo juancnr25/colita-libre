@@ -146,7 +146,7 @@ export function make(H) {
   const shown = n => '+' + String(n).replace(/(\d{2})(\d{3})(\d{3})(\d+)/, '$1 $2 $3 $4');
 
   async function loadC() { if (!st.contacts) st.contacts = (await H.kvGet('contacts')) || {}; return st.contacts; }
-  const saveC = () => H.kvSet('contacts', st.contacts);
+  const saveC = async () => { await H.kvSet('contacts', st.contacts); if (H.onContacts) H.onContacts(st.contacts); };
 
   async function perm(k) {
     if (N().hasPerm(k)) return true;

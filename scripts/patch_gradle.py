@@ -16,5 +16,17 @@ if "abiFilters" not in s:
     if not m: sys.exit('no encontré defaultConfig en build.gradle')
     ind = m.group(1) + '    '
     s = s[:m.end()] + f"{ind}ndk {{ abiFilters 'arm64-v8a' }}\n" + s[m.end():]
+if 'COLITA_KS' not in s:
+    # v2.7.3: firma explicita. Antes se confiaba en ~/.android/debug.keystore y Gradle generaba una clave nueva en cada compilacion.
+    m = re.search(r'^android\s*\{[ \t]*\n', s, re.M)
+    if not m: sys.exit('no encontre el bloque android en build.gradle')
+    blk = """    signingConfigs {
+        debug {
+            def colitaKs = System.getenv('COLITA_KS')
+            if (colitaKs) { storeFile file(colitaKs); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' }
+        }
+    }
+"""
+    s = s[:m.end()] + blk + s[m.end():]
 p.write_text(s, encoding='utf-8')
 print('build.gradle parchado:', p)

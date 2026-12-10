@@ -233,6 +233,20 @@ body.mode-texto #mic{display:none}
 @keyframes pulse{0%{box-shadow:0 0 0 0 var(--recglow)}100%{box-shadow:0 0 0 18px var(--recglow0)}}
 
 /* ---------- paneles ---------- */
+.ib{position:relative}
+@media(max-width:410px){header{gap:4px}header .ib{width:35px;height:35px;border-radius:11px}header .ib svg{width:19px;height:19px}header h1{gap:5px;font-size:19px}}
+.ibBadge{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:var(--amber);color:var(--onacc);font:700 11px/17px var(--mono);text-align:center;padding:0 4px}
+#tplStrip{display:flex;gap:7px;overflow-x:auto;padding:0 calc(12px + var(--sar)) 6px calc(12px + var(--sal));flex:none;scrollbar-width:none;align-items:center}
+#tplStrip[hidden]{display:none}
+#tplStrip::-webkit-scrollbar{display:none}
+#tplStrip span{font:12px var(--mono);color:var(--mut);flex:none}
+#tplStrip button{flex:none;border:1px solid var(--cyan);background:transparent;color:var(--cyan2);border-radius:16px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.remRow{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.remRow .t{flex:1;min-width:0}.remRow .t b{display:block;font-weight:600;overflow-wrap:anywhere}.remRow .t small{color:var(--mut);font-size:13px}
+.remRow.late .t small{color:var(--bad)}.remRow.done .t b{text-decoration:line-through;opacity:.55}
+.remRow .a{display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end;max-width:150px}
+.remRow .a button{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:6px 9px;font-size:13px}
+.tplF{margin-top:4px}
 .sheet{position:fixed;inset:0;z-index:20;background:var(--scrim);display:none;backdrop-filter:blur(4px)}
 .sheet.open{display:block}
 .card{position:absolute;left:0;right:0;bottom:0;max-height:calc(var(--app-h,100dvh) - var(--sat) - 12px);overflow-y:auto;overscroll-behavior:contain;
@@ -409,11 +423,13 @@ body.kb #toast{bottom:80px}
   <h1><span>Colita</span><small id="provBadge">sin configurar</small></h1>
   <button class="ib" id="btnVoice" aria-label="Voz de Colita" aria-pressed="true" title="Voz de Colita"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
   <button class="ib" id="btnPdf" aria-label="Herramientas PDF" title="Herramientas PDF"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></button>
+  <button class="ib" id="btnRem" aria-label="Recordatorios" title="Recordatorios"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="ibBadge" id="remDot" hidden>0</span></button>
   <button class="ib" id="btnHist" aria-label="Historial"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></button>
   <button class="ib" id="btnNew" aria-label="Nueva conversación"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   <button class="ib" id="btnSet" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 <div id="netBar" role="status" aria-live="polite" hidden></div>
+<div id="tplStrip" hidden><span>Plantillas</span><button data-t="ast">AST</button><button data-t="charla">Charla 5 min</button><button data-t="top">Redactar TOP</button><button data-t="correo">Correo de TOP</button><button data-t="reporte">Reporte diario</button><button data-t="incidente">Incidente</button></div>
 
 <nav id="modes"></nav>
 
@@ -559,6 +575,17 @@ body.kb #toast{bottom:80px}
   <div class="hint" id="saveHint"></div>
   <div class="hint" id="offHint" style="margin-top:6px"></div>
 
+  <h3>Copia de seguridad, firma y versión</h3>
+  <div class="hint" style="margin-top:0">La copia es un solo archivo .zip con tus conversaciones, tu perfil, la memoria, los recordatorios, tu firma y (si quieres) tus PDF. Sirve para pasar todo a otro teléfono o para no perderlo si desinstalas.</div>
+  <div class="sw"><span>Incluir mis PDF de «Mis PDF»</span><input type="checkbox" id="bkPdf" checked></div>
+  <div class="sw"><span>Incluir mis API keys (quien tenga el archivo podría usarlas; déjalo apagado si dudas)</span><input type="checkbox" id="bkKeys"></div>
+  <div class="btns"><button class="btn pri" id="bkOut">Guardar copia</button><button class="btn" id="bkIn">Restaurar copia</button></div>
+  <div class="hint" id="bkHint"></div>
+  <div class="btns"><button class="btn" id="sgEdit">Mi firma</button><button class="btn" id="sgDel" hidden>Borrar firma</button></div>
+  <div class="hint" id="sgHint"></div>
+  <div class="hint" id="verHint" style="margin-top:10px"></div>
+  <div class="btns" id="updRow" hidden><button class="btn" id="updBtn">Buscar actualización</button></div>
+
   <h3>API keys</h3>
   <div id="provFields"></div>
 
@@ -628,6 +655,30 @@ body.kb #toast{bottom:80px}
   <h2>Conversaciones <button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
   <div id="histList"></div>
 </div></div>
+
+<!-- Recordatorios -->
+<div class="sheet" id="remSheet"><div class="card">
+  <h2>Recordatorios <button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
+  <div id="remList"></div>
+  <label for="remText">Nuevo recordatorio</label>
+  <input type="text" id="remText" placeholder="Ej.: Revisar eslingas del muelle" autocomplete="off">
+  <label for="remAt">¿Cuándo?</label>
+  <input type="datetime-local" id="remAt" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:inherit">
+  <div class="hint">También puedes escribirle a Colita: «recuérdame mañana a las 8 revisar el EPP».</div>
+  <div class="btns"><button class="btn pri" id="remAdd">Agregar</button><button class="btn" id="remIcs">Añadir al calendario</button><button class="btn" id="remPerm" hidden>Activar avisos</button></div>
+  <div class="hint" id="remHint" style="margin-top:8px"></div>
+</div></div>
+
+<!-- Plantillas SST -->
+<div class="sheet" id="tplSheet"><div class="card">
+  <h2><span id="tplTitle">Plantilla</span> <button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
+  <div class="hint" id="tplDesc" style="margin:-6px 0 4px"></div>
+  <div id="tplBody"></div>
+  <div class="btns"><button class="btn pri" id="tplGo">Armar con Colita</button></div>
+  <div class="hint">Lo que falte lo marco como POR CONFIRMAR. Revisa siempre antes de firmar o enviar.</div>
+</div></div>
+
+<input type="file" id="bkFile" accept=".zip,application/zip" hidden>
 
 <!-- Bienvenida -->
 <div class="sheet" id="welSheet"><div class="card">
@@ -1093,7 +1144,7 @@ async function callAI(prov, system, history, onDelta, signal, opts = {}) {
   const push = t => { if (t) { full += t; onDelta(t); } };
 
   if (pv.kind === 'anthropic') {
-    const body = { model, max_tokens: effort === 'low' ? 1200 : 4000, system, messages: history, stream: true };
+    const body = { model, max_tokens: opts.big || effort !== 'low' ? 4000 : 1200, system, messages: history, stream: true };
     if (effort !== 'low') { body.thinking = { type: 'enabled', budget_tokens: effort === 'high' ? 3000 : 1500 }; }
     const go = b => fetch(pv.url, {
       method: 'POST', signal,
@@ -1390,7 +1441,15 @@ function smartGreeting() {
   }
   if (obj && moves.length < 2) moves.push(cut(S.mode === 'ingles' ? `Work on: ${obj}` : `Avancemos en: ${obj}`));
   for (const b of base) if (moves.length < 3) moves.push(b);
-  return { text, moves };
+  const rd = Rem.dueToday();
+  if (rd.length && S.mode !== 'ingles') {
+    const late = rd.filter(r => r.at < Date.now() - 3600e3).length;
+    text += ` Tienes ${rd.length} recordatorio${rd.length > 1 ? 's' : ''} para hoy${late ? ` (${late} ya vencido${late > 1 ? 's' : ''})` : ''}.`;
+    moves.unshift({ t: 'Ver mis recordatorios', a: { tipo: 'recordar_ver' } });
+  } else if (S.firstRun && Date.now() - (S.lastBackup || S.firstRun) > 14 * 86400e3 && S.mode !== 'ingles') {
+    moves.unshift({ t: 'Hacer una copia de seguridad', a: { tipo: 'copia' } });
+  }
+  return { text, moves: moves.slice(0, 4) };
 }
 
 async function newChat(greet = true) {
@@ -1413,7 +1472,7 @@ async function loadChat(id) {
   for (const m of c.messages) {
     if (m.card) { renderCard(m.card.id, m.card.extra); continue; }
     if (m.hidden) continue;
-    if (m.role === 'user') { const ue = addMsg('user', m.content, { chips: (m.files || []).map(r => FILES.find(f => f.ref === r)).filter(Boolean), imgs: m.files && m.files.length ? [] : m.img }); if (m.queued) tagQueued(ue, m); }
+    if (m.role === 'user') { const ue = addMsg('user', m.show || m.content, { chips: (m.files || []).map(r => FILES.find(f => f.ref === r)).filter(Boolean), imgs: m.files && m.files.length ? [] : m.img }); if (m.queued) tagQueued(ue, m); }
     else if (m.content) { const el = addMsg('bot', m.content); if (m.src) renderSources(el, m.src); m._el = el; }
   }
   const lastBot = [...c.messages].reverse().find(m => m.role === 'assistant');
@@ -1440,7 +1499,17 @@ async function send(text, attach = [], images = [], opts = {}) {
   Voice.unlock(); Speaker.stop();
   clearNext();
   // sin internet: lo que se puede resolver en el teléfono se resuelve en el teléfono
-  if (!redo && !Net.up && text) { const pool = attach.length ? attach : lastBatch(); if (pool.length) { const act = offlineIntent(text, pool); if (act) return localAct(text, act); } }
+  if (!redo && text) {
+    let pool = attach.length ? attach : lastBatch();
+    if (!attach.length) { const lf = FILES[FILES.length - 1]; if (lf && lf.type === 'pdf' && !pool.includes(lf) && fastIntent(text, [lf])) pool = [lf]; }   // "hazlo buscable" se refiere al último PDF que tienes a la vista
+    if (pool.length) {
+      const fa = fastIntent(text, pool);
+      if (fa && fa.tipo === 'tabla' && !Net.up) { toast('Para leer la tabla necesito internet. Mándame la orden cuando vuelva la señal.', 4500); return; }
+      if (fa) return localAct(text, fa);
+      if (!Net.up) { const act = offlineIntent(text, pool); if (act) return localAct(text, act); }
+    }
+    if (REM_TRIG.test(foldTxt(text)) || Rem.pending) { if (await tryReminder(text)) return; }
+  }
   const fb = backupProv(S.provider);
   if (!providerReady(S.provider) && !fb) { toast('Configura un proveedor de IA en Ajustes'); openSheet('setSheet'); return; }
 
@@ -1454,12 +1523,13 @@ async function send(text, attach = [], images = [], opts = {}) {
     // fotos adjuntas: una copia liviana para que Colita pueda verlas si se lo pides
     imgs = images.slice();
     for (const f of attach) if (f.type === 'img' && f.file && imgs.length < 3) { try { imgs.push(await toDataURL(f.file)); } catch (e) {} }
-    uel = addMsg('user', text, { chips: attach, imgs: images });
+    uel = addMsg('user', opts.show || text, { chips: attach, imgs: images });
     um = { role: 'user', content: text, ts: Date.now() };
+    if (opts.show) um.show = opts.show;
     if (attach.length) { um.files = attach.map(f => f.ref); um.note = '[Adjuntó: ' + attach.map(fileLine).join('; ') + ']'; }
     if (imgs.length) um.img = imgs;
     chat.messages.push(um);
-    if (!chat.title) chat.title = (text || attach.map(f => f.name).join(', ')).slice(0, 70);
+    if (!chat.title) chat.title = (opts.show || text || attach.map(f => f.name).join(', ')).slice(0, 70);
 
     // archivos sin indicación: Colita se adelanta y ofrece lo más probable al instante (funciona sin internet)
     if (attach.length && !text && !images.length) { quickFileMoves(attach); return; }
@@ -1468,6 +1538,7 @@ async function send(text, attach = [], images = [], opts = {}) {
   }
 
   const plan = planTurn(text || 'Mira esta foto.', attach, imgs);
+  if (opts.tpl && plan.depth === 'high') plan.depth = 'medium';
   if (plan.img && !plan.see) {
     const t = 'Para mirar fotos necesito un cerebro con vista, y Groq no la tiene. Agrega tu key gratis de Gemini en Ajustes y te digo todo lo que veo.';
     const e = addMsg('bot', t); emote('triste'); chat.messages.push({ role: 'assistant', content: t, ts: Date.now() });
@@ -1555,6 +1626,7 @@ async function send(text, attach = [], images = [], opts = {}) {
     if (applyMemory(raw)) happy();
     const acts = parseActions(raw);
     if (acts.length) await runActions(acts, el, am);
+    if (opts.tpl && !acts.length) renderTplActions(el, vis, opts.tpl);
   } else if (ok && !vis) {
     const acts = parseActions(raw);
     if (acts.length) { el.innerHTML = md('¡Listo!'); const am = { role: 'assistant', content: '¡Listo!', ts: Date.now(), prov: usedProv }; chat.messages.push(am); await runActions(acts, el, am); }
@@ -1989,12 +2061,14 @@ function renderModes() {
     if (b.dataset.m === S.mode) return;
     buzz(); if (Live.on) Live.stop(true); stopAll(); S.mode = b.dataset.m; saveS(); renderModes(); newChat();
   });
+  renderTplStrip();
 }
 
 /* ---------- paneles ---------- */
 function openSheet(id) {
   if (id === 'setSheet') fillSettings();
   if (id === 'histSheet') renderHist();
+  if (id === 'setSheet') fillExtras();
   $('#' + id).classList.add('open');
 }
 $$('.sheet').forEach(sh => sh.addEventListener('click', e => {
@@ -2003,6 +2077,11 @@ $$('.sheet').forEach(sh => sh.addEventListener('click', e => {
 }));
 $('#btnSet').onclick = () => { buzz(); openSheet('setSheet'); };
 $('#btnHist').onclick = () => { buzz(); openSheet('histSheet'); };
+$('#btnRem').onclick = () => { buzz(); openRem(); };
+$('#tplGo').onclick = () => { buzz(); runTpl(); };
+$('#remAdd').onclick = async () => { buzz(); const t = $('#remText').value.trim(), v = $('#remAt').value; if (!t) { toast('Escribe qué quieres recordar'); return; } const at = new Date(v).getTime(); if (!isFinite(at)) { toast('Elige día y hora'); return; } if (at < Date.now()) { toast('Esa hora ya pasó'); return; } await Rem.add(t, at); $('#remText').value = ''; renderRem(); toast('Anotado'); };
+$('#remIcs').onclick = () => { buzz(); remIcs(); };
+$('#remPerm').onclick = async () => { buzz(); try { const r = await Notification.requestPermission(); toast(r === 'granted' ? 'Avisos activados mientras Colita esté abierta' : 'No se activaron los avisos'); } catch (e) {} renderRem(); };
 $('#btnNew').onclick = () => { buzz(); if (Live.on) Live.stop(true); stopAll(); newChat(); };
 $$('#talk button').forEach(b => b.onclick = () => { buzz(); setTalk(b.dataset.t); });
 
@@ -2227,7 +2306,271 @@ async function saveMany(items) {
   let n = 0; for (const i of items) if (await saveBlob(i.blob, i.name, 'save')) n++;
   return n;
 }
-const pdfCtx = () => ({ toast, buzz, saveBlob, saveMany, getS: () => S, setS: (k, v) => { S[k] = v; saveS(); } });
+const pdfCtx = () => ({ toast, buzz, saveBlob, saveMany, getS: () => S, setS: (k, v) => { S[k] = v; saveS(); }, getProfile: () => P,
+  kv: { get: k => DB.get(k), set: (k, v) => DB.set(k, v) }, vision: visionCall });
+/* leer una foto con un modelo que ve (tablas, texto escrito a mano) */
+async function visionCall(prompt, urls) {
+  const prov = visionProv();
+  if (!prov) throw new Error('para leer fotos necesito Gemini, OpenAI o Anthropic en Ajustes (Groq no ve imágenes)');
+  if (!Net.up) throw new Error('necesito internet para leer la tabla');
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 70000);
+  try { return await callAI(prov, 'Respondes solo con JSON válido, sin explicaciones.', [{ role: 'user', content: prompt, images: urls }], () => {}, ctl.signal, { effort: 'low', big: true }); }
+  catch (e) { if (e && e.name === 'AbortError') throw new Error('tardó demasiado; prueba con una foto más pequeña'); throw e; }
+  finally { clearTimeout(t); }
+}
+
+/* =========================================================
+   v2.5 · extras: versión, recordatorios, plantillas, copia, compartir hacia Colita
+   ========================================================= */
+const APP_VERSION = '2.5.0';
+let exMod = null;
+const EX = async () => exMod || (exMod = await import('./extras.js'));
+const foldTxt = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const NLN = isNative ? plug('LocalNotifications') : null;
+const nid = id => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h) % 2147483000 + 1; };
+const plainMd = t => String(t || '').replace(/\*\*|__|`/g, '').replace(/^#{1,4}\s*/gm, '').replace(/^\s*[*]\s+/gm, '- ');
+
+/* ---------- recordatorios ---------- */
+const Rem = {
+  list: [], pending: null,
+  async load() { try { this.list = (await DB.get('reminders')) || []; } catch (e) { this.list = []; } },
+  save() { return DB.set('reminders', this.list); },
+  open() { return this.list.filter(r => !r.done).sort((a, b) => a.at - b.at); },
+  dueToday() { const end = new Date(); end.setHours(23, 59, 59, 999); return this.open().filter(r => r.at <= end.getTime()); },
+  async add(text, at) {
+    const r = { id: uid(), text: String(text || 'Recordatorio').slice(0, 200), at: +at, done: false, notified: false, made: Date.now() };
+    this.list.push(r); await this.save(); this.schedule(r); this.badge(); return r;
+  },
+  async schedule(r) {
+    if (!NLN || r.done || r.at <= Date.now()) return;
+    try {
+      let pm = await NLN.checkPermissions(); if (pm.display !== 'granted') pm = await NLN.requestPermissions();
+      if (pm.display !== 'granted') { toast('Activa los avisos de Colita en los ajustes del teléfono para que suene con la app cerrada', 6000); return; }
+      await NLN.schedule({ notifications: [{ id: nid(r.id), title: 'Colita', body: r.text, schedule: { at: new Date(r.at), allowWhileIdle: true } }] });
+    } catch (e) { /* sin plugin: queda el aviso con la app abierta */ }
+  },
+  async cancel(r) { if (NLN) { try { await NLN.cancel({ notifications: [{ id: nid(r.id) }] }); } catch (e) {} } },
+  async done(id, v = true) { const r = this.list.find(x => x.id === id); if (!r) return; r.done = v; await this.save(); if (v) this.cancel(r); else this.schedule(r); this.badge(); },
+  async snooze(id, ms = 3600e3) { const r = this.list.find(x => x.id === id); if (!r) return; await this.cancel(r); r.at = Math.max(Date.now(), r.at) + ms; r.notified = false; r.done = false; await this.save(); this.schedule(r); this.badge(); },
+  async del(id) { const r = this.list.find(x => x.id === id); if (!r) return; await this.cancel(r); this.list = this.list.filter(x => x.id !== id); await this.save(); this.badge(); },
+  badge() { const n = this.open().length; const d = $('#remDot'); d.hidden = !n; d.textContent = n > 9 ? '9+' : n; },
+  async tick() {
+    const now = Date.now(); let fired = 0;
+    for (const r of this.list) {
+      if (r.done || r.notified || r.at > now) continue;
+      r.notified = true; fired++;
+      const late = now - r.at > 10 * 60e3;
+      const msg = `Recordatorio: ${r.text}`;
+      if (typeof chat !== 'undefined' && chat && $('#chat')) { addMsg('bot', msg, { noSay: true }); chat.messages.push({ role: 'assistant', content: msg, ts: Date.now() }); chat.updated = Date.now(); DB.saveChat(chat); }
+      toast(msg, 7000); buzz(60); if (S.autoSpeak && !late) { try { Speaker.push(msg); } catch (e) {} }
+      if (!NLN && 'Notification' in window && Notification.permission === 'granted') { try { new Notification('Colita', { body: r.text, tag: r.id }); } catch (e) {} }
+    }
+    if (fired) { await this.save(); this.badge(); if ($('#remSheet').classList.contains('open')) renderRem(); }
+  }
+};
+function whenTxt(at) { return exMod ? exMod.fmtWhen(new Date(at)) : new Date(at).toLocaleString('es-PE', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); }
+async function renderRem() {
+  const X = await EX(); const box = $('#remList'); const all = Rem.list.slice().sort((a, b) => (a.done - b.done) || a.at - b.at);
+  const now = Date.now();
+  box.innerHTML = all.length ? all.map(r => `<div class="remRow${r.done ? ' done' : ''}${!r.done && r.at < now ? ' late' : ''}" data-id="${r.id}"><div class="t"><b>${esc(r.text)}</b><small>${r.done ? 'Hecho' : (r.at < now ? 'Vencido · ' : '') + esc(X.fmtWhen(new Date(r.at)))}</small></div><div class="a">${r.done ? '<button data-a="undo">Reabrir</button>' : '<button data-a="done">Hecho</button><button data-a="snz">+1 h</button>'}<button data-a="del">Borrar</button></div></div>`).join('')
+    : '<div class="hint">No tienes recordatorios. Escríbele a Colita «recuérdame mañana a las 8…» o agrega uno abajo.</div>';
+  box.querySelectorAll('.remRow').forEach(row => row.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
+    buzz(); const id = row.dataset.id, a = b.dataset.a;
+    if (a === 'done') await Rem.done(id); else if (a === 'undo') await Rem.done(id, false); else if (a === 'snz') { await Rem.snooze(id); toast('Pospuesto 1 hora'); } else if (a === 'del') await Rem.del(id);
+    renderRem();
+  }));
+  const hint = $('#remHint');
+  if (isNative) hint.textContent = 'En la app Android el aviso suena con la app cerrada. Android puede adelantarlo o retrasarlo uno o dos minutos para ahorrar batería.';
+  else if (IS_IOS) hint.textContent = 'En iPhone, una app web no puede sonar con la app cerrada. Colita te avisa si está abierta; para que suene siempre usa «Añadir al calendario».';
+  else hint.textContent = 'Colita te avisa mientras está abierta. Para que suene con la app cerrada usa «Añadir al calendario».';
+  const pm = $('#remPerm'); pm.hidden = isNative || !('Notification' in window) || Notification.permission !== 'default' || IS_IOS;
+}
+function dtLocal(d) { const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }
+function openRem() { renderRem(); const d = new Date(Date.now() + 3600e3); d.setMinutes(0, 0, 0); $('#remAt').value = dtLocal(d); openSheet('remSheet'); }
+async function remIcs(list) {
+  const X = await EX(); const l = (list || Rem.open()).filter(r => r.at > Date.now() - 86400e3);
+  if (!l.length) { toast('No hay recordatorios pendientes para el calendario'); return; }
+  await saveBlob(new Blob([X.makeIcs(l)], { type: 'text/calendar' }), l.length === 1 ? 'Recordatorio Colita.ics' : 'Recordatorios Colita.ics', 'share');
+}
+/* mensaje de Colita que no pasa por la IA */
+function botSay(text, chips) {
+  const el = addMsg('bot', text); emote('alegre'); if (S.autoSpeak) Speaker.push(text);
+  const am = { role: 'assistant', content: text, ts: Date.now() }; if (chips && chips.length) am.next = chips.map(c => typeof c === 'string' ? c : c.t);
+  chat.messages.push(am); if (chips && chips.length) renderNext(el, chips);
+  chat.updated = Date.now(); DB.saveChat(chat); setBadge(); return el;
+}
+const REM_TRIG = /\b(recuerdame|recuerda\s?me|recordarme|recordame|avisame|avisarme|recordatorio|no\s+me\s+dejes\s+olvidar|ponme\s+una?\s+alarma)\b/;
+async function tryReminder(text) {
+  const X = await EX(); const pend = Rem.pending;
+  let r = X.parseReminder(text);
+  if (!r && pend) { const r2 = X.parseReminder('recuerdame ' + text); if (r2 && r2.when) r = { text: pend, when: r2.when, assumed: r2.assumed }; }
+  if (!r) { Rem.pending = null; return false; }
+  Rem.pending = null;
+  clearNext(); Speaker.stop();
+  addMsg('user', text); chat.messages.push({ role: 'user', content: text, ts: Date.now() });
+  if (!chat.title) chat.title = text.slice(0, 70);
+  if (!r.text && !r.when) { Rem.pending = null; botSay('Claro. ¿Qué quieres que te recuerde y cuándo?'); return true; }
+  if (!r.text) { botSay('¿Qué quieres que te recuerde?'); Rem.pending = null; return true; }
+  if (!r.when) {
+    Rem.pending = r.text;
+    const at = h => { const d = new Date(); d.setHours(h, 0, 0, 0); if (d.getTime() < Date.now() + 600e3) d.setDate(d.getDate() + 1); return d.toISOString(); };
+    const inH = new Date(Date.now() + 3600e3).toISOString();
+    botSay(`¿Cuándo te aviso de «${r.text}»?`, [
+      { t: 'En 1 hora', a: { tipo: 'recordar', texto: r.text, cuando: inH } },
+      { t: 'Hoy a las 6 de la tarde', a: { tipo: 'recordar', texto: r.text, cuando: at(18) } },
+      { t: 'Mañana a las 8', a: { tipo: 'recordar', texto: r.text, cuando: (() => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); return d.toISOString(); })() } }]);
+    return true;
+  }
+  const rem = await Rem.add(r.text, r.when.getTime());
+  let say = `Anotado para ${X.fmtWhen(r.when)}: «${rem.text}».`;
+  if (r.assumed && r.assumed.hora) say += ' Como no dijiste la hora, la dejé a las 8:00 a. m.';
+  else if (r.assumed && r.assumed.dia) say += ' Lo tomé para el próximo momento que cae a esa hora.';
+  botSay(say, [{ t: 'Añadir al calendario', a: { tipo: 'recordar_ics', id: rem.id } }, { t: 'Ver mis recordatorios', a: { tipo: 'recordar_ver' } }]);
+  return true;
+}
+
+/* ---------- peticiones rápidas con archivos (online y sin internet) ---------- */
+function fastIntent(t, att) {
+  if (!att.length || /[?¿]/.test(t)) return null;
+  const s = foldTxt(t); const refs = att.map(f => f.ref), n = att.length;
+  const imgs = att.every(f => f.type === 'img'), pdfs = att.every(f => f.type === 'pdf');
+  if (!(imgs || pdfs)) return null;
+  if (/\b(excel|xlsx|planilla|tabla|hoja de calculo)\b/.test(s) && /(pasa|pasal|convier|conviert|saca|extrae|haz|hazlo|llev|pon|a excel|en excel)/.test(s)) return { tipo: 'tabla', archivos: refs };
+  if (n === 1 && /(buscable|seleccionable|copiable|\bocr\b|sacale el texto|saca(me)? el texto|extrae(le)? el texto|pasa(lo|la)? a texto|el texto de|copiar el texto|reconoce el texto)/.test(s))
+    return { tipo: 'ocr', archivo: refs[0], modo: /buscable|seleccionable|copiable|\bocr\b/.test(s) && pdfs ? 'buscable' : 'extraer' };
+  if (n === 1 && /\b(firma|firmalo|firmala|firmame|firmar|sella|sellalo|sellala|sellar|sello)\b/.test(s)) return { tipo: 'firmar', archivo: refs[0], sello: /sell/.test(s) };
+  return null;
+}
+
+/* ---------- plantillas SST ---------- */
+async function openTpl(id) {
+  const X = await EX(); const t = X.TEMPLATES.find(x => x.id === id); if (!t) return;
+  $('#tplTitle').textContent = t.name; $('#tplDesc').textContent = t.desc; $('#tplSheet').dataset.t = id;
+  $('#tplBody').innerHTML = t.fields.map(f => `<div class="tplF"><label for="tf_${f.k}">${esc(f.label)}${f.req ? ' *' : ''}</label>${f.long ? `<textarea id="tf_${f.k}" placeholder="${esc(f.ph || '')}" rows="3"></textarea>` : `<input type="text" id="tf_${f.k}" placeholder="${esc(f.ph || '')}" autocomplete="off">`}</div>`).join('');
+  openSheet('tplSheet'); setTimeout(() => { const i = $('#tplBody textarea, #tplBody input'); if (i) i.focus(); }, 80);
+}
+async function runTpl() {
+  const X = await EX(); const id = $('#tplSheet').dataset.t; const t = X.TEMPLATES.find(x => x.id === id); if (!t) return;
+  const v = {}; for (const f of t.fields) v[f.k] = ($('#tf_' + f.k).value || '').trim();
+  const miss = t.fields.find(f => f.req && !v[f.k]); if (miss) { toast('Falta: ' + miss.label); $('#tf_' + miss.k).focus(); return; }
+  if (!Net.up) { toast('Para armar la plantilla necesito internet; guarda tus datos y vuelve a intentar con señal', 5000); return; }
+  $('#tplSheet').classList.remove('open'); if (Live.on) Live.stop(true);
+  const first = v[t.fields[0].k].replace(/\s+/g, ' '); const label = `${t.name}: ${first.length > 70 ? first.slice(0, 68) + '…' : first}`;
+  send(t.build(v), [], [], { show: label, tpl: t.name });
+}
+function renderTplActions(el, text, name) {
+  const box = document.createElement('div'); box.className = 'next';
+  const mk = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = async () => { buzz(); try { await fn(); } catch (e) { toast('No pude: ' + (e.message || e), 3500); } }; box.appendChild(b); };
+  const txt = plainMd(text);
+  mk('Copiar', async () => { try { await navigator.clipboard.writeText(txt); } catch (e) { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } toast('Copiado'); });
+  mk('Guardar en PDF', async () => { const ops = await PDFX(); const e = await ops.textPdf('', txt, name); deliver(e, 'de la plantilla'); });
+  mk('Compartir', async () => { if (navigator.share) { try { await navigator.share({ text: txt }); } catch (e) { if (e.name !== 'AbortError') throw e; } } else { await navigator.clipboard.writeText(txt); toast('Copiado'); } });
+  el.after(box); scrollDown();
+}
+$$('#tplStrip button').forEach(b => b.onclick = () => { buzz(); openTpl(b.dataset.t); });
+function renderTplStrip() { $('#tplStrip').hidden = S.mode !== 'sst'; }
+
+/* ---------- copia de seguridad ---------- */
+async function backupExport(o = {}) {
+  const X = await EX(); toast('Preparando la copia…', 60000);
+  try {
+    const st = structuredClone(S); if (!o.keys) st.keys = {};
+    const chats = await DB.chats(); const sig = await DB.get('signature');
+    let pdfs = [];
+    if (o.pdf !== false) { const ops = await PDFX(); pdfs = (await ops.recent(100000)).map(f => ({ id: f.id, name: f.name, created: f.created, updated: f.updated, pages: f.pages, size: f.size, bytes: f.bytes })); }
+    const { blob, name, counts } = await X.buildBackup({ settings: st, profile: P, memory: M, chats, reminders: Rem.list, signature: sig || null }, pdfs, APP_VERSION);
+    await saveBlob(blob, name, 'save');
+    S.lastBackup = Date.now(); saveS(); fillExtras();
+    toast(`Copia lista: ${counts.chats} conversaciones, ${counts.pdfs} PDF`, 5000);
+    return true;
+  } catch (e) { toast('No pude hacer la copia: ' + (e.message || e), 5000); return false; }
+}
+async function backupImport(file) {
+  const X = await EX(); let bk;
+  try { bk = await X.readBackup(file); } catch (e) { toast(e.message, 5000); return false; }
+  const d = bk.doc; const nC = (d.chats || []).length, nP = (d.pdfs || []).length, nR = (d.reminders || []).length;
+  if (!confirm(`Copia del ${String(d.fecha || '').slice(0, 10)}: ${nC} conversaciones, ${nP} PDF y ${nR} recordatorios.\n\nSe suma a lo que ya tienes en este teléfono. Si una conversación está en los dos lados, se queda la más reciente. ¿Restaurar?`)) return false;
+  toast('Restaurando…', 120000);
+  try {
+    const cur = await DB.chats(); const byId = new Map(cur.map(c => [c.id, c])); let nc = 0;
+    for (const c of d.chats || []) { const e = byId.get(c.id); if (!e || (c.updated || 0) > (e.updated || 0)) { await DB.saveChat(c); nc++; } }
+    if (d.settings) {
+      const keys = { ...(d.settings.keys || {}) }; for (const [k, v] of Object.entries(S.keys || {})) if (v) keys[k] = v;
+      S = { ...S, ...d.settings, keys, lastBackup: S.lastBackup, firstRun: S.firstRun || d.settings.firstRun };
+      saveS();
+    }
+    if (d.profile) {
+      if (!P.name && d.profile.name) P.name = d.profile.name; if (!P.about && d.profile.about) P.about = d.profile.about;
+      const seen = new Set((P.facts || []).map(x => JSON.stringify(x))); for (const f of d.profile.facts || []) if (!seen.has(JSON.stringify(f))) P.facts.push(f);
+      saveP();
+    }
+    if (d.memory) {
+      for (const k of Object.keys(MODES)) { const b = d.memory[k]; if (!b) continue; const m = M[k] = { ...emptyMem(), ...M[k] };
+        for (const f of Object.keys(emptyMem())) { if (Array.isArray(m[f])) { const have = new Set(m[f]); for (const x of b[f] || []) if (!have.has(x)) m[f].push(x); } else if (!m[f] && b[f]) m[f] = b[f]; } }
+      saveM();
+    }
+    const have = new Set(Rem.list.map(r => r.id)); for (const r of d.reminders || []) if (!have.has(r.id)) { Rem.list.push(r); Rem.schedule(r); } await Rem.save(); Rem.badge();
+    if (d.signature && !(await DB.get('signature'))) await DB.set('signature', d.signature);
+    let np = 0;
+    if (nP) { const ops = await PDFX(); for (const f of d.pdfs) { const bytes = await bk.pdfBytes(f.id); if (bytes && await ops.importEntry({ id: f.id, name: f.name, created: f.created, updated: f.updated, pages: f.pages, size: bytes.byteLength, bytes })) np++; } }
+    toast(`Listo: ${nc} conversaciones y ${np} PDF nuevos. Reiniciando…`, 3500);
+    setTimeout(() => location.reload(), 1600); return true;
+  } catch (e) { toast('No pude restaurar: ' + (e.message || e), 6000); return false; }
+}
+async function fillExtras() {
+  const lb = S.lastBackup; const days = lb ? Math.floor((Date.now() - lb) / 86400e3) : null;
+  $('#bkHint').textContent = lb ? `Última copia: ${new Date(lb).toLocaleDateString('es-PE', { day: 'numeric', month: 'long' })} (${days === 0 ? 'hoy' : 'hace ' + days + ' día' + (days === 1 ? '' : 's')}).` : 'Todavía no hiciste ninguna copia.';
+  const has = await DB.get('signature'); $('#sgDel').hidden = !has; $('#sgEdit').textContent = has ? 'Cambiar mi firma' : 'Crear mi firma';
+  $('#sgHint').textContent = has ? 'Tu firma está guardada solo en este teléfono. Se usa desde «Firmar y sellar» en Mis PDF.' : 'Dibújala una vez con el dedo y la usas en cualquier PDF.';
+  $('#verHint').textContent = `Colita v${APP_VERSION}${isNative ? ' · app Android' : ''}`; $('#updRow').hidden = !isNative;
+}
+$('#bkOut').onclick = () => { buzz(); backupExport({ pdf: $('#bkPdf').checked, keys: $('#bkKeys').checked }); };
+$('#bkIn').onclick = () => { buzz(); $('#bkFile').click(); };
+$('#bkFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) backupImport(f); };
+$('#sgEdit').onclick = async () => { buzz(); const ok = await (await PDFX()).sigEdit(); if (ok) { toast('Firma guardada'); fillExtras(); } };
+$('#sgDel').onclick = async () => { buzz(); if (confirm('¿Borrar tu firma guardada?')) { await DB.set('signature', null); fillExtras(); toast('Firma borrada'); } };
+
+/* ---------- aviso de versión nueva ---------- */
+async function checkUpdate(manual) {
+  if (!isNative) return;
+  const X = await EX();
+  if (!manual && S.updCheck && Date.now() - S.updCheck < 20 * 3600e3) return;
+  const r = await X.latestRelease();
+  S.updCheck = Date.now(); saveS();
+  if (!r) { if (manual) toast('No pude consultar. Revisa tu conexión.', 3500); return; }
+  if (X.newer(r.version, APP_VERSION)) {
+    const el = addMsg('bot', `Hay una versión nueva de Colita (v${r.version}). Tú tienes la v${APP_VERSION}.`, { noSay: true });
+    const b = document.createElement('a'); b.className = 'upBtn'; b.href = r.url; b.target = '_blank'; b.rel = 'noopener'; b.textContent = 'Descargar actualización'; b.style.display = 'inline-block'; b.style.textDecoration = 'none'; el.appendChild(b); scrollDown();
+  } else if (manual) toast(`Ya tienes la última versión (v${APP_VERSION})`, 3000);
+}
+$('#updBtn').onclick = () => { buzz(); checkUpdate(true); };
+
+/* ---------- recibir archivos compartidos desde otras apps ---------- */
+async function takeShared() {
+  const files = [];
+  try {   // PWA: el service worker guarda lo recibido en un caché
+    const u = new URL(location.href);
+    if (u.searchParams.has('shared') && 'caches' in window) {
+      const c = await caches.open('colita-share'); const keys = await c.keys();
+      for (const k of keys) { const r = await c.match(k); if (!r) continue; const blob = await r.blob(); files.push(new File([blob], decodeURIComponent(r.headers.get('x-name') || 'archivo'), { type: blob.type || r.headers.get('content-type') || '' })); await c.delete(k); }
+      u.searchParams.delete('shared'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
+    }
+  } catch (e) {}
+  try {   // APK: MainActivity deja los archivos en una carpeta y avisa
+    if (isNative && window.ColitaShare) {
+      const list = JSON.parse(window.ColitaShare.take() || '[]');
+      for (const it of list) {
+        try { const r = await fetch(CAP.convertFileSrc('file://' + it.path)); const blob = await r.blob(); files.push(new File([blob], it.name || 'archivo', { type: it.type || blob.type || '' })); } catch (e) {}
+      }
+    }
+  } catch (e) {}
+  if (!files.length) return;
+  if (Live.on) Live.stop(true);
+  toast(`Recibí ${files.length} archivo${files.length > 1 ? 's' : ''} desde otra app`, 3000);
+  attachFiles(files);
+}
+window.__colitaShare = () => takeShared();
+
 async function PDFX() { if (!pdfMod) pdfMod = await import('./pdf-tools.js'); pdfMod.init(pdfCtx()); return pdfMod.ops; }
 const TYPE_ES = { pdf: 'PDF', img: 'imagen', word: 'Word', ppt: 'PowerPoint', excel: 'Excel', text: 'texto', cloud: 'formato antiguo', unknown: 'formato desconocido' };
 const kb = b => !b ? '' : b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
@@ -2287,6 +2630,10 @@ Acciones posibles:
 {"tipo":"numerar","archivo":"A1","formato":"n|pn|pnt|nt","posicion":"bc|br|tr","saltar_caratula":false} (n="1", pn="Página 1", pnt="Página 1 de 9", nt="1 / 9"; bc abajo centro, br abajo derecha, tr arriba derecha).
 {"tipo":"renombrar","archivo":"R1","nombre":"…"}
 {"tipo":"editar","archivo":"R1","pagina":2} abre el editor para que escriba, firme, tape, resalte o cambie texto con sus dedos.
+{"tipo":"tabla","archivos":["A1"],"nombre":"…"} lee la tabla de una foto o PDF con visión y deja que la revise y baje en Excel (necesita internet y un cerebro que vea).
+{"tipo":"ocr","archivo":"A1","modo":"buscable|extraer"} lee el texto de una foto o un PDF escaneado, en el teléfono y sin internet. "buscable" deja el PDF con texto seleccionable; "extraer" muestra el texto para copiarlo.
+{"tipo":"firmar","archivo":"R1","sello":true} abre la pantalla para poner su firma (y un sello con nombre, cargo y fecha) donde él toque.
+{"tipo":"recordar","texto":"…","cuando":"2026-12-10T08:00"} guarda un recordatorio con aviso. "cuando" va en hora local, formato AAAA-MM-DDTHH:MM, calculado desde la fecha y hora de hoy.
 
 Reglas de archivos:
 - Páginas: "3", "1-3,5", "8-fin", "fin" (la última), "todas".
@@ -2419,7 +2766,38 @@ async function runActions(acts, el, am) {
         for (const fe of pdfs) { deliver(await ops.scan(await pdfOf(fe, prog), a.efecto || 'mejorado', !!a.recorte, prog)); delivered++; }
         continue;
       }
+      if (tipo === 'recordar' || tipo === 'recordar_ics' || tipo === 'recordar_ver') {
+        if (tipo === 'recordar_ver') { openRem(); notes.push('(Abrí la lista de recordatorios)'); continue; }
+        const X = await EX();
+        if (tipo === 'recordar_ics') { const r = Rem.list.find(x => x.id === a.id); if (!r) throw new Error('ese recordatorio ya no existe'); await remIcs([r]); continue; }
+        const at = new Date(a.cuando).getTime(); if (!isFinite(at)) throw new Error('no entendí cuándo; dime día y hora');
+        if (at < Date.now() - 60000) throw new Error('esa hora ya pasó');
+        const txt = String(a.texto || '').trim() || 'Recordatorio'; Rem.pending = null;
+        const r = await Rem.add(txt, at); const m = `Anotado para ${X.fmtWhen(new Date(at))}: «${r.text}».`;
+        addMsg('note', m); notes.push('(' + m + ')'); continue;
+      }
+      if (tipo === 'copia') { await backupExport({ pdf: true, keys: false }); continue; }
+      if (tipo === 'tabla') {
+        const fes = many(allOf(a.archivos || (a.archivo ? [a.archivo] : null))); const items = [];
+        for (const fe of fes) { if (fe.type !== 'pdf' && fe.type !== 'img') throw new Error(`«${fe.name}» no es foto ni PDF`); items.push(await entryOf(fe)); }
+        await ops.table(items, a.nombre || (fes[0] && fes[0].name.replace(/\.[^.]+$/, '')), prog);
+        notes.push('(Mostré la tabla leída para que la revise y la baje en Excel)'); continue;
+      }
       const fe = one(a.archivo);
+      if (tipo === 'ocr') {
+        if (fe.type === 'img') { const file = fe.file || await entryOf(fe); const txt = await ops.imageText(file); ops.showText(fe.name, txt || '(No encontré texto legible)'); notes.push('(Mostré el texto leído de la foto)'); continue; }
+        const f0 = await pdfOf(fe, prog);
+        if (a.modo === 'buscable') {
+          const r = await ops.ocr(f0, 'buscable', prog);
+          if (r.entry) { deliver(r.entry, 'ahora se puede buscar y copiar'); delivered++; } else { const t = r.skipped ? 'Ese PDF ya tiene texto, no hizo falta.' : 'No encontré páginas para leer.'; addMsg('note', t); notes.push('(' + t + ')'); }
+        } else { const r = await ops.textFor(f0, prog); ops.showText(f0.name, r.text || '(No encontré texto legible)'); notes.push('(Mostré el texto del PDF)'); }
+        continue;
+      }
+      if (tipo === 'firmar') {
+        const f0 = await pdfOf(fe, prog); const r = await ops.sign(f0, { stamp: !!a.sello, prog });
+        if (r && r.entry) { deliver(r.entry, 'firmado'); delivered++; } else notes.push('(Canceló la firma)');
+        continue;
+      }
       if (tipo === 'renombrar') {
         const f = await pdfOf(fe, prog); await ops.rename(f, a.nombre || f.name);
         fe.name = f.name; chat.files = FILES.map(({ file, ...r }) => r);
@@ -2841,9 +3219,16 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && Cam
   const last = (await DB.chats()).filter(c => c.mode === S.mode && c.messages.length).sort((a, b) => b.updated - a.updated)[0];
   if (last && Date.now() - last.updated < 12 * 3600e3) await loadChat(last.id); else await newChat();
   Net.init();
+  if (!S.firstRun) { S.firstRun = Date.now(); saveS(); }
+  await Rem.load(); Rem.badge(); Rem.tick(); setInterval(() => Rem.tick(), 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { Rem.tick(); takeShared(); } });
+  takeShared(); setTimeout(() => checkUpdate(false), 6000);
+  if (NAPP && NAPP.addListener) { try { NAPP.addListener('resume', () => { takeShared(); Rem.tick(); }); } catch (e) {} }
   if (!P.name) openSheet('welSheet');
   if (!isNative && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    const had = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('Colita se actualizó. Cierra y vuelve a abrirla para usar la versión nueva.', 7000); });
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { setHands(false); Rec.abort(); if (Live.on) Live.stop(true); } });
 })();

@@ -1695,6 +1695,7 @@ async function importPdfs(fs) {
 async function fileMenu(f) {
   const a = await menu(f.name, [['open', 'Abrir y editar páginas'], ['ren', 'Renombrar'], ['cut', 'Cortar por páginas'],
     ['view', 'Ver con zoom'], ['cmp', 'Comprimir'], ['num', 'Numerar páginas'], ['scan', 'Efecto de escaneo'],
+    ['sign', 'Firmar y sellar'], ['ocr', 'Texto (OCR): buscable o extraer'], ['xls', 'Pasar tabla a Excel'],
     ['save', 'Guardar en el teléfono'], ['share', 'Compartir'], ['dup', 'Duplicar'], ['del', 'Eliminar', 'danger']]);
   if (!a) return;
   if (a === 'open') return openEditor(f.id);
@@ -1703,6 +1704,9 @@ async function fileMenu(f) {
   if (a === 'cmp') return compressFile(f);
   if (a === 'num') return numberFile(f);
   if (a === 'scan') return scanFile(f);
+  if (a === 'sign') return signFile(f);
+  if (a === 'ocr') return ocrFile(f);
+  if (a === 'xls') return tableFile(f);
   if (a === 'view') return viewer({ title: f.name, bytes: f.bytes });
   if (a === 'save' || a === 'share') return ctx.saveBlob(new Blob([f.bytes], { type: 'application/pdf' }), f.name, a);
   if (a === 'dup') { await addToLibrary(f.bytes, baseName(f.name) + ' copia'); return renderLib(); }
@@ -1916,6 +1920,7 @@ async function numberBytes(src, o) {
 
 /* ---------- diálogos propios (funcionan igual en la APK) ---------- */
 function dialog(html, onMount) {
+  ensureCss();
   return new Promise(res => {
     const d = document.createElement('div'); d.className = 'pxDlg';
     d.innerHTML = `<div class="box">${html}</div>`; document.body.appendChild(d);
@@ -2720,6 +2725,46 @@ async function scanPdfBytes(src, efecto, recorte, prog = () => {}) {
   try { pj.loadingTask ? pj.loadingTask.destroy() : pj.cleanup(); } catch (e) {}
   return out.save({ useObjectStreams: true });
 }
+let proApi = null;
+async function pro() {
+  if (!proApi) {
+    const m = await import('./pdf-pro.js');
+    proApi = m.make({ ctx: () => ctx, need, pdfjsDoc, saveOut, dialog, menu, esc, whiteCanvas, canvasToJpg, placeOn, baseName, fmtSize, degrees: a => window.PDFLib.degrees(a) });
+  }
+  return proApi;
+}
+const progMsg = t => toast(t + '…', 600000);
+async function ocrFile(f) {
+  const a = await menu('Texto del PDF', [['find', 'Hacerlo buscable (conserva el PDF y agrega el texto)'], ['txt', 'Extraer el texto para copiarlo']]);
+  if (!a) return;
+  try {
+    const P = await pro();
+    if (a === 'find') {
+      const r = await P.searchable(f, {}, progMsg);
+      if (!r.entry) { toast(r.skipped ? 'Ese PDF ya tiene texto; no hizo falta' : 'No encontré páginas para leer', 4000); return; }
+      toast(`Listo: ${r.words} palabras leídas en ${r.added} página${r.added > 1 ? 's' : ''}`, 4500); if (ui.tab === 'lib') renderLib();
+    } else {
+      const r = await P.pdfText(f, {}, progMsg); toast('Listo', 1500); await showText(f.name, r.text);
+    }
+  } catch (e) { toast('No pude leer el texto: ' + (e.message || e), 5000); }
+}
+function showText(title, text) {
+  return dialog(`<h3>${esc(title)}</h3><textarea class="pxField" id="txOut" style="height:46vh;width:100%;box-sizing:border-box;font-size:13px;line-height:1.4"></textarea>
+    <div class="pxRow" style="flex-wrap:wrap"><button class="btn" data-x>Cerrar</button><button class="btn" data-cp>Copiar</button><button class="btn" data-sv>Guardar .txt</button><button class="btn pri" data-pdf>Guardar en PDF</button></div>`, (d, done) => {
+    const ta = d.querySelector('#txOut'); ta.value = text;
+    d.querySelector('[data-x]').onclick = () => done(null);
+    d.querySelector('[data-cp]').onclick = async () => { buzz(); try { await navigator.clipboard.writeText(ta.value); toast('Copiado'); } catch (e) { ta.select(); document.execCommand('copy'); toast('Copiado'); } };
+    d.querySelector('[data-sv]').onclick = async () => { buzz(); await ctx.saveBlob(new Blob([ta.value], { type: 'text/plain' }), cleanName(baseName(title)) .replace(/\.pdf$/i, '') + '.txt', 'save'); };
+    d.querySelector('[data-pdf]').onclick = async () => { buzz(); try { const P = await pro(); const e = await P.textPdf('', ta.value, baseName(title) + ' texto'); toast('Guardado en Mis PDF: ' + e.name, 3500); done(null); } catch (er) { toast('No pude crear el PDF: ' + er.message, 4000); } };
+  });
+}
+async function signFile(f) {
+  try { const P = await pro(); const r = await P.signFlow(f, { prog: progMsg }); if (r && r.entry) { toast(`Firmado: ${r.entry.name}`, 4000); if (ui.tab === 'lib') renderLib(); } }
+  catch (e) { toast('No pude firmar: ' + (e.message || e), 5000); }
+}
+async function tableFile(f) {
+  try { const P = await pro(); await P.tableFlow([f], baseName(f.name), progMsg); toast('', 1); } catch (e) { toast('No pude pasarlo a Excel: ' + (e.message || e), 5500); }
+}
 async function scanFile(f) {
   const ef = await menu('Efecto de escaneo', [['mejorado', 'Mejorado: fondo limpio, colores vivos'], ['bn', 'Blanco y negro: texto nítido, sin sombras'], ['original', 'Original: solo recortar y enderezar']]);
   if (!ef) return;
@@ -2761,6 +2806,7 @@ export const ops = {
   kindOf, KIND_LABEL, fmtSize, baseName, cleanName, fitUnder, AUTO_FROM, AUTO_MAX,
   async get(id) { await Store.open(); return Store.get(id); },
   async recent(n = 8) { await Store.open(); return (await Store.all()).sort((a, b) => b.updated - a.updated).slice(0, n); },
+  async importEntry(e) { await Store.open(); if (await Store.get(e.id)) return false; await Store.put(e); return true; },
   async importPdf(file) { return addToLibrary(new Uint8Array(await file.arrayBuffer()), baseName(file.name)); },
 
   /* items: File o entrada de la biblioteca */
@@ -2858,6 +2904,17 @@ export const ops = {
     } catch (e) { return ''; }
   },
   save(f, mode) { return ctx.saveBlob(new Blob([f.bytes], { type: 'application/pdf' }), f.name, mode); },
+  /* v2.5: OCR local, firma y sello, tablas a Excel, texto a PDF */
+  async ocr(f, modo = 'buscable', prog = () => {}) { const P = await pro(); if (/extra|texto|copi/i.test(modo) && !/buscable/i.test(modo)) return { text: (await P.pdfText(f, {}, prog)).text }; const r = await P.searchable(f, {}, prog); return r; },
+  async imageText(file) { return (await pro()).imageText(file); },
+  async textFor(f, prog = () => {}) { return (await pro()).pdfText(f, {}, prog); },
+  showText,
+  async sign(f, o = {}) { return (await pro()).signFlow(f, o); },
+  async table(items, name, prog = () => {}) { return (await pro()).tableFlow(items, name, prog); },
+  async textPdf(title, text, name) { return (await pro()).textPdf(title, text, name); },
+  async sigStatus() { return (await pro()).hasSig(); },
+  async sigClear() { return (await pro()).clearSig(); },
+  async sigEdit() { const P = await pro(); const u = await P.sigPad(); if (u && ctx.kv) await ctx.kv.set('signature', u); return !!u; },
   /* efecto de escáner sobre un PDF de la biblioteca */
   async scan(f, efecto, recorte = false, prog = () => {}) {
     const ef = EFECTO(efecto); if (ef === 'none') throw new Error('dime qué efecto quieres: original, blanco y negro o mejorado');

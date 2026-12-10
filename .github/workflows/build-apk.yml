@@ -9,7 +9,23 @@ permissions:
   contents: write
 
 jobs:
+  test:
+    name: Pruebas automáticas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar herramientas de prueba
+        run: pip install playwright pillow openpyxl
+      - name: Correr pruebas (offline, guardado, recordatorios, plantillas, OCR, firma, copia)
+        run: python3 tests/run_all.py
+        env:
+          CHROME: /usr/bin/google-chrome
+
   apk:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -82,6 +98,7 @@ jobs:
         run: |
           TAG=apk-latest
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          VER=$(node -p "require('./package.json').version")
           gh release create "$TAG" Colita.apk --target "$GITHUB_SHA" --latest \
-            --title "Colita APK (${GITHUB_SHA::7})" \
-            --notes "Compilada desde ${GITHUB_SHA::7}. Firma: ${FIRMA}"
+            --title "Colita v${VER} (${GITHUB_SHA::7})" \
+            --notes "Colita v${VER}. Compilada desde ${GITHUB_SHA::7}. Firma: ${FIRMA}"

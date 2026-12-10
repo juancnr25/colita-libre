@@ -65,7 +65,7 @@ public class WakeService extends Service {
             o.put("running", running); o.put("state", state); o.put("heard", heard); o.put("last", last); o.put("reply", reply);
             o.put("err", err); o.put("wakeMode", wakeMode); o.put("model", modelInfo); o.put("level", level);
             o.put("age", beat == 0 ? -1 : (int) (SystemClock.elapsedRealtime() - beat)); o.put("wakes", wakes);
-            o.put("learning", learning); o.put("learnLog", learnLog); o.put("phrases", phrases);
+            o.put("gain", Math.round(curGain * 10) / 10.0); o.put("learning", learning); o.put("learnLog", learnLog); o.put("phrases", phrases);
             return o.toString();
         } catch (Throwable t) { return "{}"; }
     }
@@ -90,6 +90,8 @@ public class WakeService extends Service {
     private VoiceCommands.Cmd pend;
     private String pendNumber = "", pendName = "";
     private int uid = 0;
+    private float gain = 6f, peakEma = 1500f;
+    static volatile float curGain = 6f;
     private final HashSet<String> vocab = new HashSet<String>();
     private final ArrayList<String> learnedNow = new ArrayList<String>();
     private long learnEnd = 0;
@@ -254,7 +256,7 @@ public class WakeService extends Service {
         long sum = 0; int c = 0;
         for (int i = 0; i + 1 < n; i += 2) { int v = (short) ((b[i] & 0xff) | (b[i + 1] << 8)); sum += (long) v * v; c++; }
         if (c == 0) return 0;
-        return (int) Math.min(100, Math.sqrt(sum / (double) c) / 150.0);
+        return (int) Math.min(100, Math.sqrt(sum / (double) c) / 40.0);
     }
 
     private static long now() { return SystemClock.elapsedRealtime(); }
@@ -323,6 +325,8 @@ public class WakeService extends Service {
                 int n = rec.read(buf, 0, buf.length);
                 if (n <= 0) { if (n < 0) { err = "micrófono: error " + n; try { Thread.sleep(400); } catch (InterruptedException e) { } } continue; }
                 long t = now(); beat = t; level = rms(buf, n);
+                int pk = VoiceCommands.amplify(buf, n, gain);
+                peakEma = Math.max(pk, peakEma * 0.97f); gain = VoiceCommands.gainFor(peakEma); curGain = gain;
                 if (speaking && t - speakStart > 15000) speaking = false;
                 if (speaking || t < quietUntil) { ring.clear(); continue; }
 
@@ -392,7 +396,7 @@ public class WakeService extends Service {
         if (t == null || t.isEmpty()) return false;
         String f = VoiceCommands.fold(t);
         if (strictWake) return !f.replace("[unk]", " ").trim().isEmpty();
-        return f.matches(".*\\b(colita|colitas|cola ita|coli ta|colida|colica)\\b.*");
+        return VoiceCommands.isWakeWord(f);
     }
 
     private void resetToWake() {
@@ -406,8 +410,8 @@ public class WakeService extends Service {
         if (text == null || text.trim().isEmpty()) { beep(ToneGenerator.TONE_PROP_NACK); resetToWake(); return; }
         last = text; heard = text;
         if (wasTime && pend != null) { followTime(text); return; }
-        VoiceCommands.Cmd c = VoiceCommands.parse(text, Calendar.getInstance());
-        if (c == null) { say("No entendí esa orden."); resetToWake(); return; }
+        VoiceCommands.Cmd c = VoiceCommands.parseLoose(text, Calendar.getInstance());
+        if (c == null) { String h = text.length() > 70 ? text.substring(0, 70) : text; say("Oí: " + h + ". No sé qué hacer con eso."); resetToWake(); return; }
         try { run(c); } catch (Throwable t) { err = "orden: " + t.getClass().getSimpleName() + " " + t.getMessage(); say("No pude hacerlo."); resetToWake(); }
     }
 

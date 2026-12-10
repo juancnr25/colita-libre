@@ -76,6 +76,21 @@ public class VoiceTest {
         eq("no", VoiceCommands.yesNo("no mejor no"), 0);
         eq("ruido", VoiceCommands.yesNo("el carro pasó"), -1);
         eq("app wasap", VoiceCommands.appName("wasap"), "whatsapp");
+        // palabra de llamado y órdenes con ruido al inicio
+        for (String w : new String[]{"colita", "cola ita", "coli ta", "colida", "colitas", "co lita", "oye cola", "colina", "coleta", "con lita"}) eq("wake: " + w, VoiceCommands.isWakeWord(w), true);
+        for (String w : new String[]{"cosita", "comida", "casita", "color", "qué hora es", "cuando llegues", "", "la fila del banco es larga y lenta"}) eq("no wake: " + w, VoiceCommands.isWakeWord(w), false);
+        eq("ruido inicial: cuando colita qué hora es", p("cuando colita qué hora es", now), "hora");
+        eq("ruido inicial: la cola ita llama a mamá", p("la cola ita llama a mamá", now), "null");
+        eq("loose: la cola ita llama a mamá", VoiceCommands.parseLoose("la cola ita llama a mamá", now).type, "llamar");
+        eq("loose: sin orden sigue siendo null", VoiceCommands.parseLoose("el carro pasó por la calle", now), null);
+        eq("loose: orden limpia", VoiceCommands.parseLoose("qué hora es", now).type, "hora");
+        byte[] b = new byte[]{(byte) 0xE8, 0x03, (byte) 0x18, (byte) 0xFC, (byte) 0xFF, 0x7F};   // 1000, -1000, 32767
+        int pk = VoiceCommands.amplify(b, 6, 4f);
+        eq("amplify: pico original", pk, 32767);
+        eq("amplify: x4", ((short) ((b[0] & 0xff) | (b[1] << 8))) + "|" + ((short) ((b[2] & 0xff) | (b[3] << 8))) + "|" + ((short) ((b[4] & 0xff) | (b[5] << 8))), "4000|-4000|32767");
+        eq("gain: voz baja sube", VoiceCommands.gainFor(1500f), 6f);
+        eq("gain: tope 10", VoiceCommands.gainFor(100f), 10f);
+        eq("gain: piso 2", VoiceCommands.gainFor(30000f), 2f);
         System.out.println("\n" + (total - bad) + "/" + total + " bien");
         System.exit(bad == 0 ? 0 : 1);
     }

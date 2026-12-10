@@ -341,3 +341,6 @@ En cualquier modo, tocar a la gatita la calla.
 
 ### v2.7.1 · Enseñarle tu voz
 El modelo de voz pequeño no trae la palabra «colita». En Ajustes > Guía, toca «Enseñarle mi voz» y di «Colita» cinco veces: Colita guarda cómo te oye Android y desde entonces responde solo a esas formas. «Olvidar lo aprendido» las borra.
+
+### v2.7.2 · Más sensible
+Amplificación automática del micrófono (×2 a ×10), «Colita» reconocida por parecido (cola, cola ita, coli ta…), y las órdenes ignoran hasta 3 palabras sueltas al inicio. Si no entiende, Colita dice qué oyó.

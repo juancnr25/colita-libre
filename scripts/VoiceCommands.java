@@ -238,6 +238,60 @@ public final class VoiceCommands {
     }
 
     /* "si", "dale", "claro"... -> 1; "no", "cancela"... -> 0; otra cosa -> -1 */
+    /* ---- palabra de llamado «colita», tolerante a como la escribe el modelo de voz ---- */
+    private static int lev(String a, String b) {
+        int[] prev = new int[b.length() + 1], cur = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) prev[j] = j;
+        for (int i = 1; i <= a.length(); i++) {
+            cur[0] = i;
+            for (int j = 1; j <= b.length(); j++) cur[j] = Math.min(Math.min(cur[j - 1], prev[j]) + 1, prev[j - 1] + (a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1));
+            int[] t = prev; prev = cur; cur = t;
+        }
+        return prev[b.length()];
+    }
+
+    public static boolean isWakeWord(String text) {
+        if (text == null) return false;
+        String[] tk = words(fold(text).replaceAll("[^a-z0-9\\s]", " ").trim());
+        for (int i = 0; i < tk.length; i++) {
+            String w = tk[i];
+            if (w.length() >= 4 && (w.startsWith("col") || w.startsWith("kol") || w.startsWith("cul")) && lev(w, "colita") <= 2) return true;
+            if (i + 1 < tk.length) {
+                String j = w + tk[i + 1];
+                if (j.length() >= 5 && j.startsWith("co") && lev(j, "colita") <= 2) return true;
+            }
+        }
+        return false;
+    }
+
+    /* como parse, pero si el modelo metió palabras sueltas al inicio («cuando colita qué hora es») las va quitando */
+    public static Cmd parseLoose(String text, Calendar now) {
+        Cmd c = parse(text, now);
+        if (c != null) return c;
+        String[] tk = words(text == null ? "" : text);
+        for (int drop = 1; drop <= 3 && drop < tk.length; drop++) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = drop; i < tk.length; i++) sb.append(i > drop ? " " : "").append(tk[i]);
+            c = parse(sb.toString(), now);
+            if (c != null) return c;
+        }
+        return null;
+    }
+
+    /* amplificación digital: el micrófono de algunos Xiaomi entrega la voz muy baja */
+    public static float gainFor(float peakEma) { return Math.max(2f, Math.min(10f, 9000f / Math.max(300f, peakEma))); }
+
+    public static int amplify(byte[] b, int n, float gain) {
+        int peak = 0;
+        for (int i = 0; i + 1 < n; i += 2) {
+            int v = (short) ((b[i] & 0xff) | (b[i + 1] << 8));
+            int a = Math.abs(v); if (a > peak) peak = a;
+            int o = Math.round(v * gain); if (o > 32767) o = 32767; if (o < -32768) o = -32768;
+            b[i] = (byte) (o & 0xff); b[i + 1] = (byte) ((o >> 8) & 0xff);
+        }
+        return peak;
+    }
+
     public static int yesNo(String text) {
         String s = fold(text).replaceAll("[^a-z ]", " ").replaceAll("\\s+", " ").trim();
         if (s.isEmpty()) return -1;

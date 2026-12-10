@@ -2664,7 +2664,7 @@ const WK = {
   live() {
     const st = this.st(); const el = $('#wkLive'); if (!el) return;
     if (!st) { el.textContent = 'Sin datos.'; return; }
-    el.innerHTML = `<b>Estado:</b> ${esc(this.text(st))}<br><b>Fase:</b> ${esc(st.state || '-')}<br><b>Último texto oído:</b> ${esc(st.heard || '-')}<br><b>Última orden:</b> ${esc(st.last || '-')}<br><b>Respondí:</b> ${esc(st.reply || '-')}<br><b>Veces que dijiste «Colita»:</b> ${st.wakes || 0}${st.learning ? `<br><b>Aprendiendo:</b> ${esc(st.learnLog || 'di «Colita» ahora…')}` : (st.phrases ? `<br><b>Formas aprendidas:</b> ${st.phrases}` : '')}<div id="wkBar"><i style="width:${Math.min(100, st.level || 0)}%"></i></div>`;
+    el.innerHTML = `<b>Estado:</b> ${esc(this.text(st))}<br><b>Fase:</b> ${esc(st.state || '-')}<br><b>Último texto oído:</b> ${esc(st.heard || '-')}<br><b>Última orden:</b> ${esc(st.last || '-')}<br><b>Respondí:</b> ${esc(st.reply || '-')}<br><b>Veces que dijiste «Colita»:</b> ${st.wakes || 0}<br><b>Amplificación del micrófono:</b> ×${st.gain || 1}${st.learning ? `<br><b>Aprendiendo:</b> ${esc(st.learnLog || 'di «Colita» ahora…')}` : (st.phrases ? `<br><b>Formas aprendidas:</b> ${st.phrases}` : '')}<div id="wkBar"><i style="width:${Math.min(100, st.level || 0)}%"></i></div>`;
     $('#wkToggle').textContent = S.wake ? 'Apagar la escucha' : 'Activar';
   },
   async open() {

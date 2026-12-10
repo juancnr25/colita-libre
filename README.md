@@ -338,3 +338,6 @@ En cualquier modo, tocar a la gatita la calla.
 | Siempre aparece el aviso "Sigo con Gemini" | Revisa la key de Groq o espera: llegaste al límite del día |
 | En vivo dice "sin cupo" | Cambia el modelo En vivo o usa Manos libres |
 | "No se instaló la app" al actualizar | La APK salió con otra firma: confirma que el secreto `DEBUG_KEYSTORE_B64` existe (`gh secret list`) |
+
+### v2.7.1 · Enseñarle tu voz
+El modelo de voz pequeño no trae la palabra «colita». En Ajustes > Guía, toca «Enseñarle mi voz» y di «Colita» cinco veces: Colita guarda cómo te oye Android y desde entonces responde solo a esas formas. «Olvidar lo aprendido» las borra.

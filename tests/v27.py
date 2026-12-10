@@ -22,6 +22,7 @@ window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>'android',registerPl
   open:n=>{L('open',n);return 'no'}, music:()=>'ok', youtube:()=>'ok', whatsapp:()=>'ok', call:()=>'ok', dial:()=>'ok', answer:()=>'ok', hangup:()=>'ok', camera:()=>'ok', alarm:()=>'ok', timer:()=>'ok', navigate:()=>'ok', contacts:()=>'[]',
   wakeStart:()=>{ if(!window.__perms.mic) return 'perm_mic'; L('wakeStart'); window.__wk.running=true; window.__wk.state='escuchando'; window.__wk.wanted=true; set('run',true); return 'ok'; },
   wakeStop:()=>{ L('wakeStop'); window.__wk.running=false; window.__wk.state='detenido'; set('run',false); },
+  wakeLearn:()=>{ L('wakeLearn'); window.__wk.learning=true; return 'ok'; }, wakeForget:()=>{ L('wakeForget'); window.__wk.phrases=0; return 'ok'; },
   wakeWanted:()=>window.__wk.wanted, wakeStatus:()=>JSON.stringify(window.__wk),
   setAliases:j=>{L('aliases',j)}, check:k=>k==='battery', openSetting:k=>{L('setting',k);return 'ok'}
  };
@@ -53,6 +54,13 @@ async def main():
         live=await pg.inner_text('#wkLive')
         check('W9 el estado en vivo muestra lo que oyó, la orden y la respuesta', 'qué hora es' in live and 'Son las diez' in live and '3' in live and 'Escuchando' in live, live[:200])
         await pg.screenshot(path='/tmp/v27_guia.png')
+        await pg.click('#wkLearn'); await pg.wait_for_timeout(300)
+        await pg.evaluate("Object.assign(window.__wk,{learning:true,learnLog:'cola ita | colita'})"); await pg.wait_for_timeout(1700)
+        live=await pg.inner_text('#wkLive')
+        check('W16 «Enseñarle mi voz» llama al servicio y muestra lo que aprende', 'wakeLearn' in await pg.evaluate("window.__ph.map(x=>x[0])") and 'cola ita' in live, live[-120:])
+        await pg.click('#wkForget'); await pg.wait_for_timeout(300)
+        check('W17 «Olvidar lo aprendido» llama al servicio', 'wakeForget' in await pg.evaluate("window.__ph.map(x=>x[0])"))
+        await pg.evaluate("window.__wk.learning=false")
         await pg.click('#wkToggle'); await pg.wait_for_timeout(1200)
         check('W10 se apaga desde la guía', 'wakeStop' in await pg.evaluate("window.__ph.map(x=>x[0])") and await pg.evaluate("S.wake===false"))
         await pg.evaluate("document.querySelector('#wakeSheet').classList.remove('open')")

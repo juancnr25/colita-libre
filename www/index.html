@@ -688,6 +688,8 @@ body.kb #toast{bottom:80px}
   <div class="hint" style="margin-top:0">Para que funcione con la pantalla apagada, Android y Xiaomi piden estos permisos. Tócalos de arriba hacia abajo.</div>
   <div id="wkList"></div>
   <div id="wkLive"></div>
+  <div class="hint" id="wkLearnHint">El modelo de voz del teléfono no conoce la palabra «Colita». Toca «Enseñarle mi voz», di «Colita» cinco veces con una pausa entre cada una y Colita aprende cómo te oye Android.</div>
+  <div class="btns"><button class="btn" id="wkLearn">Enseñarle mi voz</button><button class="btn" id="wkForget">Olvidar lo aprendido</button></div>
   <div class="hint">Para probar: con la pantalla apagada di «Colita, qué hora es». Debes oír un pitido y la respuesta hablada. Si no pasa nada, mira arriba qué entendió Colita.</div>
   <div class="btns"><button class="btn pri" id="wkToggle">Activar</button><button class="btn" data-close>Cerrar</button></div>
 </div></div>
@@ -2662,7 +2664,7 @@ const WK = {
   live() {
     const st = this.st(); const el = $('#wkLive'); if (!el) return;
     if (!st) { el.textContent = 'Sin datos.'; return; }
-    el.innerHTML = `<b>Estado:</b> ${esc(this.text(st))}<br><b>Fase:</b> ${esc(st.state || '-')}<br><b>Último texto oído:</b> ${esc(st.heard || '-')}<br><b>Última orden:</b> ${esc(st.last || '-')}<br><b>Respondí:</b> ${esc(st.reply || '-')}<br><b>Veces que dijiste «Colita»:</b> ${st.wakes || 0}<div id="wkBar"><i style="width:${Math.min(100, st.level || 0)}%"></i></div>`;
+    el.innerHTML = `<b>Estado:</b> ${esc(this.text(st))}<br><b>Fase:</b> ${esc(st.state || '-')}<br><b>Último texto oído:</b> ${esc(st.heard || '-')}<br><b>Última orden:</b> ${esc(st.last || '-')}<br><b>Respondí:</b> ${esc(st.reply || '-')}<br><b>Veces que dijiste «Colita»:</b> ${st.wakes || 0}${st.learning ? `<br><b>Aprendiendo:</b> ${esc(st.learnLog || 'di «Colita» ahora…')}` : (st.phrases ? `<br><b>Formas aprendidas:</b> ${st.phrases}` : '')}<div id="wkBar"><i style="width:${Math.min(100, st.level || 0)}%"></i></div>`;
     $('#wkToggle').textContent = S.wake ? 'Apagar la escucha' : 'Activar';
   },
   async open() {
@@ -2687,6 +2689,8 @@ const WK = {
 $('#wakeSw').onchange = e => { buzz(); WK.set(e.target.checked); };
 $('#wakeGuide').onclick = () => { buzz(); WK.open(); };
 $('#wkToggle').onclick = () => { buzz(); WK.set(!S.wake).then(() => WK.live()); };
+$('#wkLearn').onclick = () => { buzz(); const N = window.ColitaPhone; if (!S.wake) { toast('Primero activa la escucha.', 3500); return; } const r = String(N.wakeLearn ? N.wakeLearn() : 'off'); toast(r === 'ok' ? 'Di «Colita» cinco veces, con una pausa entre cada una.' : 'La escucha no está corriendo.', 5000); WK.live(); };
+$('#wkForget').onclick = () => { buzz(); const N = window.ColitaPhone; if (N.wakeForget) N.wakeForget(); toast('Listo, olvidé lo aprendido.', 3000); WK.live(); };
 
 async function PDFX() { if (!pdfMod) pdfMod = await import('./pdf-tools.js'); pdfMod.init(pdfCtx()); return pdfMod.ops; }
 const TYPE_ES = { pdf: 'PDF', img: 'imagen', word: 'Word', ppt: 'PowerPoint', excel: 'Excel', text: 'texto', cloud: 'formato antiguo', unknown: 'formato desconocido' };

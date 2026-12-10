@@ -335,6 +335,13 @@ public class ColitaPhone {
         try { prefs().edit().putBoolean("wake_on", false).apply(); ctx.stopService(new Intent(ctx, WakeService.class)); } catch (Throwable t) { }
     }
 
+    /* enseña a Colita cómo suena «Colita» en tu voz (el modelo pequeño no trae esa palabra) */
+    @JavascriptInterface
+    public String wakeLearn() { if (!WakeService.running) return "off"; WakeService.wantLearn = true; return "ok"; }
+
+    @JavascriptInterface
+    public String wakeForget() { if (!WakeService.running) { try { prefs().edit().remove("wake_phrases").apply(); } catch (Throwable t) { } return "ok"; } WakeService.wantForget = true; return "ok"; }
+
     @JavascriptInterface
     public boolean wakeWanted() { return prefs().getBoolean("wake_on", false); }
 

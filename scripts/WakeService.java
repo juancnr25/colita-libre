@@ -30,6 +30,8 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Calendar;
 import java.util.Locale;
 import org.json.JSONArray;
@@ -53,6 +55,9 @@ public class WakeService extends Service {
     static volatile String state = "detenido", heard = "", last = "", reply = "", err = "", wakeMode = "", modelInfo = "";
     static volatile int level = 0;
     static volatile long beat = 0, started = 0, wakes = 0;
+    static volatile boolean learning = false, wantLearn = false, wantForget = false;
+    static volatile String learnLog = "";
+    static volatile int phrases = 0;
 
     public static String statusJson() {
         try {
@@ -60,6 +65,7 @@ public class WakeService extends Service {
             o.put("running", running); o.put("state", state); o.put("heard", heard); o.put("last", last); o.put("reply", reply);
             o.put("err", err); o.put("wakeMode", wakeMode); o.put("model", modelInfo); o.put("level", level);
             o.put("age", beat == 0 ? -1 : (int) (SystemClock.elapsedRealtime() - beat)); o.put("wakes", wakes);
+            o.put("learning", learning); o.put("learnLog", learnLog); o.put("phrases", phrases);
             return o.toString();
         } catch (Throwable t) { return "{}"; }
     }
@@ -84,6 +90,9 @@ public class WakeService extends Service {
     private VoiceCommands.Cmd pend;
     private String pendNumber = "", pendName = "";
     private int uid = 0;
+    private final HashSet<String> vocab = new HashSet<String>();
+    private final ArrayList<String> learnedNow = new ArrayList<String>();
+    private long learnEnd = 0;
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -175,17 +184,66 @@ public class WakeService extends Service {
         return dir;
     }
 
-    private boolean vocabHas(File dir, String word) {
+    private void loadVocab(File dir) {
         BufferedReader br = null;
         try {
             File f = new File(dir, "graph/words.txt");
-            if (!f.exists()) return false;
+            if (!f.exists()) return;
             br = new BufferedReader(new FileReader(f));
             String line;
-            while ((line = br.readLine()) != null) if (line.startsWith(word + " ")) return true;
+            while ((line = br.readLine()) != null) { int i = line.indexOf(' '); vocab.add(i > 0 ? line.substring(0, i) : line); }
         } catch (Throwable t) { }
         finally { try { if (br != null) br.close(); } catch (Throwable t) { } }
-        return false;
+    }
+
+    /* Reconocedor de la palabra de llamado: «colita» si el modelo la trae, y las formas que Android le oyó a TU voz
+       cuando le enseñaste (el modelo pequeño no trae la palabra «colita»). */
+    private void buildWake() throws IOException {
+        ArrayList<String> list = new ArrayList<String>();
+        boolean exact = vocab.contains("colita");
+        if (exact) list.add("colita");
+        try {
+            JSONArray a = new JSONArray(getSharedPreferences("colita", MODE_PRIVATE).getString("wake_phrases", "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                String ph = a.optString(i, "").trim();
+                if (ph.isEmpty() || list.contains(ph)) continue;
+                boolean ok = true;
+                for (String tk : ph.split(" ")) if (!vocab.contains(tk)) ok = false;
+                if (ok) list.add(ph);
+            }
+        } catch (Throwable t) { }
+        phrases = list.size() - (exact ? 1 : 0);
+        try { if (wakeRec != null) wakeRec.close(); } catch (Throwable t) { }
+        if (list.isEmpty()) {
+            strictWake = false;
+            wakeMode = "aproximado: el modelo no trae «colita». Toca «Enseñarle mi voz».";
+            wakeRec = new Recognizer(vModel, (float) RATE);
+        } else {
+            strictWake = true;
+            StringBuilder g = new StringBuilder("[");
+            for (String p : list) g.append('"').append(p.replace("\"", "")).append("\", ");
+            g.append("\"[unk]\"]");
+            wakeMode = exact ? "exacto" : "aprendido de tu voz (" + phrases + " formas)";
+            wakeRec = new Recognizer(vModel, (float) RATE, g.toString());
+        }
+    }
+
+    private void finishLearn() {
+        learning = false;
+        try {
+            SharedPreferences sp = getSharedPreferences("colita", MODE_PRIVATE);
+            JSONArray old = new JSONArray(sp.getString("wake_phrases", "[]"));
+            JSONArray all = new JSONArray();
+            ArrayList<String> seen = new ArrayList<String>();
+            for (int i = 0; i < old.length(); i++) { String x = old.optString(i, ""); if (!x.isEmpty() && !seen.contains(x)) { seen.add(x); all.put(x); } }
+            int added = 0;
+            for (String x : learnedNow) if (!seen.contains(x)) { seen.add(x); all.put(x); added++; }
+            sp.edit().putString("wake_phrases", all.toString()).apply();
+            buildWake();
+            say(learnedNow.isEmpty() ? "No te oí. Inténtalo otra vez en un lugar tranquilo." : "Listo, aprendí " + learnedNow.size() + " formas de oírte decir Colita.");
+        } catch (Throwable t) { err = "aprender: " + t.getClass().getSimpleName() + " " + t.getMessage(); }
+        try { wakeRec.reset(); } catch (Throwable t) { }
+        st = S_WAKE;
     }
 
     private static String field(String json, String key) {
@@ -241,11 +299,9 @@ public class WakeService extends Service {
             LibVosk.setLogLevel(LogLevel.WARNINGS);
             state = "cargando el modelo de voz";
             vModel = new Model(dir.getAbsolutePath());
-            boolean hasWord = vocabHas(dir, "colita");
-            strictWake = hasWord;
-            wakeMode = hasWord ? "modo exacto" : "modo aproximado: el modelo no trae «colita»";
-            wakeRec = hasWord ? new Recognizer(vModel, (float) RATE, "[\"colita\", \"[unk]\"]") : new Recognizer(vModel, (float) RATE);
+            loadVocab(dir);
             cmdRec = new Recognizer(vModel, (float) RATE);
+            buildWake();
             yesRec = new Recognizer(vModel, (float) RATE, "[\"sí\", \"si\", \"no\", \"dale\", \"claro\", \"cancela\", \"cancelar\", \"llama\", \"llámala\", \"[unk]\"]");
             modelInfo = "listo";
             initTts();
@@ -270,6 +326,25 @@ public class WakeService extends Service {
                 if (speaking && t - speakStart > 15000) speaking = false;
                 if (speaking || t < quietUntil) { ring.clear(); continue; }
 
+                if (wantForget) { wantForget = false; getSharedPreferences("colita", MODE_PRIVATE).edit().remove("wake_phrases").apply(); try { buildWake(); } catch (Throwable e) { err = "olvidar: " + e.getMessage(); } say("Olvidé lo que había aprendido."); continue; }
+                if (wantLearn && !learning && st == S_WAKE) {
+                    wantLearn = false; learning = true; learnEnd = 0; learnedNow.clear(); learnLog = ""; cmdRec.reset();
+                    state = "aprendiendo tu voz"; say("Di Colita, con una pausa entre cada vez."); continue;
+                }
+                if (learning) {
+                    if (learnEnd == 0) learnEnd = t + 24000;
+                    boolean fin = cmdRec.acceptWaveForm(buf, n);
+                    if (fin) {
+                        String tx = field(cmdRec.getResult(), "text");
+                        String[] tk = tx.split("\\s+");
+                        boolean okp = !tx.isEmpty() && tk.length <= 3;
+                        for (String x : tk) if (x.length() < 2 || x.equals("[unk]")) okp = false;
+                        if (okp && !learnedNow.contains(tx)) { learnedNow.add(tx); beep(ToneGenerator.TONE_PROP_BEEP); }
+                        learnLog = String.join(" | ", learnedNow);
+                    }
+                    if (learnedNow.size() >= 5 || t > learnEnd) { finishLearn(); state = "escuchando"; }
+                    continue;
+                }
                 if (st == S_WAKE) {
                     byte[] cp = new byte[n]; System.arraycopy(buf, 0, cp, 0, n);
                     ring.addLast(cp); while (ring.size() > 6) ring.removeFirst();
@@ -316,7 +391,7 @@ public class WakeService extends Service {
     private boolean isWake(String t) {
         if (t == null || t.isEmpty()) return false;
         String f = VoiceCommands.fold(t);
-        if (strictWake) return f.matches(".*\\bcolita\\b.*");
+        if (strictWake) return !f.replace("[unk]", " ").trim().isEmpty();
         return f.matches(".*\\b(colita|colitas|cola ita|coli ta|colida|colica)\\b.*");
     }
 

@@ -347,3 +347,6 @@ Amplificación automática del micrófono (×2 a ×10), «Colita» reconocida po
 
 ### v2.7.3 · PDF en iPhone 8
 El visor de PDF (pdf.js 6) usa funciones de JavaScript que iOS 16 o anterior no tiene (`Promise.withResolvers` y otras). `www/vendor/pdfjs/shim.mjs` las define solo si faltan, tanto en la página como en el worker, así que en iOS 17+ y Android no cambia nada. Prueba: `tests/oldios.py`.
+
+### Bot de Telegram
+Colita también vive en Telegram (chat, notas de voz y fotos a PDF) con un Worker gratis de Cloudflare. Código y guía de puesta en marcha en `bot/README.md`.

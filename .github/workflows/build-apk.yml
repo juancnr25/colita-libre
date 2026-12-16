@@ -3,6 +3,7 @@ name: Compilar APK de Colita
 on:
   push:
     branches: [main]
+    paths-ignore: ['bot/**', '.github/workflows/deploy-bot.yml']
   workflow_dispatch:
 
 permissions:

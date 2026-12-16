@@ -1,0 +1,18 @@
+name = "colita-bot"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+# Un Durable Object por chat: guarda la conversación y la cola de fotos de forma segura (sin carreras cuando llegan 10 fotos a la vez)
+[[durable_objects.bindings]]
+name = "CHAT"
+class_name = "ChatDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ChatDO"]
+
+[vars]
+USER_NAME = "JC"
+USER_ABOUT = "supervisor HSEQ en Logística Selva (Pluspetrol Lote 88, Malvinas, Iquitos)"
+MODEL = "openai/gpt-oss-120b"

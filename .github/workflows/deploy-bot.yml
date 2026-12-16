@@ -1,0 +1,123 @@
+name: Desplegar bot de Telegram (Cloudflare)
+
+on:
+  push:
+    branches: [main]
+    paths: ['bot/**', '.github/workflows/deploy-bot.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-bot
+  cancel-in-progress: false
+
+jobs:
+  bot:
+    name: Probar y desplegar el bot
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bot
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      BOT_PIN: ${{ secrets.BOT_PIN }}
+      ALLOWED_IDS: ${{ secrets.ALLOWED_IDS }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: bot/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci --no-audit --no-fund
+
+      - name: Pruebas del bot (el Worker real con Telegram y Groq simulados)
+        run: |
+          node test/unit.mjs
+          node test/run.mjs
+
+      - name: Revisar que estén los secretos
+        id: sec
+        run: |
+          faltan=""
+          for v in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID TELEGRAM_BOT_TOKEN GROQ_API_KEY; do
+            [ -z "${!v}" ] && faltan="$faltan $v"
+          done
+          if [ -z "$BOT_PIN" ] && [ -z "$ALLOWED_IDS" ]; then faltan="$faltan BOT_PIN"; fi
+          if [ -n "$faltan" ]; then
+            echo "listo=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Las pruebas pasaron, pero no despliego porque faltan estos secretos:$faltan"
+            {
+              echo "### El bot pasó las pruebas, pero todavía no está desplegado"
+              echo "Faltan estos secretos en Settings > Secrets and variables > Actions:"
+              for v in $faltan; do echo "- \`$v\`"; done
+              echo
+              echo "Cuando los agregues, abre Actions > Desplegar bot de Telegram > Run workflow."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "listo=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Comprobar el token de Telegram
+        if: steps.sec.outputs.listo == 'true'
+        run: |
+          r=$(curl -s "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getMe")
+          echo "$r" | python3 -c "import sys,json; j=json.load(sys.stdin); assert j.get('ok'), 'Telegram rechazó el token (revisa TELEGRAM_BOT_TOKEN)'; print('Bot:', j['result']['username'])"
+          echo "BOT_USER=$(echo "$r" | python3 -c "import sys,json; print(json.load(sys.stdin)['result']['username'])")" >> "$GITHUB_ENV"
+
+      - name: Asegurar el subdominio workers.dev de tu cuenta
+        if: steps.sec.outputs.listo == 'true'
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/subdomain"
+          sub=$(curl -s -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "$api" | python3 -c "import sys,json; j=json.load(sys.stdin); print((j.get('result') or {}).get('subdomain') or '')")
+          if [ -z "$sub" ]; then
+            nuevo="colita-$(head -c 6 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+            echo "Tu cuenta aún no tiene subdominio; creo $nuevo"
+            curl -s -X PUT -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" -H "Content-Type: application/json" --data "{\"subdomain\":\"$nuevo\"}" "$api" | python3 -c "import sys,json; j=json.load(sys.stdin); print('subdominio:', 'listo' if j.get('success') else j.get('errors'))"
+          else
+            echo "Subdominio de tu cuenta: $sub"
+          fi
+
+      - name: Desplegar el Worker
+        if: steps.sec.outputs.listo == 'true'
+        run: |
+          npx wrangler deploy 2>&1 | tee deploy.log
+          url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          [ -n "$url" ] || { echo "No encontré la dirección del Worker en la salida del despliegue"; exit 1; }
+          echo "WORKER_URL=$url" >> "$GITHUB_ENV"
+
+      - name: Guardar los secretos en el Worker
+        if: steps.sec.outputs.listo == 'true'
+        run: |
+          python3 - <<'PY'
+          import json, os
+          d = {k: os.environ[k] for k in ('TELEGRAM_BOT_TOKEN', 'GROQ_API_KEY', 'BOT_PIN', 'ALLOWED_IDS') if os.environ.get(k)}
+          json.dump(d, open('secrets.json', 'w'))
+          PY
+          npx wrangler secret bulk secrets.json
+          rm -f secrets.json
+
+      - name: Conectar Telegram con el Worker
+        if: steps.sec.outputs.listo == 'true'
+        run: |
+          tg="https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}"
+          # el Worker solo acepta mensajes que traigan este valor, que se deriva del token
+          sec=$(printf %s "$TELEGRAM_BOT_TOKEN" | sha256sum | cut -c1-32)
+          curl -s -X POST "$tg/setWebhook" --data-urlencode "url=${WORKER_URL}/telegram" --data-urlencode "secret_token=${sec}" --data-urlencode 'allowed_updates=["message"]' -d max_connections=20 | tee hook.json
+          python3 -c "import json; assert json.load(open('hook.json')).get('ok'), 'Telegram no aceptó el webhook'"
+          curl -s -X POST "$tg/setMyCommands" -H 'Content-Type: application/json' --data '{"commands":[{"command":"ayuda","description":"Qué puedo hacer"},{"command":"fotos","description":"Cuántas fotos llevo en cola"},{"command":"pdf","description":"Armar el PDF con las fotos"},{"command":"quitar","description":"Quitar la última foto"},{"command":"cancelar","description":"Borrar la cola de fotos"},{"command":"modo","description":"Tutor, SST, inglés o ciencia"},{"command":"nuevo","description":"Empezar una conversación nueva"}]}' > /dev/null
+          info=$(curl -s "$tg/getWebhookInfo")
+          echo "$info" | python3 -c "import sys,json; r=json.load(sys.stdin)['result']; print('Webhook:', r.get('url'), '| pendientes:', r.get('pending_update_count'), '| error:', r.get('last_error_message'))"
+          {
+            echo "### Bot desplegado"
+            echo "- Abre https://t.me/${BOT_USER} y escribe \`/start\` seguido de tu PIN"
+            echo "- Worker: ${WORKER_URL}"
+          } >> "$GITHUB_STEP_SUMMARY"

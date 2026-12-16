@@ -1,0 +1,17 @@
+{
+  "name": "colita-bot",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Colita en Telegram: conversa, entiende notas de voz y arma PDF con tus fotos (Cloudflare Workers)",
+  "scripts": {
+    "test": "node test/run.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "pdf-lib": "1.17.1"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

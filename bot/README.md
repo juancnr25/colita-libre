@@ -3,10 +3,16 @@
 Bot de Telegram con la personalidad de Colita. Corre gratis en Cloudflare Workers, sin PC encendida.
 
 Qué hace:
-- Conversa y enseña (modos tutor, SST, inglés y ciencia con `/modo`).
-- Entiende notas de voz (Groq Whisper) y contesta por texto.
-- Arma PDF: le mandas fotos (o PDF) y escribes "listo". Una página A4 por foto, en el orden en que las mandaste. Para ponerle nombre: "listo, llámalo Informe muelle".
+- Conversa y enseña (modos tutor, SST, inglés y ciencia con `/modo`). Entiende notas de voz.
+- **Documentos de campo en Word**: `/top`, `/ast` y `/reporte`. Mandas fotos, cuentas por voz lo que viste y escribes "listo". También sirve en una frase: "hazme un AST del izaje de un spool de 6 t en Criogénica 3". Si algo salió mal: "corrige: fue en el Muelle 3".
+- **Recordatorios**: "recuérdame mañana a las 8 revisar las eslingas". Llegan con botones Hecho, En 1 hora y Mañana.
+- **Biblioteca de normas**: responde con artículo y página. `/buscar` busca sin gastar IA y `/examen` manda cuestionarios. Los documentos se cargan desde la app.
+- **PDF**: le mandas fotos (o PDF) y escribes "listo". Una página A4 por foto, en el orden en que las mandaste.
+- **Fotos con pregunta**: manda la foto con la pregunta en el pie.
+- `/vincular` conecta la app Colita; `/cupo` muestra cuánta IA gratis queda.
 - Solo responde a ti: entras con `/start TU_PIN` o con tu ID en `ALLOWED_IDS`.
+
+El AST, la TOP y el reporte salen como borrador, con lo que falta resaltado en amarillo. Si una cifra no estaba en tus notas, el bot te lo dice.
 
 ## Puesta en marcha (una vez)
 
@@ -25,8 +31,11 @@ Qué hace:
    | `GROQ_API_KEY` | tu clave de Groq |
    | `BOT_PIN` | un PIN que elijas (6 o más caracteres) |
 
+   Opcional: `GEMINI_API_KEY` suma 1,000 mensajes diarios de respaldo. El bot no la usa en modo SST, ni con tu biblioteca, ni para documentos de campo.
+
 5. **Desplegar.** Actions > "Desplegar bot de Telegram" > Run workflow. Al terminar, el resumen del trabajo trae el enlace de tu bot.
 6. **Entrar.** Abre el bot en Telegram y escribe `/start` y tu PIN. Listo.
+7. **Conectar la app.** Escribe `/vincular`, copia el código y pégalo en Colita: Ajustes > Vincular con Telegram. Repite el paso con el mismo código en cada teléfono.
 
 Cada vez que cambies algo dentro de `bot/` y lo subas a `main`, se prueba y se vuelve a desplegar solo.
 
@@ -52,6 +61,8 @@ npm test
 
 - `src/index.js` recibe el webhook de Telegram, comprueba el secreto y pasa el mensaje al chat correspondiente.
 - `src/chat.js` es un Durable Object por chat: guarda la conversación y la cola de fotos. Las fotos de un álbum llegan en paralelo y en cualquier orden; se ordenan por el número de mensaje de Telegram.
+- `src/docs.js` define qué pide cada documento y `src/word.js` arma el Word.
+- `../www/cupo.js`, `sync.js`, `biblio.js` y `extras.js` son los mismos archivos que usa la app: un solo código para el cupo, la memoria, la búsqueda y las fechas.
 - `src/pdf.js` arma el PDF con pdf-lib y respeta la orientación EXIF de los JPG enviados como archivo.
 - `src/modes.js` se genera desde los modos de la app: `node scripts/gen-modes.mjs`.
 

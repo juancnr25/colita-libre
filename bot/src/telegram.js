@@ -25,14 +25,28 @@ export function tgClient(env) {
 
   return {
     chunks,
-    async sendMessage(chat_id, text) { for (const part of chunks(text)) await call('sendMessage', { chat_id, text: part, disable_web_page_preview: true }); },
+    /* botones: [[ { t: texto, d: dato } ]] van bajo el último trozo. codigo: parte del texto que se copia con un toque */
+    async sendMessage(chat_id, text, { botones, codigo } = {}) {
+      const parts = chunks(text); let r;
+      for (const [i, part] of parts.entries()) {
+        const b = { chat_id, text: part, link_preview_options: { is_disabled: true } };
+        if (botones && botones.length && i === parts.length - 1) b.reply_markup = { inline_keyboard: botones.map(f => f.map(x => ({ text: x.t, callback_data: x.d }))) };
+        if (codigo) { const at = part.indexOf(codigo); if (at >= 0) b.entities = [{ type: 'code', offset: at, length: codigo.length }]; }
+        r = await call('sendMessage', b);
+      }
+      return r;
+    },
     typing: chat_id => call('sendChatAction', { chat_id, action: 'typing' }).catch(() => {}),
     uploading: chat_id => call('sendChatAction', { chat_id, action: 'upload_document' }).catch(() => {}),
-    async sendDocument(chat_id, bytes, filename, caption) {
+    answer: (id, text) => call('answerCallbackQuery', { callback_query_id: id, ...(text ? { text: text.slice(0, 190) } : {}) }).catch(() => {}),
+    sinBotones: (chat_id, message_id) => call('editMessageReplyMarkup', { chat_id, message_id, reply_markup: { inline_keyboard: [] } }).catch(() => {}),
+    /* cuestionario nativo (desde la API 9.6 la respuesta correcta va en correct_option_ids) */
+    quiz: (chat_id, q) => call('sendPoll', { chat_id, question: q.pregunta.slice(0, 300), options: q.opciones.map(t => ({ text: t.slice(0, 100) })), type: 'quiz', is_anonymous: false, correct_option_ids: [q.correcta], explanation: q.explica.slice(0, 200) }),
+    async sendDocument(chat_id, bytes, filename, caption, type = 'application/pdf') {
       const fd = new FormData();
       fd.append('chat_id', String(chat_id));
       if (caption) fd.append('caption', caption);
-      fd.append('document', new Blob([bytes], { type: 'application/pdf' }), filename);
+      fd.append('document', new Blob([bytes], { type }), filename);
       const r = await fetch(`${api}/sendDocument`, { method: 'POST', body: fd });
       const j = await r.json().catch(() => ({}));
       if (!j.ok) throw new Error(`Telegram sendDocument: ${j.description || r.status}`);

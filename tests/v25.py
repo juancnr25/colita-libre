@@ -5,6 +5,10 @@ TMP=tempfile.mkdtemp()
 GEM=json.dumps({"titulo":"Inventario","columnas":["Item","Cantidad","Lugar"],"filas":[["Eslinga","12","Muelle 2"],["Grillete","8","Patio"],["Casco","30","Almacen"]]})
 async def gem(route):
     await route.fulfill(status=200, headers={'content-type':'text/event-stream','access-control-allow-origin':'*'}, body=sse(GEM))
+async def groq_ve(route):   # v2.8: en modo SST las fotos las lee Groq (Qwen), no Gemini
+    b=json.loads(route.request.post_data)
+    if isinstance(b['messages'][-1]['content'], list): calls.append(b); await route.fulfill(status=200, headers={'content-type':'text/event-stream','access-control-allow-origin':'*'}, body=sse(GEM))
+    else: await groq(route)
 async def wait_for(pg, js, n=40, ms=400):
     for _ in range(n):
         if await pg.evaluate(js): return True
@@ -16,7 +20,7 @@ async def main():
         await ctx.route('https://generativelanguage.googleapis.com/**', gem)
         # ---------- versión y ajustes
         await pg.click('#btnSet'); await pg.wait_for_timeout(500)
-        v=await pg.inner_text('#verHint'); check('V1 Ajustes muestra la versión 2.7.0', '2.7.0' in v, v)
+        v=await pg.inner_text('#verHint'); check('V1 Ajustes muestra la versión 2.8.0', '2.8.0' in v, v)
         check('V2 Ajustes tiene copia de seguridad y firma', await pg.evaluate("!!document.querySelector('#bkOut') && !!document.querySelector('#sgEdit')"))
         await pg.keyboard.press('Escape'); await pg.evaluate("document.querySelector('#setSheet').classList.remove('open')")
         # ---------- recordatorios por chat
@@ -109,11 +113,12 @@ async def main():
         check('F6 la segunda vez no pide dibujarla de nuevo', await pg.evaluate("!document.querySelector('#sgPad') && !!document.querySelector('#sgMark')"))
         await pg.click('.pxDlg [data-x]'); await pg.wait_for_timeout(300)
         # ---- tabla a Excel (visión simulada con Gemini)
-        await pg.evaluate("S.keys.gemini='gm_test'; saveS()")
+        await pg.evaluate("S.keys.gemini='gm_test'; saveS()"); await ctx.route('https://api.groq.com/**', groq_ve)
         await pg.set_input_files('#chatFile',[FIX+'/tabla.png']); await pg.wait_for_timeout(900)
         await say(pg,'pásala a excel'); ok=await wait_for(pg,"!!document.querySelector('#tbWrap')",40,400)
         check('X1 "pásala a excel" muestra la tabla leída para revisar', ok)
         cells=await pg.evaluate("[...document.querySelectorAll('#tbWrap input')].map(i=>i.value)")
+        check('X1b en modo SST la foto fue a Groq con el modelo que ve', calls and calls[-1]['model']=='qwen/qwen3.8-27b', calls and calls[-1]['model'])
         check('X2 lee 3 columnas y 3 filas', cells[:3]==['Item','Cantidad','Lugar'] and 'Eslinga' in cells and len(cells)==12, cells)
         await pg.fill('#tbWrap input[data-r="0"][data-c="1"]','13')
         async with pg.expect_download(timeout=10000) as dl: await pg.click('.pxDlg [data-ok]')

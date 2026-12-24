@@ -2908,6 +2908,7 @@ export const ops = {
   /* v2.5: OCR local, firma y sello, tablas a Excel, texto a PDF */
   async ocr(f, modo = 'buscable', prog = () => {}) { const P = await pro(); if (/extra|texto|copi/i.test(modo) && !/buscable/i.test(modo)) return { text: (await P.pdfText(f, {}, prog)).text }; const r = await P.searchable(f, {}, prog); return r; },
   async imageText(file) { return (await pro()).imageText(file); },
+  async pages(bytes, prog) { return (await pro()).pdfPages({ bytes }, prog); },
   async textFor(f, prog = () => {}) { return (await pro()).pdfText(f, {}, prog); },
   showText,
   async sign(f, o = {}) { return (await pro()).signFlow(f, o); },

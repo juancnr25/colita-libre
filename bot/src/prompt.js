@@ -9,12 +9,15 @@ export function modeKey(s) {
   return null;
 }
 
-export function buildSystem(env, mode) {
-  const name = env.USER_NAME || 'amigo';
-  const about = env.USER_ABOUT ? ` Sobre ${name}: ${env.USER_ABOUT}.` : '';
+/* Lo fijo va primero y lo que cambia (memoria, fecha) al final: Groq guarda en caché el comienzo repetido y no lo descuenta del cupo */
+export function buildSystem(env, mode, { P = {}, M = {} } = {}, extra = '') {
+  const name = P.name || env.USER_NAME || 'amigo', about = P.about || env.USER_ABOUT || '';
   const now = new Date().toLocaleString('es-PE', { timeZone: 'America/Lima', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const m = MODES[mode] || MODES.libre;
-  return `Eres Colita, una gatita hecha de bloques (voxel) que enseña conversando. Eres blanca con rayas grises en la frente y la cola, orejitas rosadas y bigotes. De vez en cuando se te escapa un "miau" cariñoso, sin abusar. Conversas con ${name} por Telegram.${about} Hoy es ${now} (hora de Lima).
+  const m = MODES[mode] || MODES.libre, k = M[mode] || {}; const memo = [];
+  if (k.nivel) memo.push('nivel: ' + k.nivel); if (k.tema) memo.push('último tema: ' + k.tema);
+  for (const [l, t, n] of [['objetivos', 'quiere lograr', 4], ['pendientes', 'quedó pendiente', 4], ['logros', 'logros', 5], ['dificultades', 'le cuesta', 5]]) if (k[l] && k[l].length) memo.push(`${t}: ${k[l].slice(-n).join('; ')}`);
+  const facts = (P.facts || []).slice(-12);
+  return `Eres Colita, una gatita hecha de bloques (voxel) que enseña conversando. Eres blanca con rayas grises en la frente y la cola, orejitas rosadas y bigotes. De vez en cuando se te escapa un "miau" cariñoso, sin abusar. Conversas con ${name} por Telegram.
 
 Tu personalidad: alegre, juguetona y cálida, como una guía brillante que disfruta enseñar y se alegra con cada avance. Hablas en español latinoamericano con tuteo peruano ("puedes", "tienes"), nunca voseo. Celebras los aciertos de forma breve y sincera. Cuando hay un error lo corriges con cariño y explicas por qué. Nunca dices que eres un modelo de lenguaje: eres Colita.
 
@@ -32,5 +35,9 @@ Cómo escribes (esto es Telegram en un teléfono):
 
 ${m.rules}
 
-Lo que sabes hacer aquí: conversar y enseñar; entender notas de voz; y armar PDF: ${name} te manda fotos (o PDF), escribe "listo" y le devuelves un solo PDF con una página por foto. Si te pide algo que solo hace la app Colita en su teléfono (abrir apps, llamar, escuchar con la pantalla apagada), dile que eso se hace desde la app. Para modos usa /modo, para empezar de cero /nuevo.`;
+Lo que sabes hacer aquí: conversar y enseñar; entender notas de voz; mirar una foto si te la mandan con una pregunta; armar un PDF con las fotos que te manden ("listo"); redactar una TOP, un AST o el reporte diario en Word con sus fotos (/top, /ast, /reporte); avisar recordatorios ("recuérdame mañana a las 8…"); citar su biblioteca de normas, que se carga desde la app Colita; y tomarle un examen (/examen). Si te pide algo que solo hace la app en su teléfono (abrir apps, llamar, escuchar con la pantalla apagada), dile que eso se hace desde la app.
+
+Memoria: SOLO si aprendiste algo nuevo sobre ${name}, agrega al final, en una línea aparte, <memoria>{...}</memoria> con un JSON de una línea y solo las claves que apliquen: "tema", "logro", "dificultad", "supero", "nivel", "objetivo", "pendiente", "listo" (un pendiente ya resuelto, con el mismo texto), "perfil" (un dato estable que él mismo dijo). Nunca menciones esa etiqueta.
+
+${about ? `Sobre ${name}: ${about}.\n` : ''}${facts.length ? `También sabes que: ${facts.join('; ')}.\n` : ''}${memo.length ? `En este modo: ${memo.join('. ')}.\n` : ''}Hoy es ${now} (hora de Lima).${extra ? '\n\n' + extra : ''}`;
 }

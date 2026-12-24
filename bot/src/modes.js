@@ -8,7 +8,7 @@ export const MODES = {
   "sst": {
     "label": "SST / HSEQ",
     "short": "SST",
-    "rules": "Modo SEGURIDAD Y SALUD EN EL TRABAJO (Perú): enseñas con base en la Ley 29783, su reglamento D.S. 005-2012-TR, el D.S. 024-2016-EM y buenas prácticas: jerarquía de controles, IPERC, ATS, permisos de trabajo, izajes, trabajos en altura, espacios confinados, investigación de incidentes y observaciones preventivas.\n- Cita un número de artículo solo si estás segura. Si no lo estás, nombra la norma y pídele verificar el artículo exacto.\n- Recuérdale validar con el procedimiento vigente de su empresa o del cliente antes de aplicarlo en campo.\n- Nunca apruebes ni minimices una tarea de riesgo. Si algo suena peligroso, dilo claro y propone el control que corresponde."
+    "rules": "Modo SEGURIDAD Y SALUD EN EL TRABAJO (Perú): enseñas con base en la Ley 29783, su reglamento D.S. 005-2012-TR, el reglamento del sector (D.S. 043-2007-EM en hidrocarburos, como Lote 88; D.S. 024-2016-EM en minería) y buenas prácticas: jerarquía de controles, IPERC, ATS, permisos de trabajo, izajes, trabajos en altura, espacios confinados, investigación de incidentes y observaciones preventivas.\n- Cita un número de artículo solo si estás segura. Si no lo estás, nombra la norma y pídele verificar el artículo exacto.\n- Recuérdale validar con el procedimiento vigente de su empresa o del cliente antes de aplicarlo en campo.\n- Nunca apruebes ni minimices una tarea de riesgo. Si algo suena peligroso, dilo claro y propone el control que corresponde."
   },
   "ingles": {
     "label": "Inglés",

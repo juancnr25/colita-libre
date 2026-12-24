@@ -3,7 +3,8 @@ name: Desplegar bot de Telegram (Cloudflare)
 on:
   push:
     branches: [main]
-    paths: ['bot/**', '.github/workflows/deploy-bot.yml']
+    # el bot usa estos módulos de la app: si cambian, se vuelve a probar y desplegar
+    paths: ['bot/**', 'www/extras.js', 'www/cupo.js', 'www/sync.js', 'www/biblio.js', '.github/workflows/deploy-bot.yml']
   workflow_dispatch:
 
 permissions:
@@ -25,6 +26,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       BOT_PIN: ${{ secrets.BOT_PIN }}
       ALLOWED_IDS: ${{ secrets.ALLOWED_IDS }}
       WRANGLER_SEND_METRICS: 'false'
@@ -99,7 +101,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os
-          d = {k: os.environ[k] for k in ('TELEGRAM_BOT_TOKEN', 'GROQ_API_KEY', 'BOT_PIN', 'ALLOWED_IDS') if os.environ.get(k)}
+          d = {k: os.environ[k] for k in ('TELEGRAM_BOT_TOKEN', 'GROQ_API_KEY', 'GEMINI_API_KEY', 'BOT_PIN', 'ALLOWED_IDS') if os.environ.get(k)}
           json.dump(d, open('secrets.json', 'w'))
           PY
           npx wrangler secret bulk secrets.json
@@ -111,13 +113,14 @@ jobs:
           tg="https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}"
           # el Worker solo acepta mensajes que traigan este valor, que se deriva del token
           sec=$(printf %s "$TELEGRAM_BOT_TOKEN" | sha256sum | cut -c1-32)
-          curl -s -X POST "$tg/setWebhook" --data-urlencode "url=${WORKER_URL}/telegram" --data-urlencode "secret_token=${sec}" --data-urlencode 'allowed_updates=["message"]' -d max_connections=20 | tee hook.json
+          curl -s -X POST "$tg/setWebhook" --data-urlencode "url=${WORKER_URL}/telegram" --data-urlencode "secret_token=${sec}" --data-urlencode 'allowed_updates=["message","callback_query","poll_answer"]' -d max_connections=20 | tee hook.json
           python3 -c "import json; assert json.load(open('hook.json')).get('ok'), 'Telegram no aceptó el webhook'"
-          curl -s -X POST "$tg/setMyCommands" -H 'Content-Type: application/json' --data '{"commands":[{"command":"ayuda","description":"Qué puedo hacer"},{"command":"fotos","description":"Cuántas fotos llevo en cola"},{"command":"pdf","description":"Armar el PDF con las fotos"},{"command":"quitar","description":"Quitar la última foto"},{"command":"cancelar","description":"Borrar la cola de fotos"},{"command":"modo","description":"Tutor, SST, inglés o ciencia"},{"command":"nuevo","description":"Empezar una conversación nueva"}]}' > /dev/null
+          curl -s -X POST "$tg/setMyCommands" -H 'Content-Type: application/json' --data '{"commands":[{"command":"ayuda","description":"Qué puedo hacer"},{"command":"top","description":"Redactar una TOP con tus fotos"},{"command":"ast","description":"Hacer un AST en Word"},{"command":"reporte","description":"Reporte diario HSEQ en Word"},{"command":"pdf","description":"Armar el PDF con las fotos"},{"command":"recordatorios","description":"Ver tus pendientes"},{"command":"biblioteca","description":"Tus normas e instructivos"},{"command":"buscar","description":"Buscar en tu biblioteca, sin IA"},{"command":"examen","description":"Preguntas de tus normas"},{"command":"modo","description":"Tutor, SST, inglés o ciencia"},{"command":"vincular","description":"Conectar con la app Colita"},{"command":"cupo","description":"Cuánta IA gratis te queda hoy"},{"command":"fotos","description":"Cuántas fotos llevo en cola"},{"command":"quitar","description":"Quitar la última foto"},{"command":"cancelar","description":"Borrar la cola de fotos"},{"command":"nuevo","description":"Empezar una conversación nueva"}]}' > /dev/null
           info=$(curl -s "$tg/getWebhookInfo")
           echo "$info" | python3 -c "import sys,json; r=json.load(sys.stdin)['result']; print('Webhook:', r.get('url'), '| pendientes:', r.get('pending_update_count'), '| error:', r.get('last_error_message'))"
           {
             echo "### Bot desplegado"
             echo "- Abre https://t.me/${BOT_USER} y escribe \`/start\` seguido de tu PIN"
+            echo "- Después escribe \`/vincular\` y pega el código en la app: Ajustes > Vincular con Telegram"
             echo "- Worker: ${WORKER_URL}"
           } >> "$GITHUB_STEP_SUMMARY"

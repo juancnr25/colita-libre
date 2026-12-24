@@ -6,6 +6,7 @@ Esta variante funciona solo con tu Xiaomi, sin laptop ni gateway. Usa dos servic
 |---|---|---|
 | Cerebro principal | **Groq** (`openai/gpt-oss-120b`) | Responde rápido, y en voz eso se nota |
 | Respaldo automático | **Gemini** (`gemini-3.5-flash`) | Si Groq falla o llegas a su límite, Colita sigue con Gemini sin cortarte |
+| Fotos | **Groq** (`qwen/qwen3.8-27b`) o Gemini | Mirar fotos y leer tablas. En modo SST, solo Groq |
 | Alternativa | **Mistral** (`mistral-small-latest`) | Puede ser cerebro principal o respaldo; capa gratis en console.mistral.ai |
 | Modo **En vivo** (experimental) | **Gemini Live** | Conversación voz a voz con voz natural; la puedes interrumpir hablando |
 | Voz en los otros modos | Motor de voz de Android | Gratis e ilimitada, y funciona sin internet |
@@ -17,6 +18,17 @@ Esta variante funciona solo con tu Xiaomi, sin laptop ni gateway. Usa dos servic
 - Agrega un cuarto modo de habla: **En vivo**.
 - Los modelos se actualizaron a los vigentes en diciembre de 2026.
 - La firma de la APK es fija, así que actualizas sin desinstalar.
+
+## Novedades v2.8: biblioteca de normas, cupo repartido y memoria compartida con Telegram
+
+- **Biblioteca.** Cargas PDF, Word o texto (Ajustes > Biblioteca de normas, o el botón en modo SST). Colita ordena cada norma por artículo, en el teléfono. Lee PDF a dos y tres columnas y reconoce cuando un PDF trae varias normas, como la Ley 29783 con su Reglamento.
+- **Respuestas con cita.** Si preguntas por una norma, la IA recibe solo los extractos que encontró la búsqueda. La cita (norma, artículo y página) la arma la app con su índice, no la IA. Una cita inventada se borra, y si la respuesta nombra un artículo que no está en los extractos, Colita te avisa. Tocas el número y lees el texto literal.
+- **Búsqueda sin internet.** Funciona sin señal y no gasta IA.
+- **Examen.** 5 o 10 preguntas de tus documentos, con el artículo de cada respuesta. Lo que fallas vuelve a salir.
+- **Cupo.** Desde el 14 de diciembre de 2026 Groq gratis da 100 mensajes y 200 mil tokens al día por modelo. Colita pasa sola de un modelo a otro (GPT-OSS 120B, Qwen 3.8, GPT-OSS 20B, Gemini Flash-Lite) y muestra lo usado en Ajustes. Las instrucciones que acompañan cada mensaje bajaron casi a la mitad cuando no hablas de archivos.
+- **Datos del trabajo.** En modo SST y al usar la biblioteca nada va a Gemini ni a Mistral gratis, porque sus capas gratis pueden usar lo que envías para entrenar. Se cambia en Ajustes.
+- **Vínculo con Telegram.** `/vincular` en el bot da un código que se pega en la app. Perfil, memoria, recordatorios y biblioteca quedan iguales en todos tus aparatos. Los recordatorios te llegan por Telegram con la app cerrada, también en iPhone. Las conversaciones no se comparten.
+- Pruebas: `tests/js/modulos.mjs` (búsqueda, cupo y memoria) y `tests/v28.py` (la app completa).
 
 ## Novedades v2.7: escucha «Colita» con la pantalla apagada (solo APK Android, beta)
 
@@ -44,7 +56,7 @@ Esta variante funciona solo con tu Xiaomi, sin laptop ni gateway. Usa dos servic
 - **Copia de seguridad.** Ajustes > Guardar copia crea un `.zip` con conversaciones, perfil, memoria, recordatorios, firma y (si quieres) tus PDF. Restaurar suma lo del archivo a lo que ya tienes y deja la conversación más reciente cuando está en los dos lados. Las API keys solo entran si lo marcas. Cada 14 días Colita te lo recuerda al abrir.
 - **Compartir hacia Colita.** En la APK, Colita aparece en el menú Compartir de WhatsApp, Galería y Archivos (fotos, PDF y Office). En Android con la PWA instalada también. Safari en iPhone no permite que una web reciba archivos compartidos: ahí se usa el clip.
 - **Texto de fotos y PDF escaneados (OCR) sin internet.** «Hazlo buscable» deja el PDF con texto seleccionable y buscable; «sácale el texto» lo muestra para copiar, guardar como .txt o como PDF. El motor (Tesseract, español) viaja dentro de la app. Escritura a mano: no lo lee bien.
-- **Foto o PDF a Excel.** «Pásala a Excel» lee la tabla con un modelo que ve (Gemini, OpenAI o Anthropic; Groq no ve imágenes), te la muestra editable y baja un `.xlsx` con los números como números. Necesita internet.
+- **Foto o PDF a Excel.** «Pásala a Excel» lee la tabla con un modelo que ve (Gemini, OpenAI, Anthropic o, desde la v2.8, Groq), te la muestra editable y baja un `.xlsx` con los números como números. Necesita internet.
 - **Firma y sello.** Dibujas tu firma una vez con el dedo; en Mis PDF o escribiendo «fírmalo» eliges página y posición, y puedes agregar un sello con nombre, cargo, lugar y fecha-hora. Funciona con PDF rotados.
 - **Plantillas SST.** En el modo SST aparece una tira con AST, charla de 5 minutos, redactar TOP, correo de TOP, reporte diario e incidente. Pides los datos mínimos; lo que falta sale como POR CONFIRMAR. Cada resultado se copia, se guarda en PDF o se comparte.
 - **Recordatorios.** «Recuérdame mañana a las 8 revisar el EPP» (también «en 10 minutos», «el viernes a las 3 de la tarde», «el 15 de diciembre»). Se entienden en el teléfono, sin IA. Campana con contador, lista con Hecho, +1 h y Borrar, y «Añadir al calendario» (.ics con alarma). En la APK suenan con la app cerrada; Android puede adelantarlos o retrasarlos uno o dos minutos. En la PWA suenan mientras Colita está abierta; iPhone no permite más.

@@ -1,5 +1,5 @@
 """Corre todas las pruebas de Colita contra una copia local de www/.
-Uso: python3 tests/run_all.py   (necesita playwright, pillow, openpyxl y Google Chrome)
+Uso: python3 tests/run_all.py   (necesita playwright, pillow, openpyxl, Google Chrome y Node 22)
 Cada prueba se repite una vez si falla, porque las páginas y el OCR pueden tardar distinto en cada máquina."""
 import subprocess, sys, os, time, signal, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
@@ -16,7 +16,10 @@ try:
         bad = [l for l in (r.stdout + r.stderr).splitlines() if l.startswith('✗')]
         print(f"== run_java.sh: {'OK' if r.returncode == 0 and not bad else 'FALLÓ'}", flush=True)
         if r.returncode != 0 or bad: print('\n'.join(bad) or (r.stdout + r.stderr)[-1200:], flush=True); failed.append('run_java.sh')
-    for name in ['offline.py', 'save.py', 'v25.py', 'v26.py', 'v27.py', 'oldios.py']:
+    r = subprocess.run(['node', '--no-warnings', os.path.join(HERE, 'js', 'modulos.mjs')], capture_output=True, text=True)
+    print(f"== modulos.mjs: {'OK' if r.returncode == 0 else 'FALLÓ'}", flush=True)
+    if r.returncode != 0: print('\n'.join(l for l in r.stdout.splitlines() if l.startswith('✗')) or r.stderr[-1200:], flush=True); failed.append('modulos.mjs')
+    for name in ['offline.py', 'save.py', 'v25.py', 'v26.py', 'v27.py', 'v28.py', 'oldios.py']:
         for attempt in (1, 2):
             t = time.time()
             r = subprocess.run([sys.executable, os.path.join(HERE, name)], env=env, capture_output=True, text=True, timeout=1500)

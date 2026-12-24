@@ -109,6 +109,47 @@ export function make(H) {
     try { pj.loadingTask ? pj.loadingTask.destroy() : pj.cleanup(); } catch (e) {}
     return { text: out.map((t, i) => (out.length > 1 ? `--- Página ${i + 1} ---\n` : '') + t).join('\n\n').trim(), pages: out.length, viaOcr };
   }
+  /* Texto página por página en orden de lectura (también a dos o tres columnas, como El Peruano). Para la biblioteca */
+  async function pdfPages(f, prog = () => {}) {
+    const pj = await pdfjsDoc(f.bytes); const out = []; let viaOcr = 0;
+    for (let i = 1; i <= pj.numPages; i++) {
+      prog(`Leyendo la página ${i} de ${pj.numPages}`); const p = await pj.getPage(i); const tc = await p.getTextContent(); const W = p.getViewport({ scale: 1 }).width; p.cleanup();
+      const ls = lineas(tc.items); const txt = ls.length ? ordenar(ls, W) : '';
+      if (txt.replace(/\s/g, '').length > 25) { out.push({ n: i, text: txt }); continue; }
+      const r = await renderPage(pj, i); let res; try { res = await recognize(r.canvas, 'spa'); } finally { r.canvas.width = r.canvas.height = 0; }
+      out.push({ n: i, text: res.text || '' }); viaOcr++;
+    }
+    try { pj.loadingTask ? pj.loadingTask.destroy() : pj.cleanup(); } catch (e) {}
+    return { pages: out, viaOcr };
+  }
+  function lineas(items) {
+    const out = [];
+    for (const it of items) {
+      if (!it.str || !it.transform) continue; const [a, b, c, d, x, y] = it.transform; if (Math.abs(b) > Math.abs(a) + 0.01) continue;   // texto girado: sellos y márgenes
+      const sz = Math.hypot(c, d) || it.height || 10, last = out[out.length - 1]; if (!it.str.trim()) { if (last) last.esp = true; continue; }
+      const gap = last ? x - (last.x + last.w) : 0;
+      if (last && Math.abs(last.y - y) < sz * 0.35 && gap > -sz * 0.6 && gap < sz * 1.1) { last.s += ((last.esp || gap > sz * 0.16) && !/\s$/.test(last.s) && !/^\s/.test(it.str) ? ' ' : '') + it.str; last.w = Math.max(last.w, x + it.width - last.x); last.esp = false; }
+      else out.push({ s: it.str, x, y, w: it.width, sz, esp: false });
+    }
+    // trozos del mismo renglón que llegaron en desorden (p. ej. "4.1" y su título): se unen si están pegados
+    return out.filter(l => l.s.trim());
+  }
+  function ordenar(ls, W) {
+    const bandas = l => {   // corta en columnas si hay un canal vertical que ningún renglón cruza
+      if (l.length < 8) return porY(l); const x0 = Math.min(...l.map(r => r.x)), x1 = Math.max(...l.map(r => r.x + r.w)), an = x1 - x0; let mejor = null;
+      for (let g = x0 + an * 0.2; g < x1 - an * 0.2; g += 3) { let iz = 0, de = 0, cr = 0; for (const r of l) { if (r.x + r.w <= g) iz++; else if (r.x >= g) de++; else { cr++; break; } } if (!cr && iz >= 4 && de >= 4) { const eq = Math.min(iz, de); if (!mejor || eq > mejor.eq) mejor = { g, eq }; } }
+      if (!mejor) return porY(l); return bandas(l.filter(r => r.x + r.w <= mejor.g)) + '\n' + bandas(l.filter(r => r.x >= mejor.g));
+    };
+    const porY = l => {
+      const o = l.slice().sort((a, b) => b.y - a.y || a.x - b.x), f = []; for (const r of o) { const u = f[f.length - 1]; if (u && Math.abs(u.y - r.y) < r.sz * 0.4) { u.s += ' ' + r.s; continue; } if (u && u.y - r.y > r.sz * 2.1) f.push({ s: '', y: r.y }); f.push({ ...r }); }
+      return f.map(r => r.s.replace(/\s+/g, ' ').trim()).join('\n');
+    };
+    // los renglones a todo lo ancho (títulos, encabezados) separan bandas
+    const o = ls.slice().sort((a, b) => b.y - a.y); let out = '', grupo = []; const suelta = () => { if (grupo.length) out += bandas(grupo) + '\n'; grupo = []; };
+    for (const r of o) { const centrado = Math.abs(r.x + r.w / 2 - W / 2) < W * 0.04 && r.w > W * 0.36; if (r.w > W * 0.56 || centrado) { suelta(); out += r.s + '\n'; } else grupo.push(r); } suelta();
+    // una sola columna: todos los renglones son anchos y el orden ya es el de arriba hacia abajo
+    return out.replace(/\n{3,}/g, '\n\n').trim();
+  }
   async function imageText(file, o = {}) {
     const bmp = await createImageBitmap(file);
     const sc = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
@@ -335,5 +376,5 @@ export function make(H) {
   const hasSig = async () => !!(ctx().kv && await ctx().kv.get('signature'));
   const clearSig = async () => { if (ctx().kv) await ctx().kv.set('signature', null); };
 
-  return { searchable, pdfText, imageText, textPdf, toTable, tableDialog, tableFlow, xlsxBlob, parseTable, signFlow, applySign, sigPad, hasSig, clearSig, stampPng, recognize, _park: park };
+  return { searchable, pdfText, pdfPages, imageText, textPdf, toTable, tableDialog, tableFlow, xlsxBlob, parseTable, signFlow, applySign, sigPad, hasSig, clearSig, stampPng, recognize, _park: park };
 }

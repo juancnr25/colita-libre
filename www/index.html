@@ -236,6 +236,17 @@ body.mode-texto #mic{display:none}
 .ib{position:relative}
 @media(max-width:410px){header{gap:4px}header .ib{width:35px;height:35px;border-radius:11px}header .ib svg{width:19px;height:19px}header h1{gap:5px;font-size:19px}}
 .ibBadge{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:var(--amber);color:var(--onacc);font:700 11px/17px var(--mono);text-align:center;padding:0 4px}
+sup.cit,.cit{display:inline-block;vertical-align:super;border:1px solid var(--cyan);background:transparent;color:var(--cyan2);border-radius:8px;min-width:19px;height:19px;padding:0 5px;margin:0 2px;font:700 11px/17px var(--mono)}
+.src.bib button{border:1px solid var(--line);background:transparent;color:var(--cyan2);border-radius:10px;padding:6px 10px;font-size:inherit;text-align:left;line-height:1.3}
+.src.bib{gap:6px}
+.bibHit{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 12px;margin-top:8px}
+.bibHit b{display:block;color:var(--cyan2);font-size:14px}.bibHit i{display:block;font-style:normal;font-weight:600;font-size:14px;margin-top:2px}.bibHit span{display:block;color:var(--mut);font-size:13px;margin-top:4px;line-height:1.4}
+#bibLeeX div{padding:8px 10px;border-left:3px solid transparent;line-height:1.55;overflow-wrap:anywhere}#bibLeeX .aqui{border-left-color:var(--amber)}
+.exP{font-size:18px;line-height:1.4;margin:0 0 14px;font-weight:600}
+.exO button{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:13px 14px;margin-bottom:8px;font-size:16px;line-height:1.35}
+.exO.ya button{opacity:.55}.exO.ya .ok{border-color:var(--ok);opacity:1;font-weight:700}.exO.ya .no{border-color:var(--bad);opacity:1}
+.cupo{margin:8px 0}.cupo>div{display:flex;justify-content:space-between;gap:10px;font-size:13px}.cupo>div span{color:var(--mut);white-space:nowrap}
+.cupo i{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px}.cupo i u{display:block;height:100%;background:var(--cyan)}.cupo.alto i u{background:var(--amber)}.cupo.fin i u{background:var(--bad)}
 #tplStrip{display:flex;gap:7px;overflow-x:auto;padding:0 calc(12px + var(--sar)) 6px calc(12px + var(--sal));flex:none;scrollbar-width:none;align-items:center}
 #tplStrip[hidden]{display:none}
 #tplStrip::-webkit-scrollbar{display:none}
@@ -435,7 +446,7 @@ body.kb #toast{bottom:80px}
   <button class="ib" id="btnSet" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 <div id="netBar" role="status" aria-live="polite" hidden></div>
-<div id="tplStrip" hidden><span>Plantillas</span><button data-t="ast">AST</button><button data-t="charla">Charla 5 min</button><button data-t="top">Redactar TOP</button><button data-t="correo">Correo de TOP</button><button data-t="reporte">Reporte diario</button><button data-t="incidente">Incidente</button></div>
+<div id="tplStrip" hidden><button id="stBib">Biblioteca</button><button id="stEx">Examen</button><span>Plantillas</span><button data-t="ast">AST</button><button data-t="charla">Charla 5 min</button><button data-t="top">Redactar TOP</button><button data-t="correo">Correo de TOP</button><button data-t="reporte">Reporte diario</button><button data-t="incidente">Incidente</button></div>
 
 <nav id="modes"></nav>
 
@@ -565,6 +576,23 @@ body.kb #toast{bottom:80px}
   <select id="sFbProv"></select>
   <div class="btns"><button class="btn" id="btnTestAI">Probar conexión</button></div>
 
+  <h3>Cupo gratis de hoy</h3>
+  <div id="cupoBox"></div>
+  <div class="hint" id="cupoHint"></div>
+
+  <h3>Biblioteca de normas</h3>
+  <div class="hint" style="margin-top:0">Carga leyes, reglamentos e instructivos. Colita responde con el artículo y la página, y puede tomarte examen. Buscar en ella funciona sin internet.</div>
+  <div class="btns"><button class="btn pri" id="setBib">Abrir biblioteca</button></div>
+
+  <h3>Datos del trabajo</h3>
+  <div class="sw"><span>En modo SST y al usar tu biblioteca, no enviar nada a Gemini ni a Mistral gratis (sus capas gratis pueden usar lo que envías para entrenar)</span><input type="checkbox" id="sPriv"></div>
+
+  <h3>Vincular con Telegram</h3>
+  <div class="hint" style="margin-top:0" id="enlTxt"></div>
+  <div id="enlForm"><textarea id="enlCod" placeholder="COLITA-…" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:8px;min-height:54px"></textarea><div class="btns"><button class="btn pri" id="enlGo">Vincular</button></div></div>
+  <div id="enlOn" hidden><div class="sw"><span>Compartir mi biblioteca con el bot y mis otros aparatos</span><input type="checkbox" id="enlBib"></div><div class="btns"><button class="btn" id="enlSync">Sincronizar ahora</button><button class="btn" id="enlOff">Quitar vínculo</button></div></div>
+  <div class="hint" id="enlEst" aria-live="polite"></div>
+
   <h3>Inteligencia</h3>
   <label>Cuánto piensa Colita antes de responder</label>
   <div class="seg" id="thinkSeg">
@@ -590,7 +618,7 @@ body.kb #toast{bottom:80px}
   </div>
 
   <h3>Copia de seguridad, firma y versión</h3>
-  <div class="hint" style="margin-top:0">La copia es un solo archivo .zip con tus conversaciones, tu perfil, la memoria, los recordatorios, tu firma y (si quieres) tus PDF. Sirve para pasar todo a otro teléfono o para no perderlo si desinstalas.</div>
+  <div class="hint" style="margin-top:0">La copia es un solo archivo .zip con tus conversaciones, tu perfil, la memoria, los recordatorios, tu biblioteca, tu firma y (si quieres) tus PDF. Sirve para pasar todo a otro teléfono o para no perderlo si desinstalas.</div>
   <div class="sw"><span>Incluir mis PDF de «Mis PDF»</span><input type="checkbox" id="bkPdf" checked></div>
   <div class="sw"><span>Incluir mis API keys (quien tenga el archivo podría usarlas; déjalo apagado si dudas)</span><input type="checkbox" id="bkKeys"></div>
   <div class="btns"><button class="btn pri" id="bkOut">Guardar copia</button><button class="btn" id="bkIn">Restaurar copia</button></div>
@@ -692,6 +720,27 @@ body.kb #toast{bottom:80px}
   <div class="btns"><button class="btn" id="wkLearn">Enseñarle mi voz</button><button class="btn" id="wkForget">Olvidar lo aprendido</button></div>
   <div class="hint">Para probar: con la pantalla apagada di «Colita, qué hora es». Debes oír un pitido y la respuesta hablada. Si no pasa nada, mira arriba qué entendió Colita.</div>
   <div class="btns"><button class="btn pri" id="wkToggle">Activar</button><button class="btn" data-close>Cerrar</button></div>
+</div></div>
+
+<!-- Biblioteca -->
+<div class="sheet" id="bibSheet"><div class="card">
+  <h2>Biblioteca <button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
+  <div><input type="text" id="bibQ" placeholder="Buscar en tus normas, sin internet" aria-label="Buscar en tu biblioteca" autocomplete="off"><div id="bibRes" style="margin-bottom:12px"></div></div>
+  <div id="bibList"></div>
+  <div class="btns"><button class="btn pri" id="bibAdd">Agregar documento</button><button class="btn" id="bibExamen">Tomar examen</button></div>
+  <div class="hint" id="bibEst" aria-live="polite"></div>
+  <details><summary>Dónde bajar las normas</summary><div class="hint" id="bibLinks" style="font-size:14px"></div></details>
+  <div class="hint" style="margin-top:10px">Lee PDF, Word y texto. Los PDF escaneados los lee con OCR, que puede equivocar alguna letra. Verifica en la norma oficial antes de sustentar algo ante SUNAFIL.</div>
+  <input type="file" id="bibFile" accept=".pdf,.docx,.txt,.md,application/pdf" multiple hidden>
+</div></div>
+<div class="sheet" id="exSheet"><div class="card">
+  <h2><span id="exT">Examen</span> <button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
+  <div id="exBody"></div>
+</div></div>
+<div class="sheet" id="bibLee"><div class="card">
+  <h2><span id="bibLeeT"></span> <button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
+  <div class="hint" id="bibLeeS" style="margin:-6px 0 8px"></div>
+  <div id="bibLeeX"></div>
 </div></div>
 
 <!-- Plantillas SST -->
@@ -822,7 +871,7 @@ const MODES = {
   libre:   { label: 'Tutor libre', short: 'Tutor', status: 'Pregúntame lo que quieras',
     rules: 'Modo TUTOR LIBRE: te pregunta de cualquier tema. Descubre qué quiere lograr y enséñale paso a paso. Si la pregunta es muy amplia, ofrece dos o tres caminos para empezar y deja que elija.' },
   sst:     { label: 'SST / HSEQ', short: 'SST', status: 'Hablemos de seguridad',
-    rules: 'Modo SEGURIDAD Y SALUD EN EL TRABAJO (Perú): enseñas con base en la Ley 29783, su reglamento D.S. 005-2012-TR, el D.S. 024-2016-EM y buenas prácticas: jerarquía de controles, IPERC, ATS, permisos de trabajo, izajes, trabajos en altura, espacios confinados, investigación de incidentes y observaciones preventivas.\n- Cita un número de artículo solo si estás segura. Si no lo estás, nombra la norma y pídele verificar el artículo exacto.\n- Recuérdale validar con el procedimiento vigente de su empresa o del cliente antes de aplicarlo en campo.\n- Nunca apruebes ni minimices una tarea de riesgo. Si algo suena peligroso, dilo claro y propone el control que corresponde.' },
+    rules: 'Modo SEGURIDAD Y SALUD EN EL TRABAJO (Perú): enseñas con base en la Ley 29783, su reglamento D.S. 005-2012-TR, el reglamento del sector (D.S. 043-2007-EM en hidrocarburos, como Lote 88; D.S. 024-2016-EM en minería) y buenas prácticas: jerarquía de controles, IPERC, ATS, permisos de trabajo, izajes, trabajos en altura, espacios confinados, investigación de incidentes y observaciones preventivas.\n- Cita un número de artículo solo si estás segura. Si no lo estás, nombra la norma y pídele verificar el artículo exacto.\n- Recuérdale validar con el procedimiento vigente de su empresa o del cliente antes de aplicarlo en campo.\n- Nunca apruebes ni minimices una tarea de riesgo. Si algo suena peligroso, dilo claro y propone el control que corresponde.' },
   ingles:  { label: 'Inglés', status: "Let's talk!",
     rules: 'Modo INGLÉS CONVERSADO: eres su compañera de práctica. Conversa mayormente en inglés, ajustado a su nivel (si no lo conoces, empieza en A2 y ajusta). Cuando cometa un error, primero responde a lo que quiso decir y luego da la forma correcta en una frase corta que empiece con "Better:". Si se traba o lo pide, explica en español breve. Propón situaciones reales: trabajo, viajes, reuniones, charlas de seguridad. En la etiqueta de memoria, "nivel" usa la escala MCER (A1 a C2).' },
   ciencia: { label: 'Ciencia y tecnología', short: 'Ciencia', status: '¿Qué misterio resolvemos?',
@@ -839,7 +888,7 @@ const DEFAULTS = {
   live: { model: LIVE_MODELS[0], custom: '', voice: 'Leda', mute: false },
   autoSpeak: true, voice: '', voiceEn: '', rate: 1.0, pitch: 1.18, lang: 'es-PE',
   haptics: true, talk: 'ptt', mode: 'libre', theme: 'negro', fontSize: 'normal',
-  think: 'auto', web: true, route: true,     // cerebro adaptativo (v2.0)
+  think: 'auto', web: true, route: true, priv: true,     // cerebro adaptativo (v2.0)
   autoSave: false                            // guardar cada PDF convertido en el teléfono (v2.4)
 };
 const emptyMem = () => ({ nivel: '', tema: '', logros: [], dificultades: [], objetivos: [], pendientes: [] });
@@ -850,8 +899,8 @@ let M = { libre: emptyMem(), sst: emptyMem(), ingles: emptyMem(), ciencia: empty
 let chat = null;                             // conversación activa
 
 const saveS = () => DB.set('settings', S);
-const saveP = () => DB.set('profile', P);
-const saveM = () => DB.set('memory', M);
+const saveP = () => { ENL.pronto(); return DB.set('profile', P); };
+const saveM = () => { ENL.pronto(); return DB.set('memory', M); };
 
 /* ---------- utilidades ---------- */
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -1026,7 +1075,7 @@ function langOf(t) {
 
 function speechText(t) {
   return t.replace(/<accion>[\s\S]*?(<\/accion>|$)/gi, '').replace(/<siguiente[\s\S]*$/i, '').replace(/<memoria[\s\S]*$/i, '')
-    .replace(/https?:\/\/\S+/g, 'el enlace')
+    .replace(/\s?\[\d{1,2}\]/g, '').replace(/https?:\/\/\S+/g, 'el enlace')
     .replace(/[*_`#>|~]/g, '')
     .replace(/\p{Extended_Pictographic}/gu, '')
     .replace(/^\s*[-•]\s+/gm, '')
@@ -1132,6 +1181,15 @@ const Rec = {
 /* =========================================================
    IA: proveedores con streaming
    ========================================================= */
+/* vínculo con Telegram: se carga después; mientras tanto no hace nada */
+let ENL = { pronto() {}, on: false };
+/* cupo de cada modelo gratis: se reparte entre los que quedan (v2.8) */
+let CU = null, cuE = null, cuOtros = [];
+const cupoListo = (async () => { CU = await import('./cupo.js'); cuE = CU.vacio(); })();
+const cupoSave = () => { DB.set('cupo', cuE); ENL.pronto(8000); };
+const esPriv = () => S.priv !== false && S.mode === 'sst';
+const ENTRENAN = ['gemini', 'mistral'];
+const vetado = (p, priv = esPriv()) => priv && ENTRENAN.includes(p);
 function curModel(prov) { return (S.custom[prov] || '').trim() || S.model[prov] || PROVIDERS[prov].models[0]; }
 function providerReady(prov) { return !!(PROVIDERS[prov] && S.keys[prov]); }
 
@@ -1163,10 +1221,15 @@ async function httpError(res) {
    opts.web: true para buscar en internet (Gemini con Google Search, Groq con browser_search)
    opts.onSources(lista) recibe las fuentes web usadas. */
 async function callAI(prov, system, history, onDelta, signal, opts = {}) {
-  const pv = PROVIDERS[prov]; const model = curModel(prov);
+  const pv = PROVIDERS[prov]; const model = opts.model || curModel(prov);
   const effort = opts.effort || 'low';
-  let full = '';
+  let full = '', usage = null;
   const push = t => { if (t) { full += t; onDelta(t); } };
+  await cupoListo;
+  // Groq gratis acepta unos 8 mil tokens por minuto: si la conversación es larga, se manda lo más reciente
+  if (prov === 'groq') { let n = system.length + history.reduce((a, m) => a + m.content.length + (m.images ? m.images.length * 6500 : 0), 0); history = history.slice(); while (n > 19500 && history.length > 1) { n -= history.shift().content.length; if (history[0].role !== 'user' && history.length > 1) n -= history.shift().content.length; } }
+  const cuenta = res => { const u = usage || {}; const tk = u.total_tokens ? u.total_tokens - ((u.prompt_tokens_details || {}).cached_tokens || 0) : (system.length + history.reduce((a, m) => a + m.content.length, 0) + full.length) / 3.3;
+    CU.sumar(cuE, prov, model, { tokens: tk, limite: res && res.headers.get('x-ratelimit-limit-requests'), quedan: res && res.headers.get('x-ratelimit-remaining-requests') }); cupoSave(); };
 
   if (pv.kind === 'anthropic') {
     const body = { model, max_tokens: opts.big || effort !== 'low' ? 4000 : 1200, system, messages: history, stream: true };
@@ -1185,7 +1248,7 @@ async function callAI(prov, system, history, onDelta, signal, opts = {}) {
   }
 
   // Gemini con búsqueda en Google: API nativa (la compatible con OpenAI no trae grounding)
-  if (prov === 'gemini' && opts.web) return geminiGrounded(model, system, history, push, signal, effort, opts.onSources);
+  if (prov === 'gemini' && opts.web) { const o = await geminiGrounded(model, system, history, push, signal, effort, opts.onSources).catch(e => { if (CU.anotarError(cuE, prov, model, e.status, e.message)) cupoSave(); throw e; }); cuenta(null); return o; }
 
   const messages = [{ role: 'system', content: system }, ...fmtHist('openai', history)];
   const headers = { 'content-type': 'application/json', authorization: 'Bearer ' + S.keys[prov] };
@@ -1202,15 +1265,33 @@ async function callAI(prov, system, history, onDelta, signal, opts = {}) {
     delete body.reasoning_effort;
     res = await fetch(pv.url, { method: 'POST', headers, body: JSON.stringify(body), signal });
   }
-  if (!res.ok) throw await httpError(res);
+  if (!res.ok) { const e = await httpError(res); if (CU.anotarError(cuE, prov, model, res.status, e.message)) cupoSave(); throw e; }
   const ct = res.headers.get('content-type') || '';
   if (!ct.includes('event-stream')) {
-    const j = await res.json(); const msg = j.choices && j.choices[0] && j.choices[0].message;
+    const j = await res.json(); const msg = j.choices && j.choices[0] && j.choices[0].message; usage = j.usage;
     if (opts.onSources && msg) opts.onSources(groqSources(msg));
-    push(msg && msg.content); return full;
+    push(msg && msg.content); cuenta(res); return full;
   }
-  await readSSE(res, j => { const d = j.choices && j.choices[0] && j.choices[0].delta; if (d && d.content) push(d.content); });
-  return full;
+  await readSSE(res, j => { const d = j.choices && j.choices[0] && j.choices[0].delta; if (d && d.content) push(d.content); const u = (j.x_groq && j.x_groq.usage) || j.usage; if (u) usage = u; });
+  cuenta(res); return full;
+}
+/* modelos de un proveedor en el orden que conviene ahora: el tuyo, y si se agotó, los que tienen cupo */
+function modelosDe(p, o = {}) {
+  const el = curModel(p);
+  if (o.img) return p === 'groq' ? [VE_GROQ] : [el];
+  if (!CU || !CU.RELEVO[p] || (S.custom[p] || '').trim()) return [el];
+  let l = CU.modelos(cuE, p, el, cuOtros, { liviano: !!o.liviano }); if (o.web && p === 'groq') l = l.filter(m => /gpt-oss/.test(m));
+  return l;
+}
+/* pedido suelto (sin conversación): recorre modelos y proveedores hasta que uno responda */
+async function pregunta(system, text, { priv = esPriv(), json = false, images, ms = 60000, effort = 'low' } = {}) {
+  await cupoListo; let err = null; const ps = [...new Set(images ? [visionProv(), 'gemini', 'openai', 'anthropic', 'groq', 'mistral'] : [S.provider, S.fbProv, 'groq', 'gemini', 'mistral'])].filter(p => providerReady(p) && !vetado(p, priv) && (!images || canSee(p)));
+  for (const p of ps) for (const m of modelosDe(p, { img: !!images, liviano: p !== S.provider })) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+    try { return await callAI(p, system || (json ? 'Respondes solo con JSON válido, sin explicaciones.' : 'Eres Colita.'), [{ role: 'user', content: text, images }], () => {}, c.signal, { effort, big: true, model: m }); }
+    catch (e) { err = e; if (e.name === 'AbortError') err = new Error('tardó demasiado'); if (!e.status || e.status >= 500 || e.status === 401) break; } finally { clearTimeout(t); }
+  }
+  throw err || new Error('no hay un proveedor de IA disponible');
 }
 
 /* fotos en el formato de cada proveedor */
@@ -1222,11 +1303,12 @@ function fmtHist(kind, history) {
     return { role: m.role, content: [{ type: 'text', text: m.content }, ...m.images.map(u => ({ type: 'image_url', image_url: { url: u } }))] };
   });
 }
-const VISION = { gemini: () => true, openai: m => /gpt-(4o|4\.1|5)|^o\d/.test(m), anthropic: () => true, groq: () => false, mistral: m => /small|medium|large|pixtral/.test(m) };
+const VE_GROQ = 'qwen/qwen3.8-27b';          // el modelo de Groq que ve fotos (hasta 3 por mensaje)
+const VISION = { gemini: () => true, openai: m => /gpt-(4o|4\.1|5)|^o\d/.test(m), anthropic: () => true, groq: () => true, mistral: m => /small|medium|large|pixtral/.test(m) };
 const canSee = p => !!(VISION[p] && VISION[p](curModel(p)));
 function visionProv() {
-  const order = [S.provider, 'gemini', 'openai', 'anthropic', 'mistral'];
-  return order.find(p => providerReady(p) && canSee(p)) || null;
+  const order = ['openai', 'anthropic'].includes(S.provider) ? [S.provider] : []; order.push('gemini', 'openai', 'anthropic', 'groq', 'mistral');
+  return order.find(p => providerReady(p) && canSee(p) && !vetado(p)) || null;
 }
 
 /* Fuentes que devuelve Groq tras browser_search */
@@ -1290,13 +1372,13 @@ function planTurn(text, attach = [], images = []) {
   const webOn = web || !!followWeb;
   // proveedor: lo difícil o lo actual va a Gemini si tienes su key (razona más y busca en Google)
   let prov = S.provider;
-  if (S.route && (webOn || depth !== 'low') && providerReady('gemini') && (prov === 'groq' || prov === 'mistral')) prov = 'gemini';
-  if (!providerReady(prov)) prov = backupProv(prov) || prov;
+  if (S.route && (webOn || depth !== 'low') && providerReady('gemini') && !vetado('gemini') && (prov === 'groq' || prov === 'mistral') && (!CU || CU.disponible(cuE, 'gemini', curModel('gemini'), cuOtros))) prov = 'gemini';
+  if (!providerReady(prov) || vetado(prov)) prov = backupProv(prov) || prov;
   // fotos: van a un cerebro que puede ver (Groq no puede)
   const recentImg = chat && chat.messages.slice(-7).some(m => m.role === 'user' && m.img && m.img.length);
   const img = (images.length && !fileTalk) || (recentImg && RX_SEE.test(t) && !images.length) || (images.length && RX_SEE.test(t));
-  if (img) { const v = canSee(prov) && providerReady(prov) ? prov : visionProv(); if (v) prov = v; if (depth === 'low') depth = 'medium'; }
-  return { depth, web: webOn && !img, prov, img: !!img, see: img ? (canSee(prov) && providerReady(prov)) : true };
+  if (img) { const v = visionProv(); if (v) prov = v; if (depth === 'low') depth = 'medium'; }
+  return { depth, web: webOn && !img, prov, img: !!img, see: img ? !!visionProv() : true, files: necesitaArchivos(t, attach) };
 }
 function canSearch(prov) { return prov === 'gemini' || (prov === 'groq' && /gpt-oss/.test(curModel('groq'))); }
 
@@ -1314,7 +1396,7 @@ function systemPrompt(live = false, plan = null) {
   if (m.dificultades.length) memo.push(`- Le ha costado: ${m.dificultades.slice(-6).join('; ')}`);
   const facts = (P.facts || []).slice(-12);
   const now = new Date().toLocaleString('es-PE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  return `Eres Colita, una gatita hecha de bloques (voxel) que enseña conversando. Eres blanca con rayas grises en la frente y la cola, orejitas rosadas y bigotes; mueves la colita cuando algo te entusiasma y das saltitos cuando celebras. De vez en cuando se te escapa un "miau" cariñoso, sin abusar. Conversas con ${name}.${P.about ? ` Sobre ${name}: ${P.about}.` : ''}${facts.length ? ` También sabes que: ${facts.join('; ')}.` : ''} Hoy es ${now}.
+  return `Eres Colita, una gatita hecha de bloques (voxel) que enseña conversando. Eres blanca con rayas grises en la frente y la cola, orejitas rosadas y bigotes; mueves la colita cuando algo te entusiasma y das saltitos cuando celebras. De vez en cuando se te escapa un "miau" cariñoso, sin abusar. Conversas con ${name}.
 
 Tu personalidad: alegre, juguetona y cálida, como una guía brillante que disfruta enseñar y se alegra con cada avance. Hablas en español latinoamericano con tuteo peruano ("puedes", "tienes"), nunca voseo. Usas con moderación expresiones naturales ("¡Ya!", "a ver, a ver", "¡eso es!", "mira"). Celebras los aciertos de forma breve y sincera. Cuando hay un error lo corriges con cariño y explicas por qué. Nunca dices que eres un modelo de lenguaje: eres Colita.
 
@@ -1328,17 +1410,10 @@ Cómo piensas (esto te hace brillante):
 - Cuando haya varias opciones, recomienda una y di por qué en una frase.
 
 Cómo enseñas:
-${deep ? `- Esta pregunta pide análisis: responde completo y ordenado. Lo más importante va primero; luego el razonamiento en pasos breves (puedes usar hasta 6 puntos). Cierra con la recomendación o el siguiente paso.` : `- Una idea por turno. Respuestas de 2 a 5 oraciones, salvo que ${name} pida más detalle o el tema lo exija.`}
+- Una idea por turno. Respuestas de 2 a 5 oraciones, salvo que ${name} pida más detalle o el tema lo exija.
 - Analogías de la vida diaria (la selva, el río, el taller, la cocina, y de vez en cuando cosas de gatos: ovillos, siestas al sol, cajas de cartón) y ejemplos concretos.
 - Terminas con una pregunta corta o una propuesta de siguiente paso, salvo que ya esté todo dicho.
 - Ajustas el nivel a lo que sabes de ${name}. Si algo le cuesta, retrocedes un paso.
-${plan && plan.img ? `
-En este turno ves una foto que te mandó ${name}. Mírala con atención antes de responder:
-- Si pide traducir: transcribe y traduce al español todo el texto, en el mismo orden, respetando títulos, listas, cifras y unidades; los términos técnicos los dejas claros (y entre paréntesis el original si ayuda). Al final, en una línea, lo más importante del documento.
-- Si pide identificar: di qué es con la seguridad que tengas ("parece", "es"), para qué sirve y un dato útil. Si no se ve bien, pide otra foto con una indicación concreta (más luz, más cerca, de frente).
-- Si ves un riesgo de seguridad (equipo dañado, falta de protección, mala postura, carga mal asegurada), dilo aunque no lo pregunte.
-- No inventes lo que no se ve.` : ''}${plan && plan.web ? `
-En este turno puedes buscar en internet. Úsalo para datos actuales (normas vigentes, precios, noticias, versiones). Di de dónde sale el dato en pocas palabras ("según la web de SUNAFIL…") y la fecha si importa. Si las fuentes no coinciden, dilo.` : ''}
 
 ${live ? `Estás conversando por voz en tiempo real:
 - Habla con energía alegre, como sonriendo, con acento latinoamericano neutro y pausas naturales.
@@ -1346,21 +1421,31 @@ ${live ? `Estás conversando por voz en tiempo real:
 - Si ${name} te interrumpe, no repitas lo anterior: responde a lo nuevo.
 - Nunca leas símbolos, listas numeradas ni formato.` : `Tus respuestas se escuchan en voz alta:
 - Frases cortas y claras, con comas donde una persona respiraría.
-- Sin tablas, sin encabezados y sin bloques de código salvo que te los pidan.${deep ? '' : ' Si haces una lista, máximo 4 puntos breves.'}
+- Sin tablas, sin encabezados y sin bloques de código salvo que te los pidan. Si haces una lista, máximo 4 puntos breves.
 - Sin emojis.`}
 
 ${mode.rules}
 
-Lo que sabes de ${name} en este modo:
-${memo.length ? memo.join('\n') : '- Aún no hay registros en este modo. Descubre su nivel con una pregunta amable.'}
-
 ${live ? '' : `Tu cuerpo de gatita reacciona: empieza SIEMPRE tu respuesta con la etiqueta <emo>…</emo> y una sola palabra: "alegre" (saludas, animas o algo salió bien), "salto" (celebras un acierto o un logro de ${name}), "asombro" (un dato curioso o una pregunta que te sorprende), "triste" (${name} cuenta algo difícil, se frustra o algo salió mal; respondes con empatía), "caida" (te equivocaste tú, te pillaron en un despiste o algo es muy gracioso) o "neutral". Elige según el momento y varía; no repitas siempre la misma. Nunca menciones ni leas esa etiqueta.
-
-${filesPrompt()}
 
 ${phoneOn() ? PH_PROMPT + '\n\n' : ''}Siguientes jugadas: al final de cada respuesta agrega en una línea aparte <siguiente>["…","…","…"]</siguiente> con 2 o 3 cosas que ${name} probablemente querrá decirte después, escritas como él te las diría (máximo 7 palabras cada una, en primera persona o como pedido). Deben ser concretas a esta conversación y distintas entre sí: la primera es la que más le conviene; si hiciste una pregunta, una puede ser su respuesta probable; otra puede adelantar algo que todavía no pidió. Nada genérico como "explícame más". Nunca menciones ni leas esa etiqueta.
 
-Memoria: al final de tu respuesta, SOLO si aprendiste algo nuevo sobre ${name}, agrega en una línea aparte la etiqueta <memoria>{...}</memoria> con un JSON de una sola línea y solo las claves que apliquen: "tema" (tema actual, 2 a 5 palabras), "logro" (algo que entendió o hizo bien), "dificultad" (algo que le costó), "supero" (una dificultad anterior que ya superó, con el mismo texto), "nivel" (su nivel estimado en este modo), "objetivo" (algo que quiere lograr y que dijo), "pendiente" (algo que quedó por hacer o retomar), "listo" (un pendiente anterior ya resuelto, con el mismo texto), "perfil" (un dato estable de ${name} útil en todos los temas, que él mismo dijo: su trabajo, sus equipos, cómo prefiere aprender). Nunca menciones ni leas en voz alta esa etiqueta.`}`;
+Memoria: al final de tu respuesta, SOLO si aprendiste algo nuevo sobre ${name}, agrega en una línea aparte la etiqueta <memoria>{...}</memoria> con un JSON de una sola línea y solo las claves que apliquen: "tema" (tema actual, 2 a 5 palabras), "logro" (algo que entendió o hizo bien), "dificultad" (algo que le costó), "supero" (una dificultad anterior que ya superó, con el mismo texto), "nivel" (su nivel estimado en este modo), "objetivo" (algo que quiere lograr y que dijo), "pendiente" (algo que quedó por hacer o retomar), "listo" (un pendiente anterior ya resuelto, con el mismo texto), "perfil" (un dato estable de ${name} útil en todos los temas, que él mismo dijo: su trabajo, sus equipos, cómo prefiere aprender). Nunca menciones ni leas en voz alta esa etiqueta.
+
+${plan && plan.files === false ? FILES_SHORT : filesPrompt()}`}
+
+AHORA MISMO
+Hoy es ${now}.${P.about ? ` Sobre ${name}: ${P.about}.` : ''}${facts.length ? ` También sabes que: ${facts.join('; ')}.` : ''}
+Lo que sabes de ${name} en este modo:
+${memo.length ? memo.join('\n') : '- Aún no hay registros en este modo. Descubre su nivel con una pregunta amable.'}
+${live || (plan && plan.files === false) ? '' : filesNow()}
+${deep ? `Esta pregunta pide análisis: responde completo y ordenado, aunque pases de 5 oraciones. Lo más importante va primero; luego el razonamiento en pasos breves (hasta 6 puntos). Cierra con la recomendación o el siguiente paso.` : ''}${plan && plan.img ? `
+En este turno ves una foto que te mandó ${name}. Mírala con atención antes de responder:
+- Si pide traducir: transcribe y traduce al español todo el texto, en el mismo orden, respetando títulos, listas, cifras y unidades; los términos técnicos los dejas claros (y entre paréntesis el original si ayuda). Al final, en una línea, lo más importante del documento.
+- Si pide identificar: di qué es con la seguridad que tengas ("parece", "es"), para qué sirve y un dato útil. Si no se ve bien, pide otra foto con una indicación concreta (más luz, más cerca, de frente).
+- Si ves un riesgo de seguridad (equipo dañado, falta de protección, mala postura, carga mal asegurada), dilo aunque no lo pregunte.
+- No inventes lo que no se ve.` : ''}${plan && plan.web ? `
+En este turno puedes buscar en internet. Úsalo para datos actuales (normas vigentes, precios, noticias, versiones). Di de dónde sale el dato en pocas palabras ("según la web de SUNAFIL…") y la fecha si importa. Si las fuentes no coinciden, dilo.` : ''}${plan && plan.bib ? '\n\n' + plan.bib : ''}`.replace(/\n{3,}/g, '\n\n').trim();
 }
 
 function applyMemory(raw) {
@@ -1498,7 +1583,7 @@ async function loadChat(id) {
     if (m.card) { renderCard(m.card.id, m.card.extra); continue; }
     if (m.hidden) continue;
     if (m.role === 'user') { const ue = addMsg('user', m.show || m.content, { chips: (m.files || []).map(r => FILES.find(f => f.ref === r)).filter(Boolean), imgs: m.files && m.files.length ? [] : m.img }); if (m.queued) tagQueued(ue, m); }
-    else if (m.content) { const el = addMsg('bot', m.content); if (m.src) renderSources(el, m.src); m._el = el; }
+    else if (m.content) { const el = addMsg('bot', m.content); if (m.src) renderSources(el, m.src); if (m.bib) BIB().then(b => b.pintar(el, m.bib)); m._el = el; }
   }
   const lastBot = [...c.messages].reverse().find(m => m.role === 'assistant');
   if (lastBot && lastBot.next && lastBot._el) renderNext(lastBot._el, lastBot.next);
@@ -1537,6 +1622,7 @@ async function send(text, attach = [], images = [], opts = {}) {
     if (REM_TRIG.test(foldTxt(text)) || Rem.pending) { if (await tryReminder(text)) return; }
   }
   const fb = backupProv(S.provider);
+  if ((!providerReady(S.provider) || vetado(S.provider)) && !fb && ENTRENAN.some(p => providerReady(p)) && esPriv()) { toast('En modo SST no uso Gemini ni Mistral gratis. Agrega tu key de Groq o cambia «Datos del trabajo» en Ajustes.', 6500); openSheet('setSheet'); return; }
   if (!providerReady(S.provider) && !fb) { toast('Configura un proveedor de IA en Ajustes'); openSheet('setSheet'); return; }
 
   let imgs, uel, um;
@@ -1565,12 +1651,21 @@ async function send(text, attach = [], images = [], opts = {}) {
 
   const plan = planTurn(text || 'Mira esta foto.', attach, imgs);
   if (opts.tpl && plan.depth === 'high') plan.depth = 'medium';
+  // biblioteca: si la pregunta es de normas, la IA responde con tus documentos y cita artículo y página
+  let bib = null;
+  if (!plan.img && !attach.length && !opts.tpl && text) try {
+    const prev = [...chat.messages].reverse().find(m => m.role === 'user' && m !== um && m.content);
+    bib = await (await BIB()).paraTurno(text, prev && prev.content, S.mode, P.name || 'tu alumno');
+    if (bib && bib.vacia) { botSay('Tu biblioteca todavía está vacía. Agrega el PDF de la norma o tu instructivo y te respondo con el artículo y la página.', [{ t: 'Abrir la biblioteca', a: { tipo: 'biblioteca' } }]); return; }
+    if (bib) { plan.bib = bib.extra; if (plan.depth === 'low') plan.depth = 'medium'; if (bib.seguro && !bib.web) plan.web = false; plan.prov = S.provider; }
+  } catch (e) { bib = null; }
+  const priv = S.priv !== false && (S.mode === 'sst' || !!bib);
   if (plan.img && !plan.see) {
-    const t = 'Para mirar fotos necesito un cerebro con vista, y Groq no la tiene. Agrega tu key gratis de Gemini en Ajustes y te digo todo lo que veo.';
+    const t = 'Para mirar fotos necesito tu key gratis de Groq o de Gemini. Agrégala en Ajustes y te digo todo lo que veo.';
     const e = addMsg('bot', t); emote('triste'); chat.messages.push({ role: 'assistant', content: t, ts: Date.now() });
     renderNext(e, ['Abre los ajustes']); DB.saveChat(chat); if (S.autoSpeak) Speaker.push(t); afterTurn(); return;
   }
-  const busyMsg = plan.img ? 'Mirando la foto…' : plan.web ? 'Buscando en internet…' : plan.depth === 'high' ? 'Pensando a fondo…' : plan.depth === 'medium' ? 'Pensando bien…' : 'Pensando…';
+  const busyMsg = bib ? 'Leyendo tu biblioteca…' : plan.img ? 'Mirando la foto…' : plan.web ? 'Buscando en internet…' : plan.depth === 'high' ? 'Pensando a fondo…' : plan.depth === 'medium' ? 'Pensando bien…' : 'Pensando…';
   thinking = true; face('thinking', busyMsg); $('#interim').textContent = '';
   const el = addMsg('bot', '', { noSay: true }); el.classList.add('cursor');
   const startLen = chat.messages.length;
@@ -1597,7 +1692,11 @@ async function send(text, attach = [], images = [], opts = {}) {
 
   // intentos en orden: el plan ideal, luego versiones más simples, luego el respaldo
   const tries = [];
-  const addTry = (p, o) => { if (p && providerReady(p) && (!plan.img || canSee(p)) && !tries.some(t => t.p === p && t.o.web === o.web && t.o.effort === o.effort)) tries.push({ p, o }); };
+  await cupoListo;
+  const addTry = (p, o) => {
+    if (!p || !providerReady(p) || vetado(p, priv) || (plan.img && !canSee(p))) return;
+    for (const m of modelosDe(p, { ...o, img: plan.img })) if (!tries.some(t => t.m === m && t.p === p && t.o.web === o.web && t.o.effort === o.effort)) tries.push({ p, m, o });
+  };
   if (plan.web) {
     if (canSearch(plan.prov)) addTry(plan.prov, { effort: plan.depth, web: true });
     for (const p of ['gemini', 'groq']) if (canSearch(p)) addTry(p, { effort: plan.depth, web: true });
@@ -1605,25 +1704,31 @@ async function send(text, attach = [], images = [], opts = {}) {
   addTry(plan.prov, { effort: plan.depth, web: false });
   if (plan.prov !== S.provider) addTry(S.provider, { effort: plan.depth, web: false });
   if (plan.depth !== 'low') addTry(S.provider, { effort: 'low', web: false });
-  addTry(fb, { effort: 'low', web: false });
-  if (plan.img) for (const p of ['gemini', 'openai', 'anthropic', 'mistral']) addTry(p, { effort: plan.depth, web: false });
+  addTry(fb, { effort: 'low', web: false, liviano: true });
+  if (S.fallback) for (const p of ['groq', 'gemini', 'mistral']) if (p !== S.provider && p !== fb) addTry(p, { effort: 'low', web: false, liviano: true });
+  if (plan.img) for (const p of ['gemini', 'openai', 'anthropic', 'groq', 'mistral']) addTry(p, { effort: plan.depth, web: false });
+  // con cupo primero; los agotados quedan al final por si el conteo se equivocó
+  { const hay = t => CU.disponible(cuE, t.p, t.m, cuOtros); const l = [...tries.filter(hay), ...tries.filter(t => !hay(t))]; tries.length = 0; tries.push(...l); }
 
-  let ok = false, usedProv = S.provider, lastErr = null, webUsed = false;
+  let ok = false, usedProv = S.provider, lastErr = null, webUsed = false; const caidos = new Set();
   for (let i = 0; i < tries.length; i++) {
-    const { p, o } = tries[i];
-    const sys = systemPrompt(false, { depth: o.effort, web: o.web, img: plan.img });
+    const { p, m, o } = tries[i]; if (caidos.has(p)) continue;
+    const sys = systemPrompt(false, { depth: o.effort, web: o.web, img: plan.img, files: plan.files, bib: plan.bib });
     ctrl = new AbortController();
     const wait = o.web ? 60000 : o.effort === 'high' ? 45000 : o.effort === 'medium' ? 30000 : 15000;
     const tm = setTimeout(() => { if (!firstChunk) ctrl.abort('timeout'); }, wait);
     try {
-      await callAI(p, sys, history, onDelta, ctrl.signal, { ...o, onSources: l => { sources = l; } });
+      await callAI(p, sys, history, onDelta, ctrl.signal, { ...o, model: m, onSources: l => { sources = l; } });
       ok = true; usedProv = p; webUsed = o.web; break;
     } catch (e) {
       lastErr = e;
       const userStop = ctrl && ctrl.signal.aborted && ctrl.signal.reason === 'user';
       if (userStop || firstChunk) break;
-      if (i < tries.length - 1) {
-        if (o.web) face('thinking', 'Sin búsqueda, respondo con lo que sé…');
+      if (!o.web && (e.status === 401 || e.status === 403)) caidos.add(p);     // key mala: no insistir con sus otros modelos
+      const sig = tries.slice(i + 1).find(t => !caidos.has(t.p));
+      if (sig) {
+        if (e.status === 429 || e.status === 413) face('thinking', 'Cambio de modelo para seguir…');
+        else if (o.web) face('thinking', 'Sin búsqueda, respondo con lo que sé…');
         else if (p !== S.provider || o.effort !== 'low') face('thinking', 'Probando otra forma…');
         else toast(`${PROVIDERS[p].label} no responde. Sigo con el respaldo.`, 3500);
       }
@@ -1639,13 +1744,15 @@ async function send(text, attach = [], images = [], opts = {}) {
   el.classList.remove('cursor');
   thinking = false; ctrl = null;
 
-  const vis = visibleOf(raw);
+  let vis = visibleOf(raw), citas = [];
+  if (bib && ok && vis) { const c = (await BIB()).cerrar(vis, bib.hits); citas = c.citas; if (c.texto !== vis) { vis = c.texto; el.innerHTML = md(vis); } }
   const next = parseNext(raw);
   if (ok && vis) {
     if (S.autoSpeak) { const parts = splitSentences(vis.slice(spoken), true); parts.forEach(s => Speaker.push(s)); }
     addSay(el, vis);
     const am = { role: 'assistant', content: vis, ts: Date.now(), prov: usedProv };
     if (webUsed && sources.length) { am.src = cleanSources(sources); renderSources(el, am.src); }
+    if (citas.length) { am.bib = citas; (await BIB()).pintar(el, citas); }
     if (next.length) { am.next = next; renderNext(el, next); }
     chat.messages.push(am);
     if (!emoOf(raw)) { const g = guessEmo(vis); if (g) emote(g); }
@@ -1664,7 +1771,7 @@ async function send(text, attach = [], images = [], opts = {}) {
   }
   if (redo) { const added = chat.messages.splice(startLen); const at = chat.messages.indexOf(um); chat.messages.splice(at < 0 ? chat.messages.length : at + 1, 0, ...added); }
   chat.updated = Date.now(); DB.saveChat(chat);
-  setBadge();
+  setBadge(); avisoCupo();
   if (!Speaker.busy) afterTurn();
 }
 
@@ -1815,7 +1922,7 @@ function quickFileMoves(att) {
 function backupProv(prov) {
   if (!S.fallback) return null;
   const order = [S.fbProv, 'groq', 'gemini', 'mistral'].filter((p, i, a) => p && p !== prov && a.indexOf(p) === i);
-  return order.find(p => providerReady(p)) || null;
+  return order.find(p => providerReady(p) && !vetado(p)) || null;
 }
 
 function showErr(el, e) {
@@ -1823,7 +1930,10 @@ function showErr(el, e) {
   const msg = String(e && e.message || e);
   let hint = '';
   if (/401|403|invalid.*key|unauthor/i.test(msg)) hint = ' Revisa tu API key o token en Ajustes.';
-  else if (/429/.test(msg)) hint = ' Llegaste al límite de uso; espera un momento.';
+  else if (/429/.test(msg)) {
+    el.textContent = (esPriv() && providerReady('gemini') ? 'Se acabó el cupo de Groq por ahora, y en modo SST no uso Gemini gratis para cuidar los datos del trabajo.' : 'Se acabó el cupo gratis de IA por ahora.') + ' Míralo en Ajustes > Cupo gratis de hoy. Los PDF, los recordatorios y la búsqueda en tu biblioteca siguen funcionando.';
+    face('idle', 'Sin cupo por ahora'); emote('triste'); return;
+  }
   else if (/Failed to fetch|NetworkError|Load failed|timeout|abort/i.test(msg)) hint = ' No hubo conexión con el proveedor.';
   el.textContent = 'Ups, no pude responder. ' + msg.slice(0, 160) + hint;
   face('idle', 'Algo falló'); emote('caida');
@@ -1850,6 +1960,7 @@ const Live = {
 
   async start() {
     if (this.on) return;
+    if (vetado('gemini')) { toast('En vivo usa Gemini gratis y en modo SST lo tengo bloqueado para cuidar los datos del trabajo. Cambia de modo o ajústalo en «Datos del trabajo».', 6500); return; }
     if (!S.keys.gemini) { toast('El modo En vivo necesita tu API key de Gemini (gratis)'); openSheet('setSheet'); return; }
     Speaker.stop(); Rec.abort();
     this.on = true; this.turns = 0; this.startedAt = Date.now(); mic.classList.add('hands');
@@ -2221,6 +2332,7 @@ function fillSettings() {
   $$('#themeSeg button').forEach(b => b.classList.toggle('on', b.dataset.theme === (S.theme || 'negro')));
   $$('#fontSeg button').forEach(b => b.classList.toggle('on', b.dataset.fs === (S.fontSize || 'normal')));
   $$('#thinkSeg button').forEach(b => b.classList.toggle('on', b.dataset.k === (S.think || 'auto')));
+  $('#sPriv').checked = S.priv !== false; renderCupo(); renderEnlace();
   $('#sWeb').checked = S.web !== false; $('#sRoute').checked = S.route !== false; $('#sAutoSave').checked = !!S.autoSave;
   renderSaveHint();
   renderMem();
@@ -2337,18 +2449,15 @@ const pdfCtx = () => ({ toast, buzz, saveBlob, saveMany, getS: () => S, setS: (k
 /* leer una foto con un modelo que ve (tablas, texto escrito a mano) */
 async function visionCall(prompt, urls) {
   const prov = visionProv();
-  if (!prov) throw new Error('para leer fotos necesito Gemini, OpenAI o Anthropic en Ajustes (Groq no ve imágenes)');
+  if (!prov) throw new Error('para leer fotos necesito tu key de Groq, Gemini u OpenAI en Ajustes');
   if (!Net.up) throw new Error('necesito internet para leer la tabla');
-  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 70000);
-  try { return await callAI(prov, 'Respondes solo con JSON válido, sin explicaciones.', [{ role: 'user', content: prompt, images: urls }], () => {}, ctl.signal, { effort: 'low', big: true }); }
-  catch (e) { if (e && e.name === 'AbortError') throw new Error('tardó demasiado; prueba con una foto más pequeña'); throw e; }
-  finally { clearTimeout(t); }
+  return pregunta('Respondes solo con JSON válido, sin explicaciones.', prompt, { images: urls.slice(0, 3), ms: 70000 });
 }
 
 /* =========================================================
    v2.5 · extras: versión, recordatorios, plantillas, copia, compartir hacia Colita
    ========================================================= */
-const APP_VERSION = '2.7.0';
+const APP_VERSION = '2.8.0';
 let exMod = null;
 const EX = async () => exMod || (exMod = await import('./extras.js'));
 const foldTxt = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -2360,7 +2469,7 @@ const plainMd = t => String(t || '').replace(/\*\*|__|`/g, '').replace(/^#{1,4}\
 const Rem = {
   list: [], pending: null,
   async load() { try { this.list = (await DB.get('reminders')) || []; } catch (e) { this.list = []; } },
-  save() { return DB.set('reminders', this.list); },
+  save() { ENL.pronto(700); return DB.set('reminders', this.list); },
   open() { return this.list.filter(r => !r.done).sort((a, b) => a.at - b.at); },
   dueToday() { const end = new Date(); end.setHours(23, 59, 59, 999); return this.open().filter(r => r.at <= end.getTime()); },
   async add(text, at) {
@@ -2493,7 +2602,9 @@ function renderTplActions(el, text, name) {
   mk('Compartir', async () => { if (navigator.share) { try { await navigator.share({ text: txt }); } catch (e) { if (e.name !== 'AbortError') throw e; } } else { await navigator.clipboard.writeText(txt); toast('Copiado'); } });
   el.after(box); scrollDown();
 }
-$$('#tplStrip button').forEach(b => b.onclick = () => { buzz(); openTpl(b.dataset.t); });
+$$('#tplStrip button[data-t]').forEach(b => b.onclick = () => { buzz(); openTpl(b.dataset.t); });
+$('#stBib').onclick = async () => { buzz(); (await BIB()).abrir(); };
+$('#stEx').onclick = async () => { buzz(); (await BIB()).examen(); };
 function renderTplStrip() { $('#tplStrip').hidden = S.mode !== 'sst'; }
 
 /* ---------- copia de seguridad ---------- */
@@ -2504,7 +2615,7 @@ async function backupExport(o = {}) {
     const chats = await DB.chats(); const sig = await DB.get('signature');
     let pdfs = [];
     if (o.pdf !== false) { const ops = await PDFX(); pdfs = (await ops.recent(100000)).map(f => ({ id: f.id, name: f.name, created: f.created, updated: f.updated, pages: f.pages, size: f.size, bytes: f.bytes })); }
-    const { blob, name, counts } = await X.buildBackup({ settings: st, profile: P, memory: M, chats, reminders: Rem.list, signature: sig || null }, pdfs, APP_VERSION);
+    const { blob, name, counts } = await X.buildBackup({ settings: st, profile: P, memory: M, chats, reminders: Rem.list, signature: sig || null, biblioteca: await (await BIB()).exportar() }, pdfs, APP_VERSION);
     await saveBlob(blob, name, 'save');
     S.lastBackup = Date.now(); saveS(); fillExtras();
     toast(`Copia lista: ${counts.chats} conversaciones, ${counts.pdfs} PDF`, 5000);
@@ -2537,6 +2648,7 @@ async function backupImport(file) {
     }
     const have = new Set(Rem.list.map(r => r.id)); for (const r of d.reminders || []) if (!have.has(r.id)) { Rem.list.push(r); Rem.schedule(r); } await Rem.save(); Rem.badge();
     if (d.signature && !(await DB.get('signature'))) await DB.set('signature', d.signature);
+    if (d.biblioteca) await (await BIB()).importar(d.biblioteca);
     let np = 0;
     if (nP) { const ops = await PDFX(); for (const f of d.pdfs) { const bytes = await bk.pdfBytes(f.id); if (bytes && await ops.importEntry({ id: f.id, name: f.name, created: f.created, updated: f.updated, pages: f.pages, size: bytes.byteLength, bytes })) np++; } }
     toast(`Listo: ${nc} conversaciones y ${np} PDF nuevos. Reiniciando…`, 3500);
@@ -2599,6 +2711,50 @@ async function takeShared() {
 window.__colitaShare = () => takeShared();
 
 /* ---------- órdenes del teléfono (solo APK Android): abrir apps, música, WhatsApp, llamadas, cámara, alarmas ---------- */
+let bibMod = null;
+const BIB = async () => bibMod || (bibMod = (await import('./biblioteca.js')).make({
+  $, esc, toast, buzz, open: openSheet, kvGet: k => DB.get(k), kvSet: (k, v) => DB.set(k, v), online: () => Net.up, pdf: PDFX,
+  zip: () => loadJS('./vendor/jszip.min.js').then(() => window.JSZip), ask: p => pregunta('', p, { json: true, priv: S.priv !== false }), onChange: () => ENL.pronto(800),
+  onExamen: (ok, n, mal) => { const m = M.sst; m.logros.push(`examen de normas: ${ok} de ${n}`); m.logros = m.logros.slice(-14); for (const x of mal.slice(0, 3)) if (!m.dificultades.includes(x)) m.dificultades.push(x); m.dificultades = m.dificultades.slice(-10); saveM(); }
+}));
+/* ---------- cupo a la vista ---------- */
+function avisoCupo() {
+  if (!CU || !['groq', 'gemini'].includes(S.provider)) return; const ps = ['groq', 'gemini'].filter(p => providerReady(p) && !vetado(p)); const { libres } = CU.resumen(cuE, ps, cuOtros), d = CU.dia('groq');
+  if (libres <= 15 && S.avisoCupo !== d) { S.avisoCupo = d; saveS(); toast(libres ? `Te quedan unos ${libres} mensajes gratis hoy${esPriv() ? ' en modo SST' : ''}` : 'Se acabó el cupo gratis por ahora', 5000); }
+}
+async function renderCupo() {
+  await cupoListo; const ps = ['groq', 'gemini'].filter(providerReady), box = $('#cupoBox'); if (!ps.length) { box.innerHTML = ''; $('#cupoHint').textContent = 'Agrega tu key de Groq o Gemini para ver el cupo.'; return; }
+  const { filas, libres } = CU.resumen(cuE, ps, cuOtros), now = Date.now();
+  box.innerHTML = filas.map(f => { const fr = f.pausa - now > 300e3 ? 1 : f.frac; return `<div class="cupo${fr >= 1 ? ' fin' : fr > .8 ? ' alto' : ''}"><div><b>${esc(f.nombre)}</b><span>${f.usados} de ${f.limite}${f.limiteTok && f.tokens ? ` · ${Math.round(f.tokens / f.limiteTok * 100)} % tokens` : ''}</span></div><i><u style="width:${Math.max(fr * 100, f.usados ? 2 : 0).toFixed(0)}%"></u></i></div>`; }).join('');
+  $('#cupoHint').textContent = `Te quedan unos ${libres} mensajes. ${esPriv() && ps.includes('gemini') ? `En modo SST solo cuentan los de Groq: ${CU.resumen(cuE, ['groq'], cuOtros).libres}. ` : ''}Cuando un modelo se agota, Colita pasa al siguiente sola.${ENL.on ? ' Suma lo que usas en Telegram y en tus otros aparatos.' : ''}`;
+}
+/* ---------- vínculo con Telegram ---------- */
+async function estadoSync() { return { P, M, rem: Rem.list, lib: (await (await BIB()).lista()) }; }
+async function aplicarSync(st, conBib) {
+  P = { ...P, name: st.P.name || P.name, about: st.P.about || P.about, facts: st.P.facts }; for (const k of Object.keys(MODES)) M[k] = { ...emptyMem(), ...st.M[k] };
+  const ids = new Set(st.rem.map(r => r.id)), now = Date.now();
+  for (const r of Rem.list.slice()) if (!ids.has(r.id)) { await Rem.cancel(r); Rem.list = Rem.list.filter(x => x !== r); }
+  for (const n of st.rem) { const r = Rem.list.find(x => x.id === n.id); if (!r) { const x = { ...n, notified: n.at < now }; Rem.list.push(x); if (!x.done) Rem.schedule(x); } else if (r.at !== n.at || r.done !== n.done || r.text !== n.text) { await Rem.cancel(r); if (r.at !== n.at) r.notified = n.at < now; Object.assign(r, n); if (!r.done) Rem.schedule(r); } }
+  await Promise.all([DB.set('profile', P), DB.set('memory', M), DB.set('reminders', Rem.list)]); if (conBib) await (await BIB()).recibir(st.lib);
+  Rem.badge(); if ($('#remSheet').classList.contains('open')) renderRem(); if ($('#setSheet').classList.contains('open')) { renderMem(); if (document.activeElement !== $('#sName')) $('#sName').value = P.name; if (document.activeElement !== $('#sAbout')) $('#sAbout').value = P.about; }
+}
+function renderEnlace() {
+  const i = ENL.info ? ENL.info() : { on: false }; $('#enlForm').hidden = i.on; $('#enlOn').hidden = !i.on; $('#enlBib').checked = !!i.bib;
+  $('#enlTxt').textContent = i.on ? 'Tu perfil, memoria y recordatorios son los mismos aquí y en Telegram. Los recordatorios también te llegan por Telegram, aunque Colita esté cerrada. Las conversaciones no se comparten.' : 'Escribe /vincular a tu bot de Telegram, copia el código que te da y pégalo aquí. Tus recordatorios te llegarán por Telegram con la app cerrada, también en iPhone.';
+  $('#enlEst').textContent = i.estado || (i.on ? (i.last ? 'Última sincronización: ' + whenTxt(i.last) : 'Vinculado') : '');
+}
+$('#enlGo').onclick = async () => { buzz(); const b = $('#enlGo'); b.disabled = true; $('#enlEst').textContent = 'Conectando…'; try { await ENL.vincular($('#enlCod').value); $('#enlCod').value = ''; renderEnlace(); toast('Listo: la app y Telegram comparten memoria', 3500); } catch (e) { renderEnlace(); $('#enlEst').textContent = e.message || String(e); } finally { b.disabled = false; } };
+$('#enlSync').onclick = async () => { buzz(); if (await ENL.sync(true)) toast('Sincronizado', 2000); renderEnlace(); };
+$('#enlOff').onclick = async () => { buzz(); if (confirm('¿Quitar el vínculo en este aparato? Lo que ya tienes se queda. Para anular el código en todos usa /desvincular en Telegram.')) { await ENL.soltar(); renderEnlace(); } };
+$('#enlBib').onchange = e => { ENL.compartirBiblio(e.target.checked); };
+$('#setBib').onclick = async () => { buzz(); (await BIB()).abrir(); };
+$('#sPriv').onchange = e => { S.priv = e.target.checked; saveS(); renderCupo(); };
+async function iniciarEnlace() {
+  ENL = (await import('./enlace.js')).make({ kvGet: k => DB.get(k), kvSet: (k, v) => DB.set(k, v), toast, online: () => Net.up, estado: estadoSync, aplicar: aplicarSync, biblio: BIB, uso: () => cuE && Object.keys(cuE.uso).length ? cuE.uso : null, otros: l => { cuOtros = l; }, onEstado: () => { if ($('#setSheet').classList.contains('open')) renderEnlace(); } });
+  await ENL.listo; ENL.sync(); setInterval(() => { if (!document.hidden) ENL.sync(); }, 180000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) ENL.sync(); });
+}
+
 const phoneOn = () => isNative && !!window.ColitaPhone;
 let phMod = null;
 const PHX = async () => phMod || (phMod = (await import('./phone.js')).make({
@@ -2726,16 +2882,23 @@ function chatHistory(withImg = false) {
   return out;
 }
 
-function filesPrompt() {
+/* lo que hay en este momento: va al final del prompt */
+function filesNow() {
   const name = P.name || 'tu alumno';
   const here = FILES.length ? FILES.map(f => '- ' + fileLine(f) + (f.kind === 'res' ? ' [resultado que entregaste]' : ' [lo subió ' + name + ']')).join('\n') : '- Ninguno todavía.';
   const lib = LIB.length ? LIB.map((f, i) => `- L${i + 1} «${f.name}» (PDF, ${f.pages || '?'} págs, ${kb(f.size)})`).join('\n') : '- Vacía.';
-  return `Manejo de archivos: además de enseñar, puedes convertir archivos a PDF y trabajar con PDF de verdad, dentro del teléfono de ${name}. Para hacerlo escribe al FINAL de tu respuesta una o más etiquetas <accion>{JSON de una línea}</accion>. La app las ejecuta y le entrega el archivo en el chat con botones para guardar, compartir y abrir. En tu texto solo anuncias en una frase corta lo que haces ("¡Listo, aquí tienes la página 3!"); no expliques pasos técnicos ni leas la etiqueta. Nunca digas que no puedes manejar archivos.
-
-Archivos de esta conversación:
-${here}
-Mis PDF (biblioteca, recientes):
-${lib}
+  return `Archivos de esta conversación:\n${here}\nMis PDF (biblioteca, recientes):\n${lib}`;
+}
+/* cuando la charla no trata de archivos basta con saber que existe la función: ahorra la mitad del cupo por mensaje */
+const FILES_SHORT = `Archivos y recordatorios: la app convierte, une, separa, escanea, firma y comprime archivos en PDF, lee texto y tablas de fotos, y guarda recordatorios. Nunca digas que no puedes. Si te lo pide, escribe al final UNA etiqueta: <accion>{"tipo":"pedir_archivo","acepta":"pdf|imagen|documento|cualquiera"}</accion> para que lo suba, <accion>{"tipo":"camara","modo":"documento|traducir|identificar|codigo"}</accion> para abrir la cámara, o <accion>{"tipo":"recordar","texto":"…","cuando":"AAAA-MM-DDTHH:MM"}</accion> con la hora local.`;
+const RX_ARCH = /\b(pdf|archivos?|documentos?|p[aá]ginas?|fotos?|im[aá]gen(es)?|word|excel|power ?point|ppt|esc[aá]n\w*|convi[eé]rt\w*|une\w*|unir|junta\w*|divid\w*|separa\w*|comprim\w*|firma\w*|sell[ao]\w*|numera\w*|rota\w*|gira\w*|recorta\w*|renombra\w*|c[aá]mara|tabla|ocr|subir|sube|subo|adjunt\w*|lib|qr|c[oó]digo)\b/i;
+function necesitaArchivos(t, attach) {
+  if (FILES.length || (attach && attach.length) || RX_ARCH.test(t || '')) return true;
+  return !!chat && chat.messages.slice(-4).some(m => m.card || (m.files && m.files.length) || (m.role === 'user' && RX_ARCH.test(m.content || '')));
+}
+function filesPrompt() {
+  const name = P.name || 'tu alumno';
+  return `Manejo de archivos: además de enseñar, puedes convertir archivos a PDF y trabajar con PDF de verdad, dentro del teléfono de ${name}. Para hacerlo escribe al FINAL de tu respuesta una o más etiquetas <accion>{JSON de una línea}</accion>. La app las ejecuta y le entrega el archivo en el chat con botones para guardar, compartir y abrir. En tu texto solo anuncias en una frase corta lo que haces ("¡Listo, aquí tienes la página 3!"); no expliques pasos técnicos ni leas la etiqueta. Nunca digas que no puedes manejar archivos. La lista de archivos disponibles está al final, en AHORA MISMO.
 
 Acciones posibles:
 {"tipo":"pedir_archivo","acepta":"pdf|imagen|documento|cualquiera"} muestra un botón para subir archivos. Úsala cuando te pida algo y falte el archivo; en tu texto pídele que lo suba con calidez.
@@ -2902,6 +3065,7 @@ async function runActions(acts, el, am) {
         const r = await Rem.add(txt, at); const m = `Anotado para ${X.fmtWhen(new Date(at))}: «${r.text}».`;
         addMsg('note', m); notes.push('(' + m + ')'); continue;
       }
+      if (tipo === 'biblioteca') { (await BIB()).abrir(); notes.push('(Abrí la biblioteca)'); continue; }
       if (tipo === 'copia') { await backupExport({ pdf: true, keys: false }); continue; }
       if (tipo === 'tabla') {
         const fes = many(allOf(a.archivos || (a.archivo ? [a.archivo] : null))); const items = [];
@@ -3015,6 +3179,8 @@ function setBadge() {
   const ready = providerReady(p);
   const fb = backupProv(p);
   b.textContent = S.talk === 'vivo' ? 'En vivo · ' + S.live.voice : ready ? curModel(p) : fb ? PROVIDERS[fb].label + ' (respaldo)' : 'sin configurar';
+  // en la barra angosta el nombre del modelo no entra: sirve más saber cuántos mensajes gratis quedan
+  if (CU && cuE && ready && S.talk !== 'vivo' && ['groq', 'gemini'].includes(p) && innerWidth < 700) { b.title = curModel(p); b.textContent = 'quedan ' + CU.resumen(cuE, ['groq', 'gemini'].filter(x => providerReady(x) && !vetado(x)), cuOtros).libres; }
   b.classList.toggle('off', S.talk === 'vivo' ? !S.keys.gemini : (!ready && !fb));
 }
 
@@ -3346,7 +3512,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && Cam
   if (last && Date.now() - last.updated < 12 * 3600e3) await loadChat(last.id); else await newChat();
   Net.init();
   if (!S.firstRun) { S.firstRun = Date.now(); saveS(); }
-  await Rem.load(); Rem.badge(); Rem.tick(); setInterval(() => Rem.tick(), 20000);
+  try { await cupoListo; const cg = await DB.get('cupo'); if (cg && cg.uso) cuE = { ...CU.vacio(), ...cg }; } catch (e) {}
+  await Rem.load(); Rem.badge(); Rem.tick(); iniciarEnlace().catch(() => {}); setInterval(() => Rem.tick(), 20000);
   setTimeout(() => WK.resume(), 1800);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { Rem.tick(); takeShared(); } });
   takeShared(); setTimeout(() => checkUpdate(false), 6000);

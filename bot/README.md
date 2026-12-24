@@ -17,19 +17,18 @@ El AST, la TOP y el reporte salen como borrador, con lo que falta resaltado en a
 ## Puesta en marcha (una vez)
 
 1. **Bot de Telegram.** En Telegram abre @BotFather, escribe `/newbot`, elige nombre y usuario. Copia el token que te da.
-2. **Cuenta de Cloudflare.** Crea una cuenta gratis en dash.cloudflare.com. Entra una vez a "Workers y Pages".
-   - Copia el **Account ID** (barra derecha de Workers y Pages, o la dirección de la página después de `dash.cloudflare.com/`).
-   - Mi perfil > Tokens de API > Crear token > plantilla **Edit Cloudflare Workers** > Continuar > Crear. Copia el token.
+2. **Cuenta de Cloudflare.** Crea una cuenta gratis en dash.cloudflare.com. Después abre [este enlace, que ya trae los permisos marcados](https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22account_settings%22%2C%22type%22%3A%22read%22%7D%5D&accountId=%2A&zoneId=all&name=Colita), sigue hasta crear el token y cópialo. El despliegue encuentra tu cuenta solo.
 3. **Groq.** Usa tu clave `gsk_…` de console.groq.com/keys (la misma de la app sirve).
-4. **GitHub.** En el repositorio: Settings > Secrets and variables > Actions > New repository secret. Crea estos cinco:
+4. **GitHub.** En el repositorio: Settings > Secrets and variables > Actions > New repository secret. Crea estos cuatro:
 
    | Nombre | Valor |
    |---|---|
    | `TELEGRAM_BOT_TOKEN` | el token de BotFather |
    | `CLOUDFLARE_API_TOKEN` | el token de Cloudflare |
-   | `CLOUDFLARE_ACCOUNT_ID` | el Account ID |
    | `GROQ_API_KEY` | tu clave de Groq |
    | `BOT_PIN` | un PIN que elijas (6 o más caracteres) |
+
+   Opcional: `CLOUDFLARE_ACCOUNT_ID`, solo si tu token ve más de una cuenta.
 
    Opcional: `GEMINI_API_KEY` suma 1,000 mensajes diarios de respaldo. El bot no la usa en modo SST, ni con tu biblioteca, ni para documentos de campo.
 

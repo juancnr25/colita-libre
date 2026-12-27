@@ -1,5 +1,5 @@
 /* Colita · progreso (v3.0): racha, mapa de actividad, en qué se fue el tiempo, exámenes y lo que ya quedó firme */
-import { grafico } from './graficos.js?v=300';
+import { grafico } from './graficos.js?v=301';
 
 const DIA = 864e5, K = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const QUE = [['mensajes', 'mensaje'], ['tarjetas', 'tarjeta'], ['documentos', 'documento'], ['actas', 'acta'], ['examenes', 'examen']];

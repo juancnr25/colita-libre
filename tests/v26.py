@@ -6,7 +6,7 @@ window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>'android',registerPl
  Plugins:{
   Filesystem:{checkPermissions:async()=>({publicStorage:'granted'}),requestPermissions:async()=>({publicStorage:'granted'}),writeFile:async o=>({uri:'file:///cache/'+o.path})},
   Share:{share:async o=>({})},
-  App:{addListener:async()=>({remove(){}}),exitApp:async()=>({})},
+  App:{addListener:async(n,f)=>{(window.__app=window.__app||{})[n]=f;return {remove(){}}},exitApp:async()=>({}),minimizeApp:async()=>{window.__min=(window.__min||0)+1}},
   TextToSpeech:{speak:async()=>({}),stop:async()=>({}),getSupportedVoices:async()=>({voices:[]}),getSupportedLanguages:async()=>({languages:[]})},
   SpeechRecognition:{available:async()=>({available:false}),checkPermissions:async()=>({speechRecognition:'denied'}),requestPermissions:async()=>({speechRecognition:'denied'}),addListener:async()=>({remove(){}}),stop:async()=>({}),removeAllListeners:async()=>({})},
   LocalNotifications:{checkPermissions:async()=>({display:'granted'}),requestPermissions:async()=>({display:'granted'}),schedule:async()=>({}),cancel:async()=>({}),addListener:async()=>({remove(){}}),createChannel:async()=>({})}
@@ -110,6 +110,12 @@ async def main():
         check('P28 si la IA ordena llamar, igual pide confirmación', not any(x[0]=='call' for x in h) and any('Sí, llamar' in c for c in chips), [h,chips])
         sysmsg=json.dumps(calls[-1]['messages'][0]['content'], ensure_ascii=False)
         check('P29 en la APK la IA conoce las órdenes del teléfono', 'tel_whatsapp' in sysmsg and 'tel_musica' in sysmsg)
+        # botón Atrás de Android
+        await pg.evaluate("openRem()"); await pg.wait_for_timeout(300); await pg.evaluate("__app.backButton()"); await pg.wait_for_timeout(200); a=await pg.evaluate("!document.querySelector('.sheet.open')&&!window.__min")
+        await pg.evaluate("abrirPanel();__app.backButton()"); a2=await pg.evaluate("!document.body.classList.contains('conPanel')"); await pg.evaluate("__app.backButton()"); await pg.wait_for_timeout(500); a3=await pg.evaluate("document.body.classList.contains('enInicio')&&!window.__min"); await pg.evaluate("__app.backButton()"); a4=await pg.evaluate("window.__min")
+        check('P34 Atrás cierra lo de encima, luego vuelve al inicio y al final sale', a and a2 and a3 and a4==1, [a,a2,a3,a4])
+        async def lenta(route): await asyncio.sleep(1.6); await aiCall(route)
+        await ctx.route('https://api.groq.com/**', lenta); await say(pg,'cuéntame algo del viento'); await pg.wait_for_timeout(500); await pg.evaluate("__app.backButton()"); await pg.wait_for_timeout(2600); check('P35 Atrás mientras responde no corta la respuesta', await pg.evaluate("window.__min==2 && chat.messages.some(m=>m.role==='assistant')")); await ctx.route('https://api.groq.com/**', aiCall)
         # sin internet también funciona
         await ctx.set_offline(True); await pg.wait_for_timeout(500); await clear(pg)
         await say(pg,'reproduce Fix You de Coldplay en Spotify'); await pg.wait_for_timeout(1000)

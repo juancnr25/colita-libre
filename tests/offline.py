@@ -48,7 +48,7 @@ async def main():
             if n>=TOT: break
             await pg.wait_for_timeout(500)
         check('A1 caché con shell + librerías', n>=TOT>=100, (n,TOT))
-        miss=await pg.evaluate("Promise.all(['./vendor/pdf-lib.min.js','./vendor/pdfjs/pdf.worker.min.mjs','./vendor/xlsx.full.min.js','./vendor/zxing/zxing.min.js','./vendor/fonts/carlito-regular.woff2','./scan.js','./app.js?v=300','./estilo.css?v=300','./documentos.js?v=300','./minutas.js?v=300','./fonts/atkinson-next.woff2','./vendor/katex/katex.min.js'].map(u=>caches.match(u).then(r=>!!r)))")
+        miss=await pg.evaluate("Promise.all(['./vendor/pdf-lib.min.js','./vendor/pdfjs/pdf.worker.min.mjs','./vendor/xlsx.full.min.js','./vendor/zxing/zxing.min.js','./vendor/fonts/carlito-regular.woff2','./scan.js','./app.js?v=NNN','./estilo.css?v=NNN','./documentos.js?v=NNN','./minutas.js?v=NNN','./fonts/atkinson-next.woff2','./vendor/katex/katex.min.js'].map(u=>caches.match(u).then(r=>!!r)))".replace('NNN', VER.replace('.','')))
         check('A2 piezas clave guardadas', all(miss), miss)
         await pg.evaluate("navigator.serviceWorker.ready.then(()=>1)")
         ctrl=await pg.evaluate("!!navigator.serviceWorker.controller")

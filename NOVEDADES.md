@@ -1,5 +1,12 @@
 # Novedades de Colita
 
+## Versión 3.0.1
+
+- «TOP desde una foto» en Android deja tomar la foto en el momento o elegirla de la galería.
+- El botón Atrás de Android ya no corta una respuesta a medias: primero cierra lo que esté encima, luego vuelve al inicio y al final sale.
+- La lista de grabaciones muestra la hora de cada una.
+- `scripts/version.py` sube la versión en todos los archivos a la vez.
+
 ## Versión 3.0: casa nueva y herramientas de trabajo
 
 **Diseño**

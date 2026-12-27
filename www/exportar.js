@@ -1,8 +1,8 @@
 /* Colita · sacar un documento a Word y a PDF (v3.0)
    Parte de los mismos bloques que se ven en pantalla (formato.js). En Word los títulos son títulos de verdad, las
    tablas repiten su cabecera y las casillas se pueden marcar. Todo se arma en el teléfono, sin internet. */
-import { bloques, plano } from './formato.js?v=300';
-import { normal } from './graficos.js?v=300';
+import { bloques, plano } from './formato.js?v=301';
+import { normal } from './graficos.js?v=301';
 
 const X = s => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '-': '⁻', '+': '⁺', n: 'ⁿ' }, SUB = { 0: '₀', 1: '₁', 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆', 7: '₇', 8: '₈', 9: '₉' };

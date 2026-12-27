@@ -113,7 +113,7 @@ En cualquier modo, tocar a la gatita la calla.
 
 ## 7. Actualizar
 
-- Al cambiar la app sube la versión en cinco sitios que la prueba `tests/js/v30.mjs` compara: `version` en `package.json`, `APP_VERSION` y `VER` en `www/app.js`, y `CACHE` y `V` en `www/sw.js`. Los `?v=` de `index.html` y de los módulos llevan el mismo número.
+- Al cambiar la app corre `python3 scripts/version.py 3.0.2` (con el número que toque). Actualiza la versión en todos los archivos, y la prueba `tests/js/v30.mjs` confirma que coincidan.
 - Con `git add . && git commit -m "cambio" && git push` se recompila la APK, y con la firma fija la instalas encima sin perder datos.
 
 ## Si algo falla

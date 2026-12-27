@@ -6,7 +6,7 @@
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 /* los módulos llevan la versión en la dirección: así una página nueva nunca se mezcla con un módulo viejo guardado */
-const VER = '?v=300';
+const VER = '?v=301';
 const ic = (n, c = '') => `<svg class="i${c ? ' ' + c : ''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const CAP = window.Capacitor;
 const isNative = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -1732,15 +1732,23 @@ $('#camBtn').onclick = () => { buzz(); Cam.open(S.camMode || (S.mode === 'cienci
 /* las fotos HEIC del iPhone no las abre Chrome: se convierten antes */
 async function aFoto(f) { if (!/\.hei[cf]$/i.test(f.name || '') && !/hei[cf]/.test(f.type)) return f; try { await createImageBitmap(f); return f; } catch (e) {} if (!window.heic2any) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/heic2any.min.js'; s.onload = ok; s.onerror = no; document.head.append(s); }); const r = await window.heic2any({ blob: f, toType: 'image/jpeg', quality: .9 }); return Array.isArray(r) ? r[0] : r; }
 /* foto de campo → tres redacciones de la observación */
+/* el selector de archivos se pone dentro de la página: uno suelto, en iPhone, a veces pierde lo que elegiste */
+function elegir({ accept = '', multiple = false, camara = false } = {}) {
+  return new Promise(ok => {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = multiple; if (camara) i.setAttribute('capture', 'environment'); i.hidden = true; document.body.append(i);
+    const fin = f => { i.remove(); ok(f); }; i.onchange = () => fin([...i.files]); i.oncancel = () => fin([]); i.click();
+  });
+}
 async function topFoto() {
-  const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*,.heic,.heif'; i.multiple = true;
-  i.onchange = async () => {
-    const f = [...i.files].slice(0, 3); if (!f.length) return; if (!Net.up) { toast('Para mirar la foto necesito internet', 3500); return; }
+  if (!Net.up) { toast('Para mirar la foto necesito internet', 3500); return; }
+  const de = async o => {
+    const f = (await elegir({ accept: 'image/*,.heic,.heif', multiple: true, ...o })).slice(0, 3); if (!f.length) return;
     const X = await EX(); const im = []; for (const x of f) { try { im.push(await toDataURL(await aFoto(x))); } catch (e) { toast('No pude leer ' + x.name, 3500); } } if (!im.length) return;
     if (S.mode !== 'sst') { S.mode = 'sst'; saveS(); vestir(); if (chat.messages.length) await nueva(); else chat.mode = 'sst'; }
     send(X.TOP_FOTO, [], im, { show: 'Redacta la TOP de esta foto', tpl: 'TOP' });
   };
-  i.click();
+  if (IS_IOS || !TACTIL) return de();   // iPhone ya pregunta si tomas la foto o la eliges
+  menu([{ ic: 'camera', t: 'Tomar la foto', d: 'Ahora, con la cámara', fn: () => de({ accept: 'image/*', multiple: false, camara: true }) }, { ic: 'image', t: 'Elegir de la galería', d: 'Hasta tres fotos', fn: () => de() }], { titulo: 'TOP desde una foto' });
 }
 
 /* ---------- elegir modo: cada modo es un lugar ---------- */
@@ -1798,7 +1806,7 @@ const mod = n => MODS[n] || (MODS[n] = import('./' + n + '.js' + VER).then(m => 
 const CTX = {
   $, $$, esc, ic, uid, buzz, toast, menu, hoja, vista, cerrarVistas, DB, Net, isNative, IS_IOS, saveBlob, saveS, md, copiar, compartirTexto, textoSimple, formulas, kb: b => kb(b), foldTxt: t => foldTxt(t), get Rem() { return Rem; }, decir, emote, mod, hacer, anotar,
   get S() { return S; }, get P() { return P; }, get M() { return M; }, get MODES() { return MODES; }, get FM() { return FM; }, get chat() { return chat; }, get Speaker() { return Speaker; }, get Voice() { return Voice; }, get VZ() { return VZ; },
-  cargarFM: () => fmListo, pregunta, providerReady, vetado, esPriv, send: (...a) => send(...a), nueva, loadChat: (...a) => loadChat(...a), addMsg: (...a) => addMsg(...a), botSay: (...a) => botSay(...a), acciones, renderInicio, textoBot: (el, t) => { pintarBot(el, t); scrollDown(); }, renderNext: (el, l) => renderNext(el, l), renderHist: () => renderHist(), porRepasar, openRem, openSheet, whenTxt, EX: () => EX(), BIB: () => BIB(), PDFX: () => PDFX(), openPdf: o => openPdf(o), deliver: (...a) => deliver(...a), splitSentences, VER
+  cargarFM: () => fmListo, pregunta, providerReady, vetado, esPriv, elegir, send: (...a) => send(...a), nueva, loadChat: (...a) => loadChat(...a), addMsg: (...a) => addMsg(...a), botSay: (...a) => botSay(...a), acciones, renderInicio, textoBot: (el, t) => { pintarBot(el, t); scrollDown(); }, renderNext: (el, l) => renderNext(el, l), renderHist: () => renderHist(), porRepasar, openRem, openSheet, whenTxt, EX: () => EX(), BIB: () => BIB(), PDFX: () => PDFX(), openPdf: o => openPdf(o), deliver: (...a) => deliver(...a), splitSentences, VER
 };
 
 /* ---------- panel ---------- */
@@ -2133,7 +2141,7 @@ async function visionCall(prompt, urls) {
 /* =========================================================
    v2.5 · extras: versión, recordatorios, plantillas, copia, compartir hacia Colita
    ========================================================= */
-const APP_VERSION = '3.0.0';
+const APP_VERSION = '3.0.1';
 let exMod = null;
 const EX = async () => exMod || (exMod = await import('./extras.js' + VER));
 const foldTxt = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -2843,7 +2851,7 @@ async function openPdf(opts) {
 $('#btnPdf').onclick = () => { buzz(); cerrarPanel(); openPdf(); };
 
 /* botón Atrás de Android: cierra lo que esté encima, después vuelve al inicio y recién ahí sale */
-if (NAPP) NAPP.addListener('backButton', () => { if (cerrarEncima()) return; if (!enInicio()) { nueva(); return; } NAPP.minimizeApp ? NAPP.minimizeApp() : NAPP.exitApp(); });
+if (NAPP) NAPP.addListener('backButton', () => { if (cerrarEncima()) return; if (!enInicio() && !thinking) { nueva(); return; } NAPP.minimizeApp ? NAPP.minimizeApp() : NAPP.exitApp(); });
 $('#btnImport').onclick = () => { buzz(); $('#fileImport').click(); };
 $('#fileImport').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;

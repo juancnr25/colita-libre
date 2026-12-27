@@ -1,7 +1,7 @@
 /* Colita · texto enriquecido (v3.0)
    Un solo lector de Markdown para el chat, los documentos, el Word y el PDF: primero arma bloques y después cada
    salida los dibuja a su manera. No usa expresiones "lookbehind" porque Safari las acepta recién desde iOS 16.4. */
-import { grafico } from './graficos.js?v=300';
+import { grafico } from './graficos.js?v=301';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ic = n => `<svg class="i ch" aria-hidden="true"><use href="#i-${n}"/></svg>`;

@@ -5,7 +5,7 @@
    comprimir, numerar, renombrar y escanear fotos de documentos
    (Original, Blanco y negro, Mejorado).
    Todo corre en el celular; CloudConvert es opcional.
-   Se carga a pedido desde index.html: import('./pdf-tools.js')
+   Se carga a pedido desde app.js
    ========================================================= */
 
 import { scanCanvas, detectQuad, applyEffect, withBorders } from './scan.js';
@@ -1270,53 +1270,60 @@ const CSS = `
   padding:var(--sat) var(--sar) 0 var(--sal)}
 #pdfView.open{display:flex}
 .pxHead{display:flex;align-items:center;gap:8px;padding:8px 12px}
-.pxHead h2{flex:1;margin:0;font-size:18px;color:var(--amber2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pxTabs{display:flex;gap:6px;padding:0 12px 8px}
-.pxTabs button{flex:1;border:1px solid var(--line);background:var(--panel);color:var(--mut);border-radius:12px;padding:9px;font-size:14px}
-.pxTabs button.on{background:var(--amber);border-color:var(--amber);color:var(--onacc);font-weight:700}
-.pxBody{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 12px calc(16px + var(--sab))}
-.pxDrop{display:grid;place-items:center;text-align:center;gap:6px;border:2px dashed var(--line);border-radius:16px;padding:22px 12px;color:var(--mut);cursor:pointer}
-.pxDrop b{color:var(--amber2);font-size:16px}
+.pxHead h2{flex:1;margin:0;font-size:19px;font-weight:720;letter-spacing:-.015em;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pxTabs{display:flex;gap:3px;background:var(--s3);border-radius:10px;padding:3px;margin:2px 14px 12px}
+.pxTabs button{flex:1;border:0;background:transparent;color:var(--mut);border-radius:7px;min-height:42px;padding:0 6px;font-size:15px;font-weight:550}
+.pxTabs button.on{background:var(--bg);color:var(--txt);font-weight:680;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.pxBody{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 16px calc(16px + var(--sab))}
+.pxDrop{display:grid;place-items:center;text-align:center;gap:6px;border:2px dashed var(--line2);border-radius:4px;padding:32px 14px;color:var(--mut);cursor:pointer}
+.pxDrop b{color:var(--txt);font-size:17.5px;font-weight:680}
 .pxDrop.over{border-color:var(--amber);background:var(--accglow)}
 .pxList{margin-top:10px}
-.pxItem{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:7px}
-.pxItem .tag{font:11px var(--mono);padding:3px 7px;border-radius:7px;background:var(--code);color:var(--cyan2);flex:none}
+.pxItem{display:flex;align-items:center;gap:11px;padding:12px 0;border-bottom:1px solid var(--line)}
+.pxItem .tag{font-size:13px;font-weight:650;padding:3px 8px;border-radius:4px;background:var(--s3);color:var(--acct);flex:none}
 .pxItem .tag.bad{color:var(--etxt);background:var(--ebg)}
 .pxItem .nm{flex:1;min-width:0}
-.pxItem .nm b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pxItem .nm span{font:12px var(--mono);color:var(--mut)}
+.pxItem .nm b{display:block;font-size:15.5px;font-weight:620;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pxItem .nm span{font-size:14px;color:var(--mut)}
 .pxItem .nm span.err{color:var(--bad)}
-.pxMini{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);display:grid;place-items:center;flex:none;padding:0;color:var(--txt)}
+.pxMini{width:38px;height:38px;border-radius:8px;border:0;background:transparent;display:grid;place-items:center;flex:none;padding:0;color:var(--txt)}
 .pxMini svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.pxOpts{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:4px 12px 12px;background:var(--panel)}
-.pxOpts label{display:block;font-size:13px;color:var(--mut);margin:10px 0 5px}
+.pxOpts{margin-top:14px;border:1px solid var(--line);border-radius:4px;padding:4px 14px 14px;background:var(--s1)}
+.pxOpts label{display:block;font-size:14.5px;color:var(--mut);margin:10px 0 5px}
 .pxOpts input[type=text],.pxOpts input[type=password],.pxField{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none;color:var(--txt);font-size:15px}
 .pxSeg{display:flex;gap:6px;flex-wrap:wrap}
-.pxSeg button{flex:1;min-width:70px;border:1px solid var(--line);background:var(--bg2);color:var(--mut);border-radius:10px;padding:8px 6px;font-size:13px}
-.pxSeg button.on{border-color:var(--amber);color:var(--amber2);font-weight:700;box-shadow:0 0 0 1px var(--amber) inset}
+.pxSeg button{flex:1;min-width:74px;min-height:42px;border:1px solid var(--line2);background:transparent;color:var(--txt);border-radius:8px;padding:4px 8px;font-size:14.5px}
+.pxSeg button.on{border-color:var(--acc);background:var(--accs);font-weight:680}
 .pxRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .pxRow .btn{flex:1;min-width:120px}
-.pxBar{position:sticky;bottom:0;padding:10px 0 0;background:linear-gradient(transparent,var(--bg) 30%)}
-.pxBar .btn{width:100%;padding:13px;font-size:16px}
+.pxBar{position:sticky;bottom:calc(-16px - var(--sab));margin:0 -16px;padding:14px 16px calc(14px + var(--sab));background:linear-gradient(transparent,var(--bg) 14px)}
+.pxBody.vacio .pxOpts,.pxBody.vacio .pxBar{display:none}
+.pxOtros{display:none;margin-top:10px}
+.pxBody.vacio .pxOtros{display:block}
+.pxOtros button{display:flex;align-items:center;gap:15px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--txt);padding:15px 4px;font:inherit}
+.pxOtros svg{width:24px;height:24px;flex:none;stroke:var(--acct);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pxOtros b{display:block;font-size:16.5px;font-weight:640}
+.pxOtros small{display:block;font-size:14.5px;color:var(--mut);margin-top:2px}
+.pxBar .btn{width:100%;min-height:54px;font-size:17px}
 .pxProg{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:8px;display:none}
 .pxProg i{display:block;height:100%;width:0;background:var(--amber);transition:width .3s}
 .pxEmpty{color:var(--mut);text-align:center;padding:30px 10px;font-size:14px}
 .pxCheck{width:22px;height:22px;accent-color:var(--amber);flex:none}
 details.pxAdv{margin-top:10px}
-details.pxAdv summary{color:var(--mut);font-size:13px;cursor:pointer;padding:6px 0}
-.pxHint{font-size:12px;color:var(--mut);margin-top:5px}
+details.pxAdv summary{color:var(--mut);font-size:14.5px;cursor:pointer;padding:8px 0}
+.pxHint{font-size:14px;line-height:1.4;color:var(--mut);margin-top:5px}
 .pxDlgWide .box{width:min(760px,100%)}
 .pxSortRow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 8px;font-size:13px;color:var(--mut)}
-.pxSortRow button{border:1px solid var(--line);background:var(--panel);color:var(--txt);border-radius:14px;padding:5px 10px;font-size:12.5px}
-.pxSortRow button.on{background:var(--amber);border-color:var(--amber);color:#000;font-weight:700}
+.pxSortRow button{border:1px solid var(--line2);background:transparent;color:var(--txt);border-radius:8px;min-height:36px;padding:0 11px;font-size:14px}
+.pxSortRow button.on{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:680}
 .pxGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;max-height:58vh;overflow-y:auto;padding:2px}
 .pxTile{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px;display:flex;flex-direction:column;gap:4px;min-width:0}
 .pxTile.off{opacity:.4}
-.pxTile .num{position:absolute;left:8px;top:8px;z-index:1;background:var(--amber);color:#000;border-radius:9px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px}
+.pxTile .num{position:absolute;left:8px;top:8px;z-index:1;background:var(--acc);color:var(--onacc);border-radius:3px;font-weight:700;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px}
 .pxTile .im{aspect-ratio:3/4;display:grid;place-items:center;background:#fff;border-radius:6px;overflow:hidden;cursor:pointer}
 .pxTile .im img{max-width:100%;max-height:100%;display:block}
 .pxTile .tb{display:flex;gap:3px}
-.pxTile .tb button{flex:1;min-width:0;height:30px;border-radius:7px;border:1px solid var(--line);background:var(--bg2);color:var(--txt);font-size:15px;padding:0}
+.pxTile .tb button{flex:1;min-width:0;height:34px;border-radius:6px;border:1px solid var(--line2);background:transparent;color:var(--txt);font-size:15px;padding:0}
 .pxTile .tb button:disabled{opacity:.35}
 .pxTile small{font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pxSpin{width:22px;height:22px;border-radius:50%;border:3px solid #ddd;border-top-color:var(--amber);animation:pxspin .8s linear infinite}
@@ -1325,20 +1332,20 @@ details.pxAdv summary{color:var(--mut);font-size:13px;cursor:pointer;padding:6px
 .pxCrop{position:relative;user-select:none;-webkit-user-select:none}
 .pxDlgTall .box{max-height:96vh;position:relative}
 .pxZoom{display:flex;align-items:center;gap:6px;justify-content:center;margin:0 0 6px}
-.pxZoom button{min-width:40px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font-size:17px;padding:0 10px}
+.pxZoom button{min-width:42px;height:38px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--txt);font-size:17px;padding:0 10px}
 .pxZoom button[data-zm=fit]{font-size:13px}
-.pxZoom span{min-width:56px;text-align:center;font:13px var(--mono);color:var(--mut)}
+.pxZoom span{min-width:56px;text-align:center;font-size:14.5px;font-variant-numeric:tabular-nums;color:var(--mut)}
 .pxViewer{position:fixed;inset:0;z-index:95;background:#1b1b1f;display:flex;flex-direction:column}
 .pxVHead{display:flex;align-items:center;gap:8px;padding:calc(8px + var(--sat,0px)) 10px 8px;background:var(--bg2);border-bottom:1px solid var(--line)}
-.pxVHead b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--amber2);font-size:15px}
+.pxVHead b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--txt);font-size:16px}
 .pxVHead .pxZoom{margin:0}
-.pxVHead .ib{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;flex:none}
+.pxVHead .ib{width:42px;height:42px;border-radius:10px;border:0;background:transparent;display:grid;place-items:center;flex:none}
 .pxVHead .ib svg{width:20px;height:20px;stroke:var(--txt);fill:none;stroke-width:2.2;stroke-linecap:round}
 .pxVScroll{flex:1;overflow:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;padding:8px 8px calc(16px + var(--sab,0px))}
 .pxVPages{display:flex;flex-direction:column;align-items:flex-start;gap:10px;width:max-content;min-width:100%}
 .pxVPages .pg{position:relative;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.5);margin:0 auto}
 .pxVPages .pg canvas,.pxVPages .pg img{display:block;width:100%;height:100%}
-.pxVPages .pg span{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font:11px var(--mono);padding:2px 6px;border-radius:6px}
+.pxVPages .pg span{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.68);color:#fff;font-size:12.5px;font-variant-numeric:tabular-nums;padding:2px 7px;border-radius:4px}
 .pxItem .nm{cursor:pointer}
 .pxCrop canvas{display:block;width:100%;height:100%;border-radius:8px}
 .pxCrop svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -1354,45 +1361,50 @@ details.pxAdv summary{color:var(--mut);font-size:13px;cursor:pointer;padding:6px
 #pxEd.open{display:flex}
 .pxTools{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none}
 .pxTools::-webkit-scrollbar{display:none}
-.pxTools button{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid var(--line);background:var(--panel);color:var(--txt);
-  border-radius:12px;padding:7px 9px;font-size:11px;min-width:62px}
+.pxTools button{flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:transparent;color:var(--txt);
+  border-radius:8px;padding:8px 9px;font-size:13px;min-width:66px}
+.pxTools button:active{background:var(--s3)}
 .pxTools button svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pxTools button:disabled{opacity:.35}
-.pxSelInfo{padding:0 14px 6px;font:12px var(--mono);color:var(--mut)}
+.pxSelInfo{padding:0 16px 8px;font-size:14.5px;color:var(--mut)}
 .pxGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
-.pxPg{position:relative;border:2px solid var(--line);border-radius:10px;background:var(--panel);padding:6px 6px 22px;cursor:pointer;user-select:none}
+.pxPg{position:relative;border:2px solid var(--line);border-radius:4px;background:var(--panel);padding:6px 6px 22px;cursor:pointer;user-select:none}
 .pxPg.sel{border-color:var(--amber);box-shadow:0 0 0 2px var(--accring)}
 .pxPg .th{aspect-ratio:1/1.3;display:grid;place-items:center;overflow:hidden;background:#fff;border-radius:5px}
 .pxPg .th canvas{max-width:100%;max-height:100%;transition:transform .25s;box-shadow:0 1px 4px rgba(0,0,0,.3)}
-.pxPg .n{position:absolute;left:0;right:0;bottom:3px;text-align:center;font:12px var(--mono);color:var(--mut)}
-.pxPg .dot{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:var(--amber);color:var(--onacc);font:700 12px var(--mono);display:none;place-items:center}
+.pxPg .n{position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:13.5px;color:var(--mut)}
+.pxPg .dot{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:3px;background:var(--acc);color:var(--onacc);font-size:13px;font-weight:700;display:none;place-items:center}
 .pxPg.sel .dot{display:grid}
-.pxPg .ann{position:absolute;top:4px;left:4px;font:10px var(--mono);background:var(--cyan);color:#001;padding:1px 5px;border-radius:6px}
+.pxPg .ann{position:absolute;top:4px;left:4px;font-size:12px;font-weight:650;background:var(--acc);color:var(--onacc);padding:1px 5px;border-radius:6px}
 /* diálogos */
 .pxDlg{position:fixed;inset:0;z-index:80;background:var(--scrim);display:grid;place-items:end center}
 @media(min-width:720px){.pxDlg{place-items:center}}
 .pxDlg .box{width:min(560px,100%);background:var(--bg2);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px calc(16px + var(--sar)) calc(18px + var(--sab)) calc(16px + var(--sal));max-height:90vh;overflow-y:auto}
 @media(min-width:720px){.pxDlg .box{border-radius:18px}}
-.pxDlg h3{margin:0 0 10px;color:var(--amber2);font-size:17px}
-.pxDlg p{margin:0 0 10px;color:var(--mut);font-size:14px}
-.pxDlg label{display:block;font-size:13px;color:var(--mut);margin:10px 0 5px}
-.pxMenu button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--txt);padding:13px 4px;font-size:15px}
+.pxDlg h3{margin:0 0 10px;color:var(--txt);font-size:20px;font-weight:720;letter-spacing:-.015em}
+.pxDlg p{margin:0 0 12px;color:var(--mut);font-size:15px;line-height:1.45}
+.pxDlg label{display:block;font-size:14.5px;color:var(--mut);margin:10px 0 5px}
+.pxMenu button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--txt);padding:8px 4px;font-size:16px;line-height:1.25}
+.pxMenu.dos{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+.pxMenu.dos button{font-size:15px}
+.pxMenu svg{width:21px;height:21px;flex:none;stroke:var(--acct);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .pxMenu button.danger{color:var(--bad)}
+.pxMenu button.danger svg{stroke:var(--bad)}
 /* anotador */
-#pxAnn{position:fixed;inset:0;z-index:35;background:#1b1b1b;display:none;flex-direction:column;padding:var(--sat) var(--sar) 0 var(--sal)}
+#pxAnn{position:fixed;inset:0;z-index:35;background:#17191e;display:none;flex-direction:column;padding:var(--sat) var(--sar) 0 var(--sal)}
 #pxAnn.open{display:flex}
-#pxAnn .pxHead h2{color:#fbbf24}
+#pxAnn .pxHead h2{color:#fff}
 #pxAnn .wrapC{flex:1;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:10px;touch-action:none}
 #pxAnn .wrapC.pan{touch-action:pan-x pan-y}
 #pxAnn .layer{position:relative;box-shadow:0 2px 14px rgba(0,0,0,.6)}
 #pxAnn canvas{display:block}
 #pxAnn canvas.ov{position:absolute;inset:0}
-.pxAnnBar{background:#0d0d0d;border-top:1px solid #333;padding:8px 10px calc(10px + var(--sab));display:flex;flex-direction:column;gap:8px}
+.pxAnnBar{background:#000;border-top:1px solid #2b2f38;padding:8px 10px calc(10px + var(--sab));display:flex;flex-direction:column;gap:8px}
 .pxAnnBar .r{display:flex;gap:6px;overflow-x:auto;align-items:center}
-.pxAnnBar button{flex:none;border:1px solid #333;background:#181818;color:#eee;border-radius:10px;padding:8px 11px;font-size:13px}
-.pxAnnBar button.on{border-color:#f59e0b;color:#fbbf24;box-shadow:0 0 0 1px #f59e0b inset}
-.pxAnnBar .col{width:28px;height:28px;padding:0;border-radius:50%}
-.pxAnnBar .col.on{outline:3px solid #fbbf24;outline-offset:2px}
+.pxAnnBar button{flex:none;border:1px solid #3a3f4a;background:transparent;color:#eef1f5;border-radius:8px;min-height:40px;padding:0 13px;font-size:14.5px}
+.pxAnnBar button.on{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:680}
+.pxAnnBar .col{width:32px;height:32px;min-height:32px;padding:0;border-radius:4px}
+.pxAnnBar .col.on{outline:3px solid #fff;outline-offset:2px}
 /* render oculto de Office */
 #pxStage{position:absolute;left:0;top:0;z-index:-5;pointer-events:none;background:#fff;color:#000;font:11pt/normal Calibri,Carlito,Arial,sans-serif;text-align:left;letter-spacing:normal}
 #pxStage header,#pxStage footer{display:block!important;padding:0!important;gap:0!important;align-items:normal!important;justify-content:normal!important;background:none!important;flex:none!important;position:relative}
@@ -1478,27 +1490,28 @@ function renderConv() {
   body.innerHTML = `
     <div class="pxDrop" id="pxDrop"><b>Elegir archivos</b>
       <span>Word, PowerPoint, Excel, imágenes (JPG, PNG, HEIC, WEBP, TIFF, SVG…), texto o PDF</span></div>
-    <div class="pxList" id="pxQ">${ui.queue.length ? '' : ''}</div>
+    <div class="pxOtros" id="pxOtros"><button data-o="cam">${I.crop}<span><b>Escanear con la cámara</b><small>Endereza la hoja y le quita las sombras</small></span></button><button data-o="lib">${I.all}<span><b>Unir, dividir o firmar</b><small>Desde Mis PDF, tocando cualquier archivo</small></span></button></div>
+    <div class="pxList" id="pxQ"></div>
     <div class="pxOpts">
       <label for="pxName">Nombre del PDF</label>
       <input type="text" id="pxName" placeholder="${esc(ui.queue[0] ? baseName(ui.queue[0].file.name) : 'documento')}" value="${esc(o.name)}" autocomplete="off">
-      <label>Resultado</label>
-      <div class="pxSeg" data-k="merge"><button data-v="1">Un solo PDF</button><button data-v="0">Un PDF por archivo</button></div>
-      <label>Tamaño de hoja (imágenes y texto)</label>
-      <div class="pxSeg" data-k="size"><button data-v="a4">A4</button><button data-v="carta">Carta</button><button data-v="oficio">Oficio</button><button data-v="auto">Igual a la imagen</button></div>
-      <label>Foto en la hoja</label>
+      <div data-si="varios"><label>Resultado</label>
+      <div class="pxSeg" data-k="merge"><button data-v="1">Un solo PDF</button><button data-v="0">Un PDF por archivo</button></div></div>
+      <div data-si="img text"><label>Tamaño de hoja</label>
+      <div class="pxSeg" data-k="size"><button data-v="a4">A4</button><button data-v="carta">Carta</button><button data-v="oficio">Oficio</button><button data-v="auto">Igual a la imagen</button></div></div>
+      <div data-si="img"><label>Foto en la hoja</label>
       <div class="pxSeg" data-k="fit"><button data-v="fill">Llenar la hoja</button><button data-v="whole">Completa, sin recortar</button><button data-v="margin">Con margen blanco</button></div>
-      <div class="pxHint" id="pxFitHint"></div>
-      <label>Hojas de Excel</label>
-      <div class="pxSeg" data-k="excelPortrait"><button data-v="0">Horizontal</button><button data-v="1">Vertical</button></div>
-      <label>Orientación de la hoja (fotos e imágenes)</label>
+      <div class="pxHint" id="pxFitHint"></div></div>
+      <div data-si="excel"><label>Hojas de Excel</label>
+      <div class="pxSeg" data-k="excelPortrait"><button data-v="0">Horizontal</button><button data-v="1">Vertical</button></div></div>
+      <div data-si="img"><label>Orientación de la hoja</label>
       <div class="pxSeg" data-k="orient"><button data-v="auto">Según cada foto</button><button data-v="v">Siempre vertical</button><button data-v="h">Siempre horizontal</button></div>
       <label>Efecto de escaneo (fotos de documentos)</label>
       <div class="pxSeg" data-k="scan"><button data-v="original">Original</button><button data-v="bn">Blanco y negro</button><button data-v="mejorado">Mejorado</button><button data-v="none">Foto tal cual</button></div>
       <div class="pxHint" id="pxScanHint"></div>
-      <div class="sw" id="pxRevRow" style="border:0;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px"><span style="font-size:14px">Revisar los bordes de cada hoja antes de convertir</span><input type="checkbox" id="pxRev" class="pxCheck"${ctx.getS().pdfReview !== false ? ' checked' : ''}></div>
-      <div class="sw" id="pxCropRow" style="border:0;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px"><span style="font-size:14px">Recortar la hoja y enderezarla sola (con el botón de bordes la ajustas a mano)</span><input type="checkbox" id="pxCrop" class="pxCheck"${o.crop !== false ? ' checked' : ''}></div>
-      <div class="sw" style="border:0;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px"><span style="font-size:14px">Si pesa más de 2 MB, entregar el PDF optimizado por debajo de 1 MB</span><input type="checkbox" id="pxAuto" class="pxCheck"${ctx.getS().pdfAuto !== false ? ' checked' : ''}></div>
+      <div class="sw" id="pxRevRow" style="border:0;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px"><span style="font-size:15px">Revisar los bordes de cada hoja antes de convertir</span><input type="checkbox" id="pxRev" class="pxCheck"${ctx.getS().pdfReview !== false ? ' checked' : ''}></div>
+      <div class="sw" id="pxCropRow" style="border:0;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px"><span style="font-size:15px">Recortar la hoja y enderezarla sola (con el botón de bordes la ajustas a mano)</span><input type="checkbox" id="pxCrop" class="pxCheck"${o.crop !== false ? ' checked' : ''}></div></div>
+      <div class="sw" style="border:0;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px"><span style="font-size:15px">Si pesa más de 2 MB, entregar el PDF optimizado por debajo de 1 MB</span><input type="checkbox" id="pxAuto" class="pxCheck"${ctx.getS().pdfAuto !== false ? ' checked' : ''}></div>
       <details class="pxAdv"><summary>Opciones avanzadas: alta fidelidad con CloudConvert</summary>
         <div class="pxHint">Convierte en los servidores de CloudConvert, con el mismo motor de Office. Sirve para .doc, .ppt, .odt, .rtf y otros formatos antiguos, y para que Word y PowerPoint salgan idénticos. Plan gratis con cupo diario limitado. Tus archivos se suben a sus servidores: no lo uses con documentos confidenciales.</div>
         <label for="pxCK">API key de CloudConvert</label>
@@ -1509,6 +1522,7 @@ function renderConv() {
     </div>
     <div class="pxBar"><button class="btn pri" id="pxGo">Convertir a PDF</button><div class="pxProg" id="pxProg"><i></i></div></div>`;
   drawQueue();
+  $$p('#pxOtros button').forEach(b => b.onclick = () => { buzz(); if (b.dataset.o === 'lib') setTab('lib'); else { close(); ctx.camara && ctx.camara(); } });
   const drop = $p('#pxDrop');
   drop.onclick = () => { buzz(); $p('#pxIn').click(); };
   drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
@@ -1550,6 +1564,8 @@ function addFiles(files) {
 }
 function drawQueue() {
   const q = $p('#pxQ'); if (!q) return;
+  const ks = new Set(ui.queue.map(x => x.kind)); if (ui.queue.length > 1) ks.add('varios');   // solo las opciones que le sirven a lo que elegiste
+  $p('#pxBody').classList.toggle('vacio', !ui.queue.length); $$p('.pxOpts [data-si]').forEach(d => { d.hidden = !d.dataset.si.split(' ').some(k => ks.has(k)); });
   if (!ui.queue.length) { q.innerHTML = ''; return; }
   q.innerHTML = ui.queue.map((it, i) => {
     const bad = it.kind === 'unknown' || (it.kind === 'cloud' && !(ctx.getS().pdfCloudKey || '').trim());
@@ -1945,8 +1961,10 @@ function confirmBox(title, msg, ok = 'Aceptar', safe = false) {
     d.querySelector('[data-ok]').onclick = () => { buzz(); done(true); };
   }).then(v => !!v);
 }
+const MIC = { open: 'pencil', ren: 'type', cut: I.cut, view: 'search', cmp: 'minimize-2', num: 'list-ordered', scan: 'scan-line', sign: 'clipboard-pen', ocr: 'scan-search', xls: 'table', save: 'download', share: 'share-2', dup: 'copy', del: 'trash-2' };
+const mic = k => !MIC[k] ? '' : MIC[k][0] === '<' ? MIC[k] : `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${MIC[k]}"/></svg>`;   // los mismos dibujos de la app
 function menu(title, items) {
-  return dialog(`<h3>${esc(title)}</h3><div class="pxMenu">${items.map(([k, t, c]) => `<button data-k="${k}" class="${c || ''}">${esc(t)}</button>`).join('')}</div>`, (d, done) => {
+  return dialog(`<h3>${esc(title)}</h3><div class="pxMenu${items.length > 6 ? ' dos' : ''}">${items.map(([k, t, c]) => `<button data-k="${k}" class="${c || ''}">${items.length > 6 ? mic(k) : ''}<span>${esc(t)}</span></button>`).join('')}</div>`, (d, done) => {
     d.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { buzz(); done(b.dataset.k); });
   });
 }

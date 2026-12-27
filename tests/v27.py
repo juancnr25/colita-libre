@@ -32,13 +32,13 @@ async def main():
     async with async_playwright() as p:
         # ---- PWA: no existe
         b0,ctx0,pg0,l0=await boot(p)
-        await pg0.click('#btnSet'); await pg0.wait_for_timeout(500)
-        check('W1 en la PWA no aparece la escucha con pantalla apagada', await pg0.evaluate("document.querySelector('#wakeBox').hidden"))
+        await panel(pg0,'#btnSet')
+        check('W1 en la PWA no aparece la escucha con pantalla apagada', await pg0.evaluate("document.querySelector('#wakeNav').hidden"))
         await b0.close()
         # ---- APK
         b,ctx,pg,logs=await boot(p, init=INIT)
-        await pg.click('#btnSet'); await pg.wait_for_timeout(500)
-        check('W2 en la APK aparece el interruptor, apagado', await pg.evaluate("!document.querySelector('#wakeBox').hidden && !document.querySelector('#wakeSw').checked"))
+        await ajustes(pg,'wake')
+        check('W2 en la APK aparece el interruptor, apagado', await pg.evaluate("!document.querySelector('#wakeNav').hidden && !document.querySelector('#wakeSw').checked"))
         line=await pg.inner_text('#wakeLine'); check('W3 dice "Apagada"', 'Apagada' in line, line)
         # mic sin permiso: Android lo pide, luego arranca
         await pg.click('#wakeSw'); await pg.wait_for_timeout(2500)
@@ -75,7 +75,7 @@ async def main():
         check('W12 los contactos guardados se pasan al servicio', al and '"mama"' in al[-1][1] and '51987654321' in al[-1][1], al[-1:] )
         # sin permiso de micrófono
         await pg.evaluate("S.wake=false; saveS(); window.__perms.mic=false; window.__grant=false; sessionStorage.setItem('mic','false'); window.__ph.length=0")
-        await pg.click('#btnSet'); await pg.wait_for_timeout(500)
+        await ajustes(pg,'wake')
         await pg.evaluate("document.querySelector('#wakeSw').checked=false")
         await pg.click('#wakeSw'); await pg.wait_for_timeout(33000)
         toast=await pg.inner_text('#toast')

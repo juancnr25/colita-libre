@@ -40,7 +40,7 @@ async def main():
         got=[]; pg.on('download', lambda d: got.append(d)); await pg.wait_for_timeout(800)
         check('H3 con la opción apagada no descarga solo', len(got)==0)
         # Mis PDF: guardar todos
-        await pg.click('#btnPdf'); await pg.wait_for_timeout(900)
+        await panel(pg,'#btnPdf'); await pg.wait_for_timeout(700)
         await pg.click('.pxTabs button[data-t=lib]'); await pg.wait_for_timeout(700)
         txt=await pg.inner_text('#pxSaveAll'); check('H4 Mis PDF tiene "Guardar todos en el teléfono"', 'Guardar todos' in txt, txt)
         n=await pg.evaluate("document.querySelectorAll('.pxItem').length")

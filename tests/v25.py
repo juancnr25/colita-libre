@@ -2,6 +2,9 @@ import asyncio, json, sys, re, zipfile, io, os, tempfile
 HERE=os.path.dirname(os.path.abspath(__file__))
 exec(open(os.path.join(HERE,'offline.py')).read().split('async def main')[0])
 TMP=tempfile.mkdtemp()
+DOC='<emo>alegre</emo><documento titulo="AST: izaje de spool de 6 t">\n## Pasos\n\n| Paso | Peligro | Control |\n|---|---|---|\n| Izar el spool | Carga suspendida | Zona de exclusión y vigía |\n| Bajar | Viento | Parar a 32 km/h |\n\n- [ ] Radios probadas\n- [x] Plan firmado\n</documento>\nListo. ¿Qué cambio?'
+async def groq_doc(route):
+    calls.append(json.loads(route.request.post_data)); await route.fulfill(status=200, headers={'content-type':'text/event-stream','access-control-allow-origin':'*'}, body=sse(DOC))
 GEM=json.dumps({"titulo":"Inventario","columnas":["Item","Cantidad","Lugar"],"filas":[["Eslinga","12","Muelle 2"],["Grillete","8","Patio"],["Casco","30","Almacen"]]})
 async def gem(route):
     await route.fulfill(status=200, headers={'content-type':'text/event-stream','access-control-allow-origin':'*'}, body=sse(GEM))
@@ -19,8 +22,8 @@ async def main():
         b,ctx,pg,logs=await boot(p)
         await ctx.route('https://generativelanguage.googleapis.com/**', gem)
         # ---------- versión y ajustes
-        await pg.click('#btnSet'); await pg.wait_for_timeout(500)
-        v=await pg.inner_text('#verHint'); check('V1 Ajustes muestra la versión 2.8.0', '2.8.0' in v, v)
+        await ajustes(pg,'info')
+        v=await pg.inner_text('#verHint'); check('V1 Ajustes muestra la versión '+VER, VER in v, v)
         check('V2 Ajustes tiene copia de seguridad y firma', await pg.evaluate("!!document.querySelector('#bkOut') && !!document.querySelector('#sgEdit')"))
         await pg.keyboard.press('Escape'); await pg.evaluate("document.querySelector('#setSheet').classList.remove('open')")
         # ---------- recordatorios por chat
@@ -41,7 +44,7 @@ async def main():
         await pg.evaluate("Rem.add('Prueba de aviso', Date.now()+1200)"); await pg.wait_for_timeout(2000); await pg.evaluate("Rem.tick()"); await pg.wait_for_timeout(600)
         msg=await pg.evaluate("[...document.querySelectorAll('#chat .msg.bot')].pop().innerText")
         check('R7 al vencer, Colita avisa en el chat', 'Recordatorio: Prueba de aviso' in msg, msg[:80])
-        await pg.click('#btnRem'); await pg.wait_for_timeout(700)
+        await panel(pg,'#btnRem')
         rows=await pg.evaluate("document.querySelectorAll('#remList .remRow').length"); check('R8 la hoja lista los recordatorios', rows==4, rows)
         await pg.screenshot(path=TMP+'/rem.png')
         await pg.click('#remList .remRow:first-child [data-a=done]'); await pg.wait_for_timeout(500)
@@ -53,21 +56,28 @@ async def main():
         check('R11 .ics con alarma', 'BEGIN:VALARM' in ics and 'Cambiar filtro' in ics and d.suggested_filename.endswith('.ics'), d.suggested_filename)
         await pg.evaluate("document.querySelector('#remSheet').classList.remove('open')")
         # ---------- plantillas SST
-        await pg.click('#modes .chip[data-m=sst]'); await pg.wait_for_timeout(700)
-        check('T1 tira de plantillas visible en SST', await pg.evaluate("!document.querySelector('#tplStrip').hidden"))
-        await pg.click('#tplStrip button[data-t=ast]'); await pg.wait_for_timeout(900)
+        await modo(pg,'sst')
+        at=await pg.evaluate("[...document.querySelectorAll('#atajos button')].map(b=>b.textContent.trim())"); check('T1 el inicio de SST ofrece las plantillas', 'Armar un AST' in at and 'TOP desde una foto' in at, at)
+        await pg.click('#atajos button:has-text("Armar un AST")'); await pg.wait_for_timeout(900)
         await pg.fill('#tf_tarea','izaje de spool de 6 t con grúa de 80 t en Criogénica 3'); 
-        n0=len(calls); await pg.click('#tplGo'); await pg.wait_for_timeout(2500)
+        n0=len(calls); await ctx.route('https://api.groq.com/**', groq_doc); await pg.click('#tplGo'); await pg.wait_for_timeout(2500)
         check('T2 manda el pedido a la IA', len(calls)>n0)
         sent=json.dumps(calls[-1]['messages'][-1]['content'], ensure_ascii=False) if calls else ''
         check('T3 el pedido lleva el contexto de Lote 88 y el tema', 'Lote 88' in sent and 'spool de 6 t' in sent and 'POR CONFIRMAR' in sent)
         ub=await pg.evaluate("[...document.querySelectorAll('#chat .msg.user')].pop().innerText")
         check('T4 el chat muestra una etiqueta corta, no el prompt entero', len(ub)<140 and ub.startswith('AST'), ub)
-        acts=await pg.evaluate("[...document.querySelectorAll('.next button')].map(b=>b.textContent)")
-        check('T5 botones Copiar, Guardar en PDF y Compartir', acts==['Copiar','Guardar en PDF','Compartir'], acts)
-        await pg.click('.next button:has-text("Guardar en PDF")'); ok=await wait_for(pg,"!!document.querySelector('#chat .card')",20,400)
-        check('T6 Guardar en PDF entrega una tarjeta de PDF', ok)
-        await pg.click('#modes .chip[data-m=sst]') if False else None
+        card=await pg.inner_text('#chat .card[data-doc]') if await wait_for(pg,"!!document.querySelector('#chat .card[data-doc]')",15,400) else ''
+        check('T5 el AST llega como documento con Abrir, Word, PDF y Compartir', 'AST: izaje de spool de 6 t' in card and all(x in card for x in ('Abrir','Word','PDF','Compartir')), card.replace('\n',' | '))
+        async with pg.expect_download(timeout=20000) as dl: await pg.click('#chat .card[data-doc] [data-a=docx]')
+        d=await dl.value; zf=zipfile.ZipFile(await d.path()); x=zf.read('word/document.xml').decode()
+        check('T6 Word sale con la tabla y las casillas que se tocan', d.suggested_filename.endswith('.docx') and 'Carga suspendida' in x and '<w:tbl>' in x and x.count('w14:checkbox>')>=4, (d.suggested_filename, len(x)))
+        async with pg.expect_download(timeout=20000) as dl: await pg.click('#chat .card[data-doc] [data-a=pdf]')
+        d=await dl.value; check('T7 PDF listo para firmar o enviar', d.suggested_filename.endswith('.pdf') and open(await d.path(),'rb').read(5)==b'%PDF-', d.suggested_filename)
+        check('T8 el PDF queda también en Mis PDF', await pg.evaluate("(async()=>(await (await PDFX()).recent(3)).some(x=>/izaje/i.test(x.name)))()"))
+        # el correo es texto para pegar: mantiene sus botones
+        await ctx.route('https://api.groq.com/**', groq); await pg.evaluate("openTpl('correo')"); await pg.wait_for_timeout(700)
+        await pg.evaluate("[...document.querySelectorAll('#tplBody input,#tplBody textarea')].forEach(i=>{ if(!i.value){ i.value=i.type==='date'?'2026-12-26':'Eslinga con hilos rotos en muelle 2'; i.dispatchEvent(new Event('input')) } })"); await pg.click('#tplGo'); await pg.wait_for_timeout(2500)
+        acts=await pg.evaluate("[...document.querySelectorAll('#chat .msg.bot .btns button')].map(b=>b.textContent.trim())"); check('T9 el correo trae Copiar, abrirlo en el correo, Compartir y PDF', acts==['Copiar','Abrir en mi correo','Compartir','PDF'], acts)
         # ---------- OCR y firma
         await pg.set_input_files('#chatFile',[FIX+'/ocr1.png']); await pg.wait_for_timeout(900)
         await say(pg,'sácale el texto'); ok=await wait_for(pg,"!!document.querySelector('#txOut')",40,400)
@@ -128,7 +138,7 @@ async def main():
         check('X3 baja un .xlsx con la corrección y números reales', d.suggested_filename.endswith('.xlsx') and rows[1][1]==13 and rows[2][1]==8 and rows[0][0]=='Item', (d.suggested_filename, rows))
         # ---- copia de seguridad
         await pg.evaluate("document.querySelector('.pxDlg') && document.querySelector('.pxDlg').remove()")
-        await pg.click('#btnSet'); await pg.wait_for_timeout(500)
+        await ajustes(pg,'copia')
         async with pg.expect_download(timeout=30000) as dl: await pg.click('#bkOut')
         d=await dl.value; path=await d.path(); z=zipfile.ZipFile(path); names=z.namelist(); doc=json.loads(z.read('colita.json'))
         check('B1 copia .zip con colita.json y PDF', d.suggested_filename.startswith('Colita-copia-') and 'colita.json' in names and any(n.startswith('pdf/') for n in names), (d.suggested_filename, len(names)))
@@ -139,7 +149,7 @@ async def main():
         # ---- restaurar en un teléfono "nuevo"
         b,ctx,pg,logs=await boot(p)
         pg.on('dialog', lambda dlg: asyncio.ensure_future(dlg.accept()))
-        await pg.click('#btnSet'); await pg.wait_for_timeout(400)
+        await ajustes(pg,'copia')
         await pg.set_input_files('#bkFile',TMP+'/backup.zip'); await pg.wait_for_timeout(6000)
         await pg.wait_for_timeout(2500)
         st=await pg.evaluate("""(async()=>{await DB.open?0:0; const ch=await DB.chats(); const ops=await PDFX(); const pd=await ops.recent(50); const rem=await DB.get('reminders'); const sig=await DB.get('signature'); return {chats:ch.length, pdfs:pd.length, rem:(rem||[]).length, sig:!!sig}})()""")

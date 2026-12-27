@@ -1,4 +1,4 @@
-import asyncio, json, sys, re, os
+import asyncio, json, sys, re, os, subprocess
 FIX=os.environ.get('COLITA_FIX', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures'))
 URL=os.environ.get('COLITA_URL','http://localhost:8765/')
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -8,6 +8,14 @@ def sse(t): return ''.join('data: '+json.dumps({"choices":[{"delta":{"content":t
 res=[]; calls=[]
 def check(n,ok,info=''): res.append(bool(ok)); print(('✓ ' if ok else '✗ ')+n+('  — '+str(info) if info else ''), flush=True)
 GST_OK=lambda route: route.fulfill(status=204, body='', headers={'access-control-allow-origin':'*'})
+VER=json.load(open(os.path.join(HERE,'..','package.json')))['version']
+# v3.0: los accesos viven en el panel lateral, los modos en una hoja y los ajustes por secciones
+async def panel(pg, sel):
+    await pg.click('#btnMenu'); await pg.wait_for_timeout(350); await pg.click(sel); await pg.wait_for_timeout(450)
+async def ajustes(pg, sec):
+    await panel(pg,'#btnSet'); await pg.click(f'#setNav [data-s={sec}]'); await pg.wait_for_timeout(300)
+async def modo(pg, m):
+    await pg.click('#btnModo'); await pg.wait_for_timeout(350); await pg.click(f'#modes .chip[data-m={m}]'); await pg.wait_for_timeout(700)
 async def groq(route):
     body=json.loads(route.request.post_data); calls.append(body)
     await route.fulfill(status=200, headers={'content-type':'text/event-stream','access-control-allow-origin':'*'}, body=sse('<emo>alegre</emo>Un capacitor guarda energía como un balde guarda agua.'))
@@ -24,7 +32,7 @@ async def boot(p, ua=None, init=None):
     await ctx.route('**/generate_204*', GST_OK)
     await pg.goto(URL); await pg.wait_for_timeout(900)
     await pg.fill('#wName','JC'); await pg.fill('#wKey','gsk_test'); await pg.click('#btnStart'); await pg.wait_for_timeout(500)
-    await pg.evaluate("S.autoSpeak=false; S.pdfReview=false; saveS()"); await pg.click('#talk button[data-t=texto]')
+    await pg.evaluate("S.autoSpeak=false; S.pdfReview=false; saveS()")
     return b,ctx,pg,logs
 async def say(pg, t):
     await pg.fill('#txt', t); await pg.click('#send')
@@ -33,12 +41,14 @@ async def main():
         b,ctx,pg,logs=await boot(p)
         # ---- A. precarga
         n=0
+        sw=open(os.path.join(HERE,'..','www','sw.js'),encoding='utf-8').read(); CACHE=re.search(r"const CACHE = '([^']+)'",sw).group(1)
+        TOT=int(subprocess.run(['node','-e','globalThis.self={addEventListener(){}};const s=require("fs").readFileSync(process.argv[1],"utf8");console.log(eval(s+";CORE.length+EXTRA.length"))',os.path.join(HERE,'..','www','sw.js')],capture_output=True,text=True).stdout)
         for _ in range(60):
-            n=await pg.evaluate("caches.open('colita-libre-v28').then(c=>c.keys()).then(k=>k.length).catch(()=>0)")
-            if n>=64: break
+            n=await pg.evaluate("n=>caches.open(n).then(c=>c.keys()).then(k=>k.length).catch(()=>0)", CACHE)
+            if n>=TOT: break
             await pg.wait_for_timeout(500)
-        check('A1 caché con shell + librerías', n>=64, n)
-        miss=await pg.evaluate("Promise.all(['./vendor/pdf-lib.min.js','./vendor/pdfjs/pdf.worker.min.mjs','./vendor/xlsx.full.min.js','./vendor/zxing/zxing.min.js','./vendor/fonts/carlito-regular.woff2','./scan.js'].map(u=>caches.match(u).then(r=>!!r)))")
+        check('A1 caché con shell + librerías', n>=TOT>=100, (n,TOT))
+        miss=await pg.evaluate("Promise.all(['./vendor/pdf-lib.min.js','./vendor/pdfjs/pdf.worker.min.mjs','./vendor/xlsx.full.min.js','./vendor/zxing/zxing.min.js','./vendor/fonts/carlito-regular.woff2','./scan.js','./app.js?v=300','./estilo.css?v=300','./documentos.js?v=300','./minutas.js?v=300','./fonts/atkinson-next.woff2','./vendor/katex/katex.min.js'].map(u=>caches.match(u).then(r=>!!r)))")
         check('A2 piezas clave guardadas', all(miss), miss)
         await pg.evaluate("navigator.serviceWorker.ready.then(()=>1)")
         ctrl=await pg.evaluate("!!navigator.serviceWorker.controller")
@@ -55,7 +65,7 @@ async def main():
         check('B2 barra "Sin internet" visible', vis and 'Sin internet' in txt, txt[:80])
         check('B3 body.offline', await pg.evaluate("document.body.classList.contains('offline')"))
         # ---- C. herramientas sin red
-        await pg.evaluate("S.autoSpeak=false; S.pdfReview=false; saveS()"); await pg.click('#talk button[data-t=texto]') if await pg.query_selector('#talk button[data-t=texto]') else None
+        await pg.evaluate("S.autoSpeak=false; S.pdfReview=false; saveS()")
         await pg.set_input_files('#chatFile', [FIX+'/a.jpg',FIX+'/b.jpg']); await pg.wait_for_timeout(900)
         before=len(calls)
         await say(pg, 'únelas en un solo PDF'); 
@@ -63,7 +73,7 @@ async def main():
         for _ in range(40):
             if await pg.query_selector('#chat .card'): ok=True; break
             await pg.wait_for_timeout(500)
-        info=await pg.evaluate("(async()=>{const m=await import('/pdf-tools.js'); const l=await m.ops.recent(1); return l[0]?{name:l[0].name,pages:l[0].pages,size:l[0].size}:null})()")
+        info=await pg.evaluate("(async()=>{const l=await (await PDFX()).recent(1); return l[0]?{name:l[0].name,pages:l[0].pages,size:l[0].size}:null})()")
         check('C1 "únelas en un solo PDF" sin internet', ok and info and info['pages']==2, info)
         check('C2 sin llamar a la IA', len(calls)==before)
         # xlsx
@@ -73,7 +83,7 @@ async def main():
         for _ in range(60):
             if len(await pg.query_selector_all('#chat .card'))>=2: ok=True; break
             await pg.wait_for_timeout(500)
-        info=await pg.evaluate("(async()=>{const m=await import('/pdf-tools.js'); const l=await m.ops.recent(1); return l[0]?{name:l[0].name,pages:l[0].pages}:null})()")
+        info=await pg.evaluate("(async()=>{const l=await (await PDFX()).recent(1); return l[0]?{name:l[0].name,pages:l[0].pages}:null})()")
         check('C3 Excel a PDF sin internet', ok and info and info['pages']>=1, info)
         # comprimir el PDF de fotos
         # ---- D. mensaje de texto sin red => cola

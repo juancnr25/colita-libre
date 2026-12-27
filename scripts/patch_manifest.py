@@ -56,7 +56,8 @@ if 'colita-visibilidad' not in s:
     s = s.replace('</manifest>', q2 + '</manifest>')
 
 # v2.5: Colita aparece en "Compartir" de WhatsApp, Galería, Archivos, etc. (fotos, PDF y documentos de Office)
-MIMES = ['image/*', 'application/pdf', 'application/msword',
+# v3.0: también audios (notas de voz) y texto o enlaces
+MIMES = ['image/*', 'audio/*', 'text/plain', 'application/pdf', 'application/msword',
          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
          'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
          'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation']

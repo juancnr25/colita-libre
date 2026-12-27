@@ -43,7 +43,8 @@ export function make(ctx) {
   }
   function pronto(ms = 1500) { if (!L) return; clearTimeout(tm); tm = setTimeout(() => sync(), ms); }
   async function vincular(texto, bib = true) {
-    const c = leerCodigo(texto); if (!c) throw new Error('Ese código no está completo. Cópialo otra vez desde /vincular.');
+    if (/^\s*\d{6,12}:[A-Za-z0-9_-]{30,}\s*$/.test(texto)) throw Object.assign(new Error('Eso es el token de BotFather, y va en los secretos de GitHub, no aquí. Aquí se pega el código que empieza con COLITA-, que tu bot te da cuando le escribes /vincular.'), { borrar: true });
+    const c = leerCodigo(texto); if (!c) throw new Error('Ese código no está completo. Empieza con COLITA-. Cópialo otra vez desde el chat con tu bot, con /vincular.');
     await listo; const antes = L; L = { ...c, dev: (antes && antes.dev) || Math.random().toString(36).slice(2, 10), seq: 0, base: {}, uso: {}, bib }; const ok = await sync(true); if (!ok) { const m = estado; L = antes; est(''); throw new Error(m || 'No pude conectar con el bot'); } await guardar(); return true;
   }
   return { listo, sync, pronto, vincular, get on() { return !!L; }, info: () => ({ on: !!L, last: L && L.last, estado, bib: !!(L && L.bib) }),

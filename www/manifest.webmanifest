@@ -1,12 +1,11 @@
 {
-  "name": "Colita · tutora con voz",
+  "name": "Colita",
   "short_name": "Colita",
-  "description": "Tu tutora gatita voxel que conversa contigo por texto y voz",
+  "description": "Tu gatita tutora: conversa por texto y voz, escribe documentos, graba reuniones y trabaja con tus PDF",
   "lang": "es-PE",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#000000",
   "theme_color": "#000000",
   "icons": [
@@ -52,10 +51,104 @@
             "application/vnd.ms-excel",
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             "application/vnd.ms-powerpoint",
-            "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "audio/*",
+            ".opus",
+            ".ogg",
+            ".m4a",
+            ".mp3",
+            ".wav",
+            "video/mp4"
           ]
+        }
+      ],
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
+  "categories": [
+    "education",
+    "productivity"
+  ],
+  "shortcuts": [
+    {
+      "name": "Hablar con Colita",
+      "short_name": "Hablar",
+      "url": "./?ir=voz",
+      "icons": [
+        {
+          "src": "icons/sc-voz.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Nueva conversación",
+      "short_name": "Escribir",
+      "url": "./?ir=nueva",
+      "icons": [
+        {
+          "src": "icons/sc-nueva.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Escanear un documento",
+      "short_name": "Escanear",
+      "url": "./?ir=escanear",
+      "icons": [
+        {
+          "src": "icons/sc-escanear.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Grabar una reunión",
+      "short_name": "Grabar",
+      "url": "./?ir=grabar",
+      "icons": [
+        {
+          "src": "icons/sc-grabar.png",
+          "sizes": "96x96",
+          "type": "image/png"
         }
       ]
     }
-  }
+  ],
+  "screenshots": [
+    {
+      "src": "capturas/inicio.jpg",
+      "sizes": "786x1704",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Inicio del modo de seguridad"
+    },
+    {
+      "src": "capturas/chat.jpg",
+      "sizes": "786x1704",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Respuestas con gráficos y listas"
+    },
+    {
+      "src": "capturas/voz.jpg",
+      "sizes": "786x1704",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Conversación por voz"
+    },
+    {
+      "src": "capturas/laptop.jpg",
+      "sizes": "1440x900",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "El chat y el documento a la vez"
+    }
+  ]
 }

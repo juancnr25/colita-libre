@@ -1,0 +1,20 @@
+name: Probar la nube de Mis equipos
+# Crea un espacio de prueba en Supabase, sube, baja y lo borra. Va aparte para que un corte de la nube no detenga la APK.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['www/nube.js', 'nube/**', 'tests/js/nube_real.mjs', '.github/workflows/nube.yml']
+permissions:
+  contents: read
+jobs:
+  nube:
+    name: Nube real
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --no-warnings tests/js/nube_real.mjs

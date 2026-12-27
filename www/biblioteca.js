@@ -80,7 +80,7 @@ export function make(ctx) {
     const box = $('#bibList'); $('#bibQ').parentElement.hidden = !idx.length; $('#bibExamen').hidden = !idx.length;
     box.innerHTML = idx.length ? idx.map(d => `<div class="remRow" data-id="${d.id}"><div class="t"><b>${esc(d.corto)}</b><small>${d.arts ? d.arts + ' artículos' : d.n + ' secciones'}${d.pag ? ` · ${d.pag} ${d.pag === 1 ? "pág." : "págs."}` : ''}${d.ocr ? ` · ${d.ocr} leídas por foto` : ''}<br>${esc(d.nombre)}</small></div><div class="a"><button data-a="ren">Nombre</button><button data-a="del">Borrar</button></div></div>`).join('')
       : '<div class="hint" style="font-size:14px">Agrega la Ley 29783, su reglamento o tus instructivos. Colita los lee en este teléfono, los ordena por artículo y responde con la cita y la página.</div>';
-    box.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => { buzz(); const id = b.closest('.remRow').dataset.id, d = idx.find(x => x.id === id); if (b.dataset.a === 'del') { if (confirm(`¿Quitar «${d.corto}» de tu biblioteca?`)) { await borrar(id); lista(); } } else { const v = prompt('¿Cómo quieres que Colita lo cite?', d.corto); if (v) { await renombrar(id, v); lista(); } } });
+    box.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => { buzz(); const id = b.closest('.remRow').dataset.id, d = idx.find(x => x.id === id); if (b.dataset.a === 'del') { if (confirm(`¿Quitar «${d.corto}» de tu biblioteca?${ctx.enTodos ? ctx.enTodos() : ''}`)) { await borrar(id); lista(); } } else { const v = prompt('¿Cómo quieres que Colita lo cite?', d.corto); if (v) { await renombrar(id, v); lista(); } } });
     $('#bibLinks').innerHTML = NORMAS.map(([t, u]) => `<div style="margin-top:8px"><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></div>`).join('') + '<div style="margin-top:8px">Para Lote 88 agrega también el D.S. 043-2007-EM, el reglamento de seguridad de hidrocarburos. El D.S. 024-2016-EM es de minería.</div>';
   }
   async function verBusqueda() {
@@ -136,6 +136,8 @@ export function make(ctx) {
     /* para sincronizar y para la copia de seguridad */
     lista: async () => { await cargar(); return idx; }, texto: async id => JSON.stringify(await chunks(id)),
     async recibir(l) { await cargar(); const ids = new Set(l.map(d => d.id)); for (const d of idx.slice()) if (!ids.has(d.id)) { cache.delete(d.id); await kvSet('biblio:doc:' + d.id, null); } idx = l.map(d => ({ ...idx.find(x => x.id === d.id), ...d })); await guardarIdx(); if ($('#bibSheet').classList.contains('open')) lista(); },
+    async poner(d, json) { await cargar(); const c = JSON.parse(json); await kvSet('biblio:doc:' + d.id, { chunks: c }); cache.set(d.id, c); idx = [...idx.filter(x => x.id !== d.id), d]; await guardarIdx(); if ($('#bibSheet').classList.contains('open')) lista(); },
+    async sacar(id) { await cargar(); cache.delete(id); await kvSet('biblio:doc:' + id, null); idx = idx.filter(x => x.id !== id); await guardarIdx(); if ($('#bibSheet').classList.contains('open')) lista(); },
     async ponerTexto(id, json) { const c = JSON.parse(json); await kvSet('biblio:doc:' + id, { chunks: c }); cache.set(id, c); }, tiene: async id => (await chunks(id)).length > 0,
     async exportar() { await cargar(); const docs = {}; for (const d of idx) docs[d.id] = await chunks(d.id); return { idx, docs }; },
     async importar(b) { await cargar(); for (const d of (b && b.idx) || []) if (!idx.some(x => x.id === d.id) && b.docs[d.id]) { await kvSet('biblio:doc:' + d.id, { chunks: b.docs[d.id] }); idx.push(d); } await guardarIdx(); }

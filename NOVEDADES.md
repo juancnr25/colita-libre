@@ -1,5 +1,14 @@
 # Novedades de Colita
 
+## Versión 3.1: un solo historial en todos tus equipos
+
+- **Mis equipos** (Ajustes). Crea un código en un equipo, escanéalo o escríbelo en los demás, y todos comparten conversaciones, fotos, documentos, tarjetas, reuniones, recordatorios, memoria, modos, biblioteca y progreso.
+- Todo sube cifrado con una llave que sale del código. El servidor no puede leer nada.
+- El inicio ofrece seguir la conversación que dejaste en otro equipo.
+- Si dos equipos cambian lo mismo sin señal, al volver se junta sin perder mensajes.
+- Los PDF y las API keys viajan solo si los activas. Los audios y tu firma se quedan en cada equipo.
+- La pantalla de bienvenida tiene «Ya uso Colita en otro equipo» para traer el historial al instalarla.
+
 ## Versión 3.0.1
 
 - «TOP desde una foto» en Android deja tomar la foto en el momento o elegirla de la galería.

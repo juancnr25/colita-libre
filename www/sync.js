@@ -7,11 +7,11 @@ export const memVacia = () => ({ nivel: '', tema: '', logros: [], dificultades: 
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /* estado de la app → mapa plano { clave: valor } */
-export function aplanar({ P = {}, M = {}, rem = [], lib = [] }) {
+export function aplanar({ P = {}, M = {}, rem = [], lib = [] }, modos = MODOS) {
   const o = {};
   if (P.name) o['p:name'] = P.name; if (P.about) o['p:about'] = P.about;
   for (const f of P.facts || []) o['f:' + f] = 1;
-  for (const k of MODOS) { const m = M[k]; if (!m) continue; if (m.nivel) o[`m:${k}:nivel`] = m.nivel; if (m.tema) o[`m:${k}:tema`] = m.tema; for (const l of Object.keys(LISTAS)) for (const x of m[l] || []) o[`m:${k}:${l}:${x}`] = 1; }
+  for (const k of modos) { const m = M[k]; if (!m) continue; if (m.nivel) o[`m:${k}:nivel`] = m.nivel; if (m.tema) o[`m:${k}:tema`] = m.tema; for (const l of Object.keys(LISTAS)) for (const x of m[l] || []) o[`m:${k}:${l}:${x}`] = 1; }
   for (const r of rem) o['r:' + r.id] = { text: r.text, at: r.at, done: !!r.done, made: r.made || 0 };
   for (const d of lib) o['b:' + d.id] = { nombre: d.nombre, corto: d.corto, n: d.n, pag: d.pag || 0, arts: d.arts || 0, hash: d.hash || '', t: d.t || 0 };
   return o;
@@ -20,15 +20,15 @@ export function aplanar({ P = {}, M = {}, rem = [], lib = [] }) {
 export function cambios(base, cur, now = Date.now()) {
   const c = {}; for (const k in cur) if (!(k in base) || !igual(base[k], cur[k])) c[k] = [cur[k], now]; for (const k in base) if (!(k in cur)) c[k] = [null, now]; return c;
 }
-/* mapa plano → estado. ord: horas por clave para ordenar las listas (opcional) */
-export function armar(o, ord = {}) {
+/* mapa plano → estado. ord: horas por clave para ordenar las listas (opcional). libre: acepta también los modos propios */
+export function armar(o, ord = {}, libre = false) {
   const P = { name: o['p:name'] || '', about: o['p:about'] || '', facts: [] }, M = {}; for (const k of MODOS) M[k] = memVacia(); const rem = [], lib = [];
   for (const k of Object.keys(o).sort((a, b) => (ord[a] || 0) - (ord[b] || 0))) {
     const v = o[k]; if (v == null) continue;
     if (k.startsWith('f:')) P.facts.push(k.slice(2)); else if (k.startsWith('r:')) rem.push({ id: k.slice(2), ...v }); else if (k.startsWith('b:')) lib.push({ id: k.slice(2), ...v });
-    else if (k.startsWith('m:')) { const [, md, l] = k.split(':'); if (!M[md]) continue; if (l in LISTAS) M[md][l].push(k.slice(`m:${md}:${l}:`.length)); else if (l === 'nivel' || l === 'tema') M[md][l] = v; }
+    else if (k.startsWith('m:')) { const [, md, l] = k.split(':'); if (!M[md]) { if (!libre) continue; M[md] = memVacia(); } if (l in LISTAS) M[md][l].push(k.slice(`m:${md}:${l}:`.length)); else if (l === 'nivel' || l === 'tema') M[md][l] = v; }
   }
-  P.facts = P.facts.slice(-20); for (const k of MODOS) for (const l in LISTAS) M[k][l] = M[k][l].slice(-LISTAS[l]);
+  P.facts = P.facts.slice(-20); for (const k in M) for (const l in LISTAS) M[k][l] = M[k][l].slice(-LISTAS[l]);
   return { P, M, rem, lib };
 }
 
@@ -43,7 +43,7 @@ export function recibir(reg, ch, now = Date.now()) {
   } return n;
 }
 export const desde = (reg, seq = 0) => { const o = {}; for (const k in reg.map) if (reg.map[k].n > seq) o[k] = [reg.map[k].v, reg.map[k].t]; return o; };
-export const vista = reg => { const o = {}, ord = {}; for (const k in reg.map) if (reg.map[k].v !== null) { o[k] = reg.map[k].v; ord[k] = reg.map[k].t; } return armar(o, ord); };
+export const vista = (reg, libre) => { const o = {}, ord = {}; for (const k in reg.map) if (reg.map[k].v !== null) { o[k] = reg.map[k].v; ord[k] = reg.map[k].t; } return armar(o, ord, libre); };
 export function limpiar(reg, now = Date.now()) { for (const k in reg.map) { const e = reg.map[k]; if ((e.v === null && now - e.t > 90 * 864e5) || (k.startsWith('r:') && e.v && e.v.done && now - e.v.at > 30 * 864e5)) delete reg.map[k]; } }
 
 /* ---------- etiqueta <memoria> que escribe la IA al final de su respuesta ---------- */

@@ -1,13 +1,13 @@
 /* Colita · service worker. Sube CACHE en cada despliegue (y V si cambió algún módulo).
    v2.4: todo lo necesario para trabajar sin internet queda guardado desde la primera visita.
    v2.5: recibe archivos compartidos desde otras apps (share_target) y guarda el motor de OCR en una segunda fase.
-   v3.0: la app se partió en módulos con versión (?v=301); también recibe audios y texto. */
-const CACHE = 'colita-libre-v301';
-const V = '?v=301';   // el mismo número que VER en app.js: una versión nueva nunca se mezcla con archivos de la anterior
+   v3.0: la app se partió en módulos con versión (?v=310); también recibe audios y texto. */
+const CACHE = 'colita-libre-v310';
+const V = '?v=310';   // el mismo número que VER en app.js: una versión nueva nunca se mezcla con archivos de la anterior
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
   './fonts/atkinson-next.woff2', './fonts/atkinson-next-italic.woff2', './fonts/atkinson-mono.woff2',
   './estilo.css' + V, './app.js' + V, './formato.js' + V, './graficos.js' + V, './escenas.js' + V, './documentos.js' + V, './exportar.js' + V, './minutas.js' + V,
-  './tarjetas.js' + V, './progreso.js' + V, './buscador.js' + V, './pdf-tools.js' + V, './extras.js' + V, './biblioteca.js' + V, './enlace.js' + V,
+  './tarjetas.js' + V, './progreso.js' + V, './buscador.js' + V, './pdf-tools.js' + V, './extras.js' + V, './biblioteca.js' + V, './enlace.js' + V, './nube.js' + V, './equipos.js' + V,
   './scan.js', './pdf-pro.js', './phone.js', './cupo.js', './sync.js', './biblio.js'];
 /* motor de lectura de texto (OCR): ~8 MB, se baja después de instalar para no retrasar la primera apertura */
 const OCR = ['./vendor/ocr/tesseract.min.js', './vendor/ocr/worker.min.js', './vendor/ocr/tesseract-core-relaxedsimd-lstm.wasm.js', './vendor/ocr/tesseract-core-simd-lstm.wasm.js', './vendor/ocr/spa.traineddata.gz'];
@@ -18,6 +18,7 @@ const EXTRA = [
   './vendor/emf/EMFJS.bundle.min.js',
   './vendor/emf/WMFJS.bundle.min.js',
   './vendor/exceljs.min.js',
+  './vendor/qrcode.min.js',
   './vendor/fonts/caladea-bold.woff2',
   './vendor/fonts/caladea-bolditalic.woff2',
   './vendor/fonts/caladea-italic.woff2',

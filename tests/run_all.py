@@ -16,11 +16,11 @@ try:
         bad = [l for l in (r.stdout + r.stderr).splitlines() if l.startswith('✗')]
         print(f"== run_java.sh: {'OK' if r.returncode == 0 and not bad else 'FALLÓ'}", flush=True)
         if r.returncode != 0 or bad: print('\n'.join(bad) or (r.stdout + r.stderr)[-1200:], flush=True); failed.append('run_java.sh')
-    for mjs in ('modulos.mjs', 'formato.mjs', 'v30.mjs'):
+    for mjs in ('modulos.mjs', 'formato.mjs', 'v30.mjs', 'nube.mjs'):
         r = subprocess.run(['node', '--no-warnings', os.path.join(HERE, 'js', mjs)], capture_output=True, text=True)
         print(f"== {mjs}: {'OK' if r.returncode == 0 else 'FALLÓ'}", flush=True)
         if r.returncode != 0: print('\n'.join(l for l in r.stdout.splitlines() if l.startswith(('✗', 'FALLA'))) or r.stderr[-1200:], flush=True); failed.append(mjs)
-    for name in ['offline.py', 'save.py', 'v25.py', 'v26.py', 'v27.py', 'v28.py', 'voz.py', 'v30.py', 'colado.py', 'oldios.py']:
+    for name in ['offline.py', 'save.py', 'v25.py', 'v26.py', 'v27.py', 'v28.py', 'voz.py', 'v30.py', 'colado.py', 'nube.py', 'oldios.py']:
         for attempt in (1, 2):
             t = time.time()
             r = subprocess.run([sys.executable, os.path.join(HERE, name)], env=env, capture_output=True, text=True, timeout=1500)

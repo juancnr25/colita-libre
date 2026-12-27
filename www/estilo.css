@@ -883,3 +883,15 @@ body.soltando #suelta{display:grid}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
 @media print{#panel,#top,footer,#stage,#netBar{display:none!important}}
+
+/* ---------- mis equipos (v3.1) ---------- */
+.eqEst{font-size:15px;line-height:1.4;color:var(--mut);min-height:21px}
+.eqEst.mal{color:var(--bad)}
+.eqF>.i{color:var(--acct);margin-top:2px;flex:none}
+.pasos{margin:0 0 14px;padding-left:22px;line-height:1.45;font-size:16px}
+.pasos li{margin:0 0 7px;padding-left:4px}
+.qr{width:min(264px,72vw);margin:4px auto 12px;background:#fff;border-radius:12px;padding:6px}
+.qr svg{display:block;width:100%;height:auto}
+.codigo{font-family:var(--mono);font-size:17px;letter-spacing:.04em;text-align:center;padding:6px 0;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+input.codigoIn{font-family:var(--mono);letter-spacing:.03em}
+#camView.solo #camModes,#camView.solo #camGal,#camView.solo #camEff{display:none!important}

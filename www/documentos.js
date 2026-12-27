@@ -69,7 +69,7 @@ export function make(ctx) {
       '-', { ic: 'copy', t: 'Copiar con formato', d: 'Para pegar en Word o en un correo', fn: () => ctx.copiar(`# ${d.titulo}\n\n${d.md}`) }, { ic: 'share-2', t: 'Compartir como texto', fn: () => ctx.compartirTexto(`# ${d.titulo}\n\n${d.md}`) },
       '-', { ic: 'presentation', t: 'Dar la charla', d: 'Letra grande que avanza sola, con reloj', fn: () => tele(d) }, { ic: 'volume-2', t: 'Que lo lea Colita', fn: () => { ctx.Speaker.stop(); ctx.Voice.unlock(); ctx.splitSentences(d.md, true).forEach(s => ctx.decir(s)); } }, { ic: 'layers', t: 'Hacer tarjetas de repaso', fn: async () => (await ctx.mod('tarjetas')).crearDe(d.md, d.titulo) },
       '-', d.v.length ? { ic: 'history', t: `Versiones anteriores (${d.v.length})`, fn: () => versiones(d) } : null, { ic: 'house', t: 'Membrete', d: 'Empresa, logo y autor', fn: membrete }, { ic: 'file-plus-2', t: 'Duplicar', fn: async () => { const n = await crear({ titulo: d.titulo + ' (copia)', md: d.md }); abrir(n); } },
-      { ic: 'trash-2', t: 'Eliminar', mal: true, fn: async () => { if (!confirm(`¿Eliminar «${d.titulo}»? No se puede deshacer.`)) return; await borrar(id); toast('Documento eliminado'); if (alVolver) alVolver(); } }
+      { ic: 'trash-2', t: 'Eliminar', mal: true, fn: async () => { if (!confirm(`¿Eliminar «${d.titulo}»?${ctx.enTodos()} No se puede deshacer.`)) return; await borrar(id); toast('Documento eliminado'); if (alVolver) alVolver(); } }
     ], { ancla, titulo: d.titulo });
   }
 
@@ -116,7 +116,7 @@ export function make(ctx) {
   }
   function arregla() { ed.querySelectorAll('ul.chk > li').forEach(li => { if (!li.querySelector(':scope > input')) { const i = document.createElement('input'); i.type = 'checkbox'; li.prepend(i); li.classList.remove('ya'); } }); if (!ed.firstChild) ed.innerHTML = '<p><br></p>'; }
   function info() { const n = PAL(cur.md); $('#dInfo').textContent = n ? `${n} palabras, ${dura(n)} hablando` : ''; }
-  const pronto = () => { $('#dEst').textContent = 'Guardando…'; clearTimeout(tm); tm = setTimeout(yaGuarda, 600); };
+  let tecla = 0; const pronto = () => { tecla = Date.now(); $('#dEst').textContent = 'Guardando…'; clearTimeout(tm); tm = setTimeout(yaGuarda, 600); };
   let sesion = 0;
   async function yaGuarda() { clearTimeout(tm); if (!cur || !ed || !V) return; const md = aMarkdown(ed); const t = $('#dTit').value.trim() || 'Sin título'; const dbd = cur._t === undefined ? cur.titulo === t : cur._t === t; if (md === cur.md && dbd) { if ($('#dEst').textContent) $('#dEst').textContent = 'Guardado'; return; } if (md !== cur.md && Date.now() - sesion > 600e3) { version(cur, 'tú'); sesion = Date.now(); } cur.md = md; cur.titulo = t; cur._t = t; const { _t, ...d } = cur; await guardar(d); cur.m = d.m; $('#dEst').textContent = 'Guardado'; info(); ctx.renderHist && document.querySelectorAll(`[data-doc="${cur.id}"] .inf>b`).forEach(b => { b.textContent = t; }); }
   function formato(k) {
@@ -189,5 +189,8 @@ export function make(ctx) {
     const tec = e => { if (e.key === 'Escape') { e.stopPropagation(); fin(); } else if (e.key === ' ') { e.preventDefault(); alterna(); } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); cu.scrollTop += e.key === 'ArrowUp' ? -90 : 90; pos = cu.scrollTop; } }; document.addEventListener('keydown', tec, true);
     el.onclick = e => { const b = e.target.closest('button'); if (!b) return; buzz(); if (b.dataset.x !== undefined) fin(); else if (b.dataset.p !== undefined) alterna(); else if (b.dataset.f) { fs = Math.max(22, Math.min(64, fs + (b.dataset.f === '+' ? 4 : -4))); ctx.S.teleF = fs; ctx.saveS(); pone(); } else if (b.dataset.v) { v = Math.max(.4, Math.min(2.5, +(v + (b.dataset.v === '+' ? .1 : -.1)).toFixed(1))); ctx.S.teleV = v; ctx.saveS(); toast(`Velocidad ${v.toFixed(1)}`, 900); } };
   }
-  return { crear, cambiar, abrir, lista, nuevo, exportar, todos, tele, aMarkdown };
+  /* lo que llega de otro equipo: si lo tienes abierto se actualiza en la página */
+  const leerFresco = async id => { if (cur && cur.id === id) await yaGuarda(); return leer(id); };
+  async function recibir(id, d) { if (!d) { await DB.del('doc:' + id); if (cur && cur.id === id) { cur = null; if (V && V.abierta) V.cerrar(); } return; } await DB.set('doc:' + id, d); if (cur && cur.id === id) { Object.assign(cur, d); if (V && V.abierta) pintar(); } }
+  return { crear, cambiar, abrir, lista, nuevo, exportar, todos, tele, aMarkdown, leerFresco, recibir, get escribiendo() { return !!(V && V.abierta) && Date.now() - tecla < 3000; } };
 }

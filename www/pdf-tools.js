@@ -76,8 +76,11 @@ const Store = {
   },
   all: () => Store.tx('readonly', s => s.getAll()),
   get: id => Store.tx('readonly', s => s.get(id)),
-  put: f => Store.tx('readwrite', s => s.put(f)),
-  del: id => Store.tx('readwrite', s => s.delete(id))
+  aviso: null,   // avisa cuando cambia Mis PDF (para tus otros equipos)
+  put: f => Store.tx('readwrite', s => s.put(f)).then(r => { if (Store.aviso) Store.aviso(); return r; }),
+  del: id => Store.tx('readwrite', s => s.delete(id)).then(r => { if (Store.aviso) Store.aviso(); return r; }),
+  /* datos de cada PDF sin cargar los archivos en memoria a la vez */
+  metas: () => new Promise((ok, ko) => { const o = [], q = Store.db.transaction('files', 'readonly').objectStore('files').openCursor(); q.onsuccess = () => { const c = q.result; if (!c) return ok(o.sort((a, b) => b.updated - a.updated)); const { bytes, ...m } = c.value; o.push(m); c.continue(); }; q.onerror = () => ko(q.error); })
 };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const cleanName = n => {
@@ -1728,7 +1731,7 @@ async function fileMenu(f) {
   if (a === 'save' || a === 'share') return ctx.saveBlob(new Blob([f.bytes], { type: 'application/pdf' }), f.name, a);
   if (a === 'dup') { await addToLibrary(f.bytes, baseName(f.name) + ' copia'); return renderLib(); }
   if (a === 'del') {
-    if (!(await confirmBox('Eliminar PDF', `Se borra "${f.name}" de Colita. Las copias que guardaste en el teléfono no se tocan.`, 'Eliminar'))) return;
+    if (!(await confirmBox('Eliminar PDF', `Se borra "${f.name}" de Colita.${ctx.enTodos ? ctx.enTodos() : ''} Las copias que guardaste en el teléfono no se tocan.`, 'Eliminar'))) return;
     await Store.del(f.id); toast('PDF eliminado'); renderLib();
   }
 }
@@ -2825,6 +2828,7 @@ export const ops = {
   kindOf, KIND_LABEL, fmtSize, baseName, cleanName, fitUnder, AUTO_FROM, AUTO_MAX,
   async get(id) { await Store.open(); return Store.get(id); },
   async recent(n = 8) { await Store.open(); return (await Store.all()).sort((a, b) => b.updated - a.updated).slice(0, n); },
+  alCambiar(f) { Store.aviso = f; }, async metas() { await Store.open(); return Store.metas(); }, async poner(e) { await Store.open(); await Store.put(e); }, async borrar(id) { await Store.open(); await Store.del(id); },
   async importEntry(e) { await Store.open(); if (await Store.get(e.id)) return false; await Store.put(e); return true; },
   async importPdf(file) { return addToLibrary(new Uint8Array(await file.arrayBuffer()), baseName(file.name)); },
 

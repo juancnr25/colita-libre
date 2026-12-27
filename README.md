@@ -35,7 +35,20 @@ Todo lo de PDF y escáner, la biblioteca, las tarjetas, los documentos que ya ti
 
 ## Datos del trabajo
 
-En modo SST, al usar la biblioteca y en los modos propios que lo marquen, nada va a Gemini ni a Mistral gratis, porque sus capas gratis pueden usar lo que envías para entrenar. Las conversaciones, documentos y audios viven en tu aparato. Se cambia en Ajustes > Privacidad y memoria.
+En modo SST, al usar la biblioteca y en los modos propios que lo marquen, nada va a Gemini ni a Mistral gratis, porque sus capas gratis pueden usar lo que envías para entrenar. Se cambia en Ajustes > Privacidad y memoria.
+
+Las conversaciones, documentos y audios viven en tu equipo. Si emparejas varios, viaja una copia cifrada (ver abajo).
+
+## Mis equipos: un solo historial
+
+En Ajustes > Mis equipos creas un código en el equipo que tiene más historial y lo escaneas o escribes en los demás. Desde ahí todos comparten conversaciones con sus fotos, documentos, tarjetas, el texto de las reuniones, recordatorios, memoria, modos propios, biblioteca y progreso. Lo que cambias o borras en uno pasa a los otros en menos de medio minuto si están abiertos, o al abrirlos.
+
+- **Cifrado.** Cada equipo cifra con AES-GCM antes de subir. La llave sale del código, que nunca llega al servidor. En Supabase quedan bloques ilegibles, sin títulos ni nombres.
+- **Si dos equipos cambian lo mismo**, se junta: los mensajes se intercalan, del documento queda el último y el otro va a versiones, y en las tarjetas gana el último repaso.
+- **Solo si lo activas:** los 25 PDF más recientes (hasta 3 MB cada uno) y las API keys.
+- **No viaja:** los audios, tu firma, el tema ni las voces.
+- **Si pierdes un equipo**, crea un código nuevo: el anterior deja de servir.
+- El servidor es un proyecto de Supabase con dos tablas y cuatro funciones (`nube/esquema.sql`). Límite: 120 MB por persona.
 
 ## 1. Saca tus keys (gratis)
 
@@ -136,6 +149,7 @@ En cualquier modo, tocar a la gatita la calla.
 | `www/minutas.js` | Grabación, voz a texto y actas |
 | `www/tarjetas.js`, `progreso.js`, `buscador.js` | Repaso, progreso y búsqueda |
 | `www/biblioteca.js`, `biblio.js`, `cupo.js`, `sync.js`, `enlace.js` | Normas, cupo gratis y memoria compartida con Telegram |
+| `www/nube.js`, `equipos.js`, `nube/esquema.sql` | Historial compartido entre equipos: motor cifrado, pantalla y servidor |
 | `www/pdf-tools.js`, `pdf-pro.js`, `scan.js` | Herramientas PDF, OCR, firma y escáner |
 | `www/phone.js`, `scripts/*.java` | Órdenes del teléfono y escucha de «Colita» (APK) |
 | `www/sw.js` | Uso sin internet y archivos compartidos |

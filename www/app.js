@@ -6,7 +6,7 @@
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 /* los módulos llevan la versión en la dirección: así una página nueva nunca se mezcla con un módulo viejo guardado */
-const VER = '?v=301';
+const VER = '?v=310';
 const ic = (n, c = '') => `<svg class="i${c ? ' ' + c : ''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const CAP = window.Capacitor;
 const isNative = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -471,8 +471,11 @@ const Rec = {
    ========================================================= */
 /* vínculo con Telegram: se carga después; mientras tanto no hace nada */
 let ENL = { pronto() {}, on: false };
+let NUBE = { on: false, sucio() {}, deOtro: () => '' };   // tus demás equipos (nube.js); se carga solo si emparejaste
+const enTodos = () => NUBE.on ? ' Se borra en todos tus equipos.' : '';
 /* cupo de cada modelo gratis: se reparte entre los que quedan (v2.8) */
-let CU = null, cuE = null, cuOtros = [];
+let CU = null, cuE = null, cuOtros = [], otE = [], otN = [];
+const juntaCupo = () => { cuOtros = ENL.on ? otE : otN; };   // lo que gastaron tus otros equipos: el vínculo de Telegram ya los incluye a todos
 const cupoListo = (async () => { CU = await import('./cupo.js'); cuE = CU.vacio(); })();
 const cupoSave = () => { DB.set('cupo', cuE); ENL.pronto(8000); };
 const esPriv = () => S.priv !== false && (S.mode === 'sst' || !!(MODES[S.mode] || {}).priv);
@@ -923,6 +926,7 @@ async function renderInicio() {
   const rd = Rem.dueToday(); rd.slice(0, 2).forEach(r => F.push([fila('bell', r.text, (r.at < Date.now() ? 'Vencido, ' : '') + (X ? X.fmtWhen(new Date(r.at)) : ''), r.at < Date.now()), () => openRem()]));
   if (rd.length > 2) F.push([fila('bell', `Y ${rd.length - 2} recordatorio${rd.length > 3 ? 's' : ''} más para hoy`), () => openRem()]);
   const tj = await porRepasar(); if (tj) F.push([fila('layers', `${tj} tarjeta${tj > 1 ? 's' : ''} por repasar`, tj < 6 ? 'Un minuto' : `Unos ${Math.round(tj / 4)} minutos`), async () => (await mod('tarjetas')).repasar()]);
+  const oq = NUBE.on && (HIST.l || []).filter(c => c.n && Date.now() - c.u < 36 * 3600e3 && NUBE.deOtro(c.id)).sort((a, b) => b.u - a.u)[0]; if (oq) F.push([fila('monitor-smartphone', oq.t || 'Tu última conversación', `Sigue donde quedaste en ${NUBE.deOtro(oq.id)}, ${whenTxt(oq.u)}`), () => loadChat(oq.id)]);
   const gp = ((await DB.get('minutas')) || []).filter(m => !m.txt && !m.sinAudio && m.estado !== 'grabando')[0]; if (gp && Net.up) F.push([fila('audio-lines', gp.titulo, 'Falta pasarla a texto'), async () => (await mod('minutas')).abrir(gp.id)]);
   const rt = retomar(); if (rt) F.push([fila('rotate-cw', rt.t, rt.d), () => send(rt.di)]);
   if (nuevaVersion) F.unshift([fila('download', `Hay una versión nueva: v${nuevaVersion.version}`, `Tienes la v${APP_VERSION}. Toca para descargarla`), () => window.open(nuevaVersion.url, '_blank')]);
@@ -943,21 +947,24 @@ function nueva() { if (Live.on) Live.stop(true); stopAll(); cerrarPanel(); cerra
 async function loadChat(id, buscar) {
   const c = await DB.chat(id); if (!c) return;
   stopAll(); chat = c; editando = null; if (!MODES[c.mode]) c.mode = 'libre'; S.mode = c.mode; saveS(); vestir(); await fmListo;
-  $('#chat').innerHTML = ''; salirInicio(); cerrarVistas();
-  resetFiles(c.files || []);
+  salirInicio(); cerrarVistas(); resetFiles(c.files || []); pintarChat(c);
+  face('idle', MODES[S.mode].status); renderHist();
+  Net.render(); if (Net.up) flushQueue();
+  if (buscar) mostrarHallazgo(buscar); else scrollDown(true);
+}
+const fotosDe = m => (m.img || []).filter(u => !String(u).startsWith('nube:'));   // una foto que todavía viene en camino desde otro equipo
+function pintarChat(c) {
+  $('#chat').innerHTML = '';
   for (const m of c.messages) {
     if (m.card) { renderCard(m.card.id, m.card.extra); continue; }
     if (m.doc) { tarjetaDoc(m.doc); continue; }
     if (m.hidden) continue;
-    if (m.role === 'user') { const ue = addMsg('user', m.show || m.content, { chips: (m.files || []).map(r => FILES.find(f => f.ref === r)).filter(Boolean), imgs: m.files && m.files.length ? [] : m.img }); acciones(ue, m); if (m.queued) tagQueued(ue, m); }
+    if (m.role === 'user') { const ue = addMsg('user', m.show || m.content, { chips: (m.files || []).map(r => FILES.find(f => f.ref === r)).filter(Boolean), imgs: m.files && m.files.length ? [] : fotosDe(m) }); acciones(ue, m); if (m.queued) tagQueued(ue, m); }
     else if (m.content) { const el = addMsg('bot', m.content, { noSay: true }); if (m.src) renderSources(el, m.src); if (m.bib) BIB().then(b => b.pintar(el, m.bib)); acciones(el, m); m._el = el; }
   }
   const lastBot = [...c.messages].reverse().find(m => m.role === 'assistant');
   if (lastBot && lastBot.next && lastBot._el) renderNext(lastBot._el, lastBot.next);
   c.messages.forEach(m => delete m._el);
-  face('idle', MODES[S.mode].status); renderHist();
-  Net.render(); if (Net.up) flushQueue();
-  if (buscar) mostrarHallazgo(buscar); else scrollDown(true);
 }
 /* lleva al mensaje que contiene lo buscado y lo resalta un momento */
 function mostrarHallazgo(q) { const n = foldTxt(q); const el = [...$('#chat').querySelectorAll('.msg')].find(x => foldTxt(x.textContent).includes(n)); if (!el) return scrollDown(true); pegado = false; el.scrollIntoView({ block: 'center' }); el.classList.add('halla'); setTimeout(() => el.classList.remove('halla'), 1900); }
@@ -1801,12 +1808,13 @@ function vista(id, titulo, { atras } = {}) {
 function cerrarVistas(suave) { $$('.vista.open').forEach(v => { if (suave && v.id === 'vDoc' && innerWidth >= 1240) return; if (v._cierra) v._cierra(); v._ant = null; v.classList.remove('open'); if (v.id === 'vDoc') document.body.classList.remove('conDoc'); }); }
 
 /* módulos grandes: se cargan la primera vez que se usan y reciben lo que necesitan de la app */
-const MODS = {};
-const mod = n => MODS[n] || (MODS[n] = import('./' + n + '.js' + VER).then(m => m.make(CTX)).catch(e => { delete MODS[n]; toast('No pude abrir esa parte: ' + (e.message || e), 4500); throw e; }));
+const MODS = {}, YA = {};
+const mod = n => MODS[n] || (MODS[n] = import('./' + n + '.js' + VER).then(m => (YA[n] = m.make(CTX))).catch(e => { delete MODS[n]; toast('No pude abrir esa parte: ' + (e.message || e), 4500); throw e; }));
 const CTX = {
   $, $$, esc, ic, uid, buzz, toast, menu, hoja, vista, cerrarVistas, DB, Net, isNative, IS_IOS, saveBlob, saveS, md, copiar, compartirTexto, textoSimple, formulas, kb: b => kb(b), foldTxt: t => foldTxt(t), get Rem() { return Rem; }, decir, emote, mod, hacer, anotar,
   get S() { return S; }, get P() { return P; }, get M() { return M; }, get MODES() { return MODES; }, get FM() { return FM; }, get chat() { return chat; }, get Speaker() { return Speaker; }, get Voice() { return Voice; }, get VZ() { return VZ; },
-  cargarFM: () => fmListo, pregunta, providerReady, vetado, esPriv, elegir, send: (...a) => send(...a), nueva, loadChat: (...a) => loadChat(...a), addMsg: (...a) => addMsg(...a), botSay: (...a) => botSay(...a), acciones, renderInicio, textoBot: (el, t) => { pintarBot(el, t); scrollDown(); }, renderNext: (el, l) => renderNext(el, l), renderHist: () => renderHist(), porRepasar, openRem, openSheet, whenTxt, EX: () => EX(), BIB: () => BIB(), PDFX: () => PDFX(), openPdf: o => openPdf(o), deliver: (...a) => deliver(...a), splitSentences, VER
+  cargarFM: () => fmListo, pregunta, providerReady, vetado, esPriv, elegir, send: (...a) => send(...a), nueva, loadChat: (...a) => loadChat(...a), addMsg: (...a) => addMsg(...a), botSay: (...a) => botSay(...a), acciones, renderInicio, textoBot: (el, t) => { pintarBot(el, t); scrollDown(); }, renderNext: (el, l) => renderNext(el, l), renderHist: () => renderHist(), porRepasar, openRem, openSheet, whenTxt, EX: () => EX(), BIB: () => BIB(), PDFX: () => PDFX(), openPdf: o => openPdf(o), deliver: (...a) => deliver(...a), splitSentences, VER,
+  nube: () => cargarNube(), nombreEquipo: () => ESTE.n, instalada: () => instalada(), trasUnir, loadJS: s => loadJS(s), cerrarHoja, abrirPanel, enTodos, get Cam() { return Cam; }
 };
 
 /* ---------- panel ---------- */
@@ -1837,6 +1845,10 @@ const HIST = {
   quitar(id) { if (this.l) this.l = this.l.filter(x => x.id !== id); }
 };
 { const g = DB.saveChat, d = DB.delChat; DB.saveChat = c => { HIST.poner(c); return g(c); }; DB.delChat = id => { HIST.quitar(id); return d(id); }; }
+/* cada cosa que se guarda avisa al motor que empareja tus equipos */
+const DE_QUE = { settings: 'ajustes', profile: 'mem', memory: 'mem', reminders: 'mem', tarjetas: 'tarjetas', minutas: 'minutas', progreso: 'progreso' };
+function avisaNube(k) { if (DE_QUE[k]) NUBE.sucio(DE_QUE[k]); else if (k.startsWith('doc:')) NUBE.sucio('doc', k.slice(4)); else if (k.startsWith('biblio:') && k !== 'biblio:fallos') NUBE.sucio('bib'); }
+{ const g = DB.set, d = DB.del, c = DB.saveChat, x = DB.delChat; DB.set = async (k, v) => { const r = await g(k, v); avisaNube(k); return r; }; DB.del = async k => { const r = await d(k); avisaNube(k); return r; }; DB.saveChat = async o => { const r = await c(o); NUBE.sucio('chat', o.id); return r; }; DB.delChat = async id => { const r = await x(id); NUBE.sucio('chat', id); return r; }; }
 async function renderHist() {
   if (innerWidth < 900 && !document.body.classList.contains('conPanel') && HIST.l) { /* el panel está cerrado: se dibuja al abrirlo */ }
   await HIST.cargar(); const L = $('#histList'), l = HIST.l.filter(c => c.n).sort((a, b) => b.u - a.u);
@@ -1857,7 +1869,7 @@ async function menuChat(id, ancla) {
     { ic: 'layers', t: 'Hacer tarjetas de repaso', fn: async () => (await mod('tarjetas')).crearDe(charlaMd(c), c.title) },
     { ic: 'share-2', t: 'Compartir como texto', fn: () => compartirTexto(charlaMd(c)) },
     '-',
-    { ic: 'trash-2', t: 'Eliminar', mal: true, fn: async () => { if (!confirm(`¿Eliminar «${c.title || 'esta conversación'}»? No se puede deshacer.`)) return; await DB.delChat(id); if (chat && chat.id === id) await newChat(); renderHist(); toast('Conversación eliminada'); } }
+    { ic: 'trash-2', t: 'Eliminar', mal: true, fn: async () => { if (!confirm(`¿Eliminar «${c.title || 'esta conversación'}»?${enTodos()} No se puede deshacer.`)) return; await DB.delChat(id); if (chat && chat.id === id) await newChat(); renderHist(); toast('Conversación eliminada'); } }
   ], { ancla, titulo: c.title || 'Conversación' });
 }
 /* la conversación entera en Markdown, para exportarla */
@@ -1961,7 +1973,7 @@ fitViewport();
 function verAjuste(s) {
   const c = $('#setSheet .ajustes'); if (!s) { c.classList.remove('detalle'); s = innerWidth >= 720 ? 'ver' : null; $('#setTit').textContent = 'Ajustes'; if (!s) return; } else c.classList.add('detalle');
   $$('#setPan > section').forEach(x => x.classList.toggle('on', x.dataset.s === s)); $$('#setNav button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
-  const b = $(`#setNav [data-s="${s}"] b`); if (b && c.classList.contains('detalle')) $('#setTit').textContent = b.textContent; $('#setPan').scrollTop = 0; if (s === 'modos') renderModosAjuste(); if (s === 'cupo') renderCupo();
+  const b = $(`#setNav [data-s="${s}"] b`); if (b && c.classList.contains('detalle')) $('#setTit').textContent = b.textContent; $('#setPan').scrollTop = 0; if (s === 'modos') renderModosAjuste(); if (s === 'cupo') renderCupo(); if (s === 'equipos') mod('equipos').then(m => m.pintar()).catch(() => {});
 }
 $$('#setNav button').forEach(b => b.onclick = () => { buzz(); verAjuste(b.dataset.s); });
 $('#setAtras').onclick = () => { buzz(); verAjuste(null); };
@@ -1974,7 +1986,7 @@ function renderModosAjuste() {
   c.innerHTML = (l.length ? l.map(m => `<div class="remRow" data-id="${esc(m.id)}"><div class="t"><b><i class="cubo" data-c="${m.acc}" style="display:inline-block;margin-right:9px"></i>${esc(m.nombre)}</b><small>${esc(m.desc || '')}</small></div><div class="a"><button data-a="ed">Editar</button><button data-a="del">Borrar</button></div></div>`).join('') : '') + `<div class="btns"><button class="btn pri" id="moNuevo">${ic('plus', 'ch')}Crear un modo</button></div>` + (sg => sg.length ? '<h3>Listos para usar</h3>' + sg.map(s => `<div class="remRow"><div class="t"><b><i class="cubo" data-c="${s.acc}" style="display:inline-block;margin-right:9px"></i>${esc(s.nombre)}</b><small>${esc(s.desc)}</small></div><div class="a"><button data-sug="${SUGERIDOS.indexOf(s)}">Agregar</button></div></div>`).join('') : '')(SUGERIDOS.filter(s => !l.some(m => m.nombre === s.nombre)));
   $('#moNuevo').onclick = () => { buzz(); editarModo(null); };
   c.querySelectorAll('[data-sug]').forEach(b => b.onclick = () => { buzz(); guardarModo({ ...SUGERIDOS[+b.dataset.sug], id: 'm_' + uid() }); renderModosAjuste(); toast('Modo agregado. Lo encuentras arriba, junto al nombre del modo.'); });
-  c.querySelectorAll('.remRow[data-id] [data-a]').forEach(b => b.onclick = () => { buzz(); const m = l.find(x => x.id === b.closest('.remRow').dataset.id); if (b.dataset.a === 'ed') return editarModo(m); if (!confirm(`¿Borrar el modo «${m.nombre}»? Sus conversaciones se quedan.`)) return; S.modos = l.filter(x => x !== m); saveS(); delete M[m.id]; saveM(); const era = S.mode === m.id; cargarModos(); if (era) newChat(); renderModes(); renderModosAjuste(); });
+  c.querySelectorAll('.remRow[data-id] [data-a]').forEach(b => b.onclick = () => { buzz(); const m = l.find(x => x.id === b.closest('.remRow').dataset.id); if (b.dataset.a === 'ed') return editarModo(m); if (!confirm(`¿Borrar el modo «${m.nombre}»?${enTodos()} Sus conversaciones se quedan.`)) return; S.modos = l.filter(x => x !== m); saveS(); delete M[m.id]; saveM(); const era = S.mode === m.id; cargarModos(); if (era) newChat(); renderModes(); renderModosAjuste(); });
 }
 function guardarModo(m) { S.modos = [...(S.modos || []).filter(x => x.id !== m.id), m]; saveS(); cargarModos(); renderModes(); if (S.mode === m.id && enInicio()) renderInicio(); }
 async function editarModo(m) {
@@ -2128,7 +2140,7 @@ async function saveMany(items) {
   let n = 0; for (const i of items) if (await saveBlob(i.blob, i.name, 'save')) n++;
   return n;
 }
-const pdfCtx = () => ({ toast, buzz, camara: () => Cam.open('doc'), saveBlob, saveMany, getS: () => S, setS: (k, v) => { S[k] = v; saveS(); }, getProfile: () => P,
+const pdfCtx = () => ({ enTodos: () => NUBE.on && NUBE.info().pdf ? enTodos() : '', toast, buzz, camara: () => Cam.open('doc'), saveBlob, saveMany, getS: () => S, setS: (k, v) => { S[k] = v; saveS(); }, getProfile: () => P,
   kv: { get: k => DB.get(k), set: (k, v) => DB.set(k, v) }, vision: visionCall });
 /* leer una foto con un modelo que ve (tablas, texto escrito a mano) */
 async function visionCall(prompt, urls) {
@@ -2141,7 +2153,7 @@ async function visionCall(prompt, urls) {
 /* =========================================================
    v2.5 · extras: versión, recordatorios, plantillas, copia, compartir hacia Colita
    ========================================================= */
-const APP_VERSION = '3.0.1';
+const APP_VERSION = '3.1.0';
 let exMod = null;
 const EX = async () => exMod || (exMod = await import('./extras.js' + VER));
 const foldTxt = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -2415,7 +2427,7 @@ function ponerCompartido(t) {
 let bibMod = null;
 const BIB = async () => bibMod || (bibMod = (await import('./biblioteca.js' + VER)).make({
   $, esc, toast, buzz, open: openSheet, kvGet: k => DB.get(k), kvSet: (k, v) => DB.set(k, v), online: () => Net.up, pdf: PDFX,
-  zip: () => loadJS('./vendor/jszip.min.js').then(() => window.JSZip), ask: p => pregunta('', p, { json: true, priv: S.priv !== false }), onChange: () => ENL.pronto(800),
+  zip: () => loadJS('./vendor/jszip.min.js').then(() => window.JSZip), ask: p => pregunta('', p, { json: true, priv: S.priv !== false }), onChange: () => ENL.pronto(800), enTodos,
   onExamen: (ok, n, mal) => { const m = M.sst; m.logros.push(`examen de normas: ${ok} de ${n}`); m.logros = m.logros.slice(-14); for (const x of mal.slice(0, 3)) if (!m.dificultades.includes(x)) m.dificultades.push(x); m.dificultades = m.dificultades.slice(-10); saveM(); anotar('examenes'); anotarExamen(ok, n); }
 }));
 /* ---------- cupo a la vista ---------- */
@@ -2428,12 +2440,12 @@ async function renderCupo() {
   const { filas, libres } = CU.resumen(cuE, ps, cuOtros), now = Date.now();
   box.innerHTML = filas.map(f => { const fr = f.pausa - now > 300e3 ? 1 : f.frac; return `<div class="cupo${fr >= 1 ? ' fin' : fr > .8 ? ' alto' : ''}"><div><b>${esc(f.nombre)}</b><span>${f.usados} de ${f.limite}${f.limiteTok && f.tokens ? ` · ${Math.round(f.tokens / f.limiteTok * 100)} % tokens` : ''}</span></div><i><u style="width:${Math.max(fr * 100, f.usados ? 2 : 0).toFixed(0)}%"></u></i></div>`; }).join('');
   if (S.keys.groq) { const au = (((await DB.get('progreso')) || { dias: {} }).dias[hoyK()] || {}).audio || 0; box.insertAdjacentHTML('beforeend', `<div class="cupo${au >= 14400 ? ' fin' : ''}"><div><b>Audio a texto</b><span>${Math.round(au / 60)} de 240 min</span></div><i><u style="width:${Math.min(100, Math.max(au ? 2 : 0, au / 144))}%"></u></i></div>`); }
-  $('#cupoHint').textContent = `Te quedan unos ${libres} mensajes. ${esPriv() && ps.includes('gemini') ? `En modo SST solo cuentan los de Groq: ${CU.resumen(cuE, ['groq'], cuOtros).libres}. ` : ''}Cuando un modelo se agota, Colita pasa al siguiente sola.${ENL.on ? ' Suma lo que usas en Telegram y en tus otros aparatos.' : ''}`;
+  $('#cupoHint').textContent = `Te quedan unos ${libres} mensajes. ${esPriv() && ps.includes('gemini') ? `En modo SST solo cuentan los de Groq: ${CU.resumen(cuE, ['groq'], cuOtros).libres}. ` : ''}Cuando un modelo se agota, Colita pasa al siguiente sola.${ENL.on ? ' Suma lo que usas en Telegram y en tus otros aparatos.' : NUBE.on ? ' Suma lo que usas en tus otros equipos.' : ''}`;
 }
 /* ---------- vínculo con Telegram ---------- */
 async function estadoSync() { return { P, M, rem: Rem.list, lib: (await (await BIB()).lista()) }; }
 async function aplicarSync(st, conBib) {
-  P = { ...P, name: st.P.name || P.name, about: st.P.about || P.about, facts: st.P.facts }; for (const k of MODOS_BASE) M[k] = { ...emptyMem(), ...st.M[k] };
+  P = { ...P, name: st.P.name || P.name, about: st.P.about || P.about, facts: st.P.facts }; for (const k of Object.keys(st.M)) M[k] = { ...emptyMem(), ...st.M[k] };
   const ids = new Set(st.rem.map(r => r.id)), now = Date.now();
   for (const r of Rem.list.slice()) if (!ids.has(r.id)) { await Rem.cancel(r); Rem.list = Rem.list.filter(x => x !== r); }
   for (const n of st.rem) { const r = Rem.list.find(x => x.id === n.id); if (!r) { const x = { ...n, notified: n.at < now }; Rem.list.push(x); if (!x.done) Rem.schedule(x); } else if (r.at !== n.at || r.done !== n.done || r.text !== n.text) { await Rem.cancel(r); if (r.at !== n.at) r.notified = n.at < now; Object.assign(r, n); if (!r.done) Rem.schedule(r); } }
@@ -2452,10 +2464,51 @@ $('#enlBib').onchange = e => { ENL.compartirBiblio(e.target.checked); };
 $('#setBib').onclick = async () => { buzz(); (await BIB()).abrir(); };
 $('#sPriv').onchange = e => { S.priv = e.target.checked; saveS(); renderCupo(); };
 async function iniciarEnlace() {
-  ENL = (await import('./enlace.js' + VER)).make({ kvGet: k => DB.get(k), kvSet: (k, v) => DB.set(k, v), toast, online: () => Net.up, estado: estadoSync, aplicar: aplicarSync, biblio: BIB, uso: () => cuE && Object.keys(cuE.uso).length ? cuE.uso : null, otros: l => { cuOtros = l; }, onEstado: () => { if ($('#setSheet').classList.contains('open')) renderEnlace(); } });
+  ENL = (await import('./enlace.js' + VER)).make({ kvGet: k => DB.get(k), kvSet: (k, v) => DB.set(k, v), toast, online: () => Net.up, estado: estadoSync, aplicar: aplicarSync, biblio: BIB, uso: () => cuE && Object.keys(cuE.uso).length ? cuE.uso : null, otros: l => { otE = l; juntaCupo(); }, onEstado: () => { if ($('#setSheet').classList.contains('open')) renderEnlace(); } });
   await ENL.listo; ENL.sync(); setInterval(() => { if (!document.hidden) ENL.sync(); }, 180000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ENL.sync(); });
 }
+
+/* ---------- mis equipos: el mismo historial en todos (v3.1) ----------
+   El servidor es un proyecto de Supabase que solo guarda bloques cifrados. La llave pública de abajo es la que Supabase
+   pide para llamar a sus funciones: no da acceso a leer nada (ver nube/esquema.sql). */
+const NUBE_URL = 'https://uomjdvqhdnfpgaprzsra.supabase.co', NUBE_KEY = 'sb_publishable_-cU2-kyYDaLloCvWf2x-Fw_ycf4RanI';
+const instalada = () => isNative || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const ESTE = (u => { const ipad = /iPad/.test(u) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), web = isNative ? '' : ' (web)'; return ipad ? { p: 'ipad', n: 'iPad' } : /iPhone|iPod/.test(u) ? { p: 'iphone', n: 'iPhone' } : /Android/.test(u) ? (/Mobile/.test(u) ? { p: 'android', n: 'Celular Android' + web } : { p: 'tablet', n: 'Tablet Android' + web }) : { p: 'pc', n: /Windows/.test(u) ? 'Laptop Windows' : /Mac/.test(u) ? 'Mac' : 'Computadora' }; })(navigator.userAgent);
+let nubeP = null, porPintar = false;
+const cargarNube = () => nubeP || (nubeP = (async () => {
+  const n = (await import('./nube.js' + VER)).make({
+    url: NUBE_URL, key: NUBE_KEY, version: APP_VERSION, plataforma: ESTE.p, nombre: () => ESTE.n, toast, loadJS, DB, kvGet: k => DB.get(k), kvSet: (k, v) => DB.set(k, v), online: () => Net.up, S: () => S, estado: async () => ({ P, M, rem: Rem.list }), aplicarMem: async st => { await aplicarSync(st, false); ENL.pronto(); },
+    ajustes: async () => { cargarModos(); await saveS(); renderModes(); setBadge(); }, uso: () => cuE && Object.keys(cuE.uso).length ? cuE.uso : null, otros: l => { otN = l; juntaCupo(); },
+    /* no se mete en medio de una respuesta, una grabación, un repaso ni mientras escribes un documento */
+    ocupado: () => thinking || !!editando || Live.on || Net.flushing || (YA.minutas && YA.minutas.ocupada) || (YA.tarjetas && YA.tarjetas.repasando) || (YA.documentos && YA.documentos.escribiendo) || false,
+    ids: async () => { await HIST.cargar(); return HIST.l.map(c => c.id); }, chatVivo: id => chat && chat.id === id && chat.messages.length && HIST.l && HIST.l.some(c => c.id === id) ? chat : null,   // abierta pero ya borrada no cuenta: si no, volvería a subir
+   
+    vivir(id, c, visto) { if (!chat || chat.id !== id) return c; const mas = chat.messages.filter(m => !visto(m)); for (const k of Object.keys(chat)) if (!(k in c)) delete chat[k]; return Object.assign(chat, c, { messages: [...c.messages, ...mas] }); },   // la conversación abierta se cambia en su sitio: lo que escribiste recién no se pierde
+    docs: async () => { const l = []; for (const k of await DB.claves('doc:')) { const d = await DB.get(k); if (d) l.push(d); } return l; }, doc: async id => YA.documentos ? YA.documentos.leerFresco(id) : DB.get('doc:' + id), ponerDoc: async (id, d) => (await mod('documentos')).recibir(id, d),
+    mazos: async () => (await DB.get('tarjetas')) ? (await mod('tarjetas')).mazos() : [], ponerMazo: async (id, m) => (await mod('tarjetas')).recibir(id, m), minutas: async () => (await DB.get('minutas')) || [], ponerMinuta: async (id, m) => (await mod('minutas')).recibir(id, m),
+    biblio: BIB, pdf: async id => (await PDFX()).get(id), pdfs: async () => (await PDFX()).metas(), ponerPdf: async f => (await PDFX()).poner(f), borrarPdf: async id => (await PDFX()).borrar(id),
+    onEstado: () => { if (YA.equipos) YA.equipos.estado(); }, refrescar: refrescarNube
+  });
+  await n.listo; NUBE = n; return n;
+})().catch(e => { nubeP = null; throw e; }));
+/* pone en pantalla lo que llegó, sin moverte de donde estás */
+async function refrescarNube(t) {
+  if (chat && t.has('chat:' + chat.id)) { if (!HIST.l.some(c => c.id === chat.id)) { toast('Esta conversación se borró en otro de tus equipos', 3500); await newChat(); } else if (!enInicio()) { if (thinking) porPintar = true; else repintarChat(); } }
+  if ($('#setSheet').classList.contains('open')) { if (t.has('modo')) renderModosAjuste(); if (t.has('aj')) for (const [q, v] of [['#sInstr', S.instr], ['#sVocab', S.vocab]]) if (document.activeElement !== $(q)) $(q).value = v || ''; if (t.has('keys')) renderProvFields(); }
+  $$('.vista.open').forEach(v => { if (v._refresca) v._refresca(); }); renderHist(); porRepasar(); if (enInicio()) renderInicio();
+}
+function repintarChat() { porPintar = false; const c = $('#chat'), y = c.scrollTop, abajo = pegado, f = new Map(FILES.map(x => [x.ref, x.file])); FILES = (chat.files || []).map(x => ({ ...x, ...(f.get(x.ref) ? { file: f.get(x.ref) } : {}) })); pintarChat(chat); if (abajo) scrollDown(true); else c.scrollTop = y; }
+/* al emparejar por primera vez: la pantalla queda con el nombre, el modo y las conversaciones que llegaron */
+async function trasUnir(nueva) { S.visto = VISTO; if (nueva && !providerReady(S.provider)) { const p = Object.keys(PROVIDERS).find(providerReady); if (p) S.provider = p; } await saveS(); if (nueva) { if (!P.name) { P.name = 'amigo'; await saveP(); } ponerGata('inicio'); } setBadge(); if (enInicio() || nueva) await newChat(); else renderHist(); }
+let PAR = '';   // código que llegó en el enlace del QR
+async function iniciarNube() {
+  if (PAR) { const c = PAR; setTimeout(() => mod('equipos').then(m => m.enlace(c)).catch(() => {}), 500); }
+  if (await DB.get('nube')) { await cargarNube(); setTimeout(() => NUBE.sync(false, true), 1200); }
+  const ya = () => { if (NUBE.on && !document.hidden && Net.up) { if (porPintar && !thinking) repintarChat(); NUBE.sync(false, true); } };
+  setInterval(ya, 25000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(ya, 400); }); window.addEventListener('online', () => setTimeout(ya, 1500));
+}
+$('#wUnir').onclick = () => { buzz(); mod('equipos').then(m => m.unirse()).catch(() => {}); };
 
 const phoneOn = () => isNative && !!window.ColitaPhone;
 let phMod = null;
@@ -2550,7 +2603,7 @@ $('#wkToggle').onclick = () => { buzz(); WK.set(!S.wake).then(() => WK.live()); 
 $('#wkLearn').onclick = () => { buzz(); const N = window.ColitaPhone; if (!S.wake) { toast('Primero activa la escucha.', 3500); return; } const r = String(N.wakeLearn ? N.wakeLearn() : 'off'); toast(r === 'ok' ? 'Di «Colita» cinco veces, con una pausa entre cada una.' : 'La escucha no está corriendo.', 5000); WK.live(); };
 $('#wkForget').onclick = () => { buzz(); const N = window.ColitaPhone; if (N.wakeForget) N.wakeForget(); toast('Listo, olvidé lo aprendido.', 3000); WK.live(); };
 
-async function PDFX() { if (!pdfMod) pdfMod = await import('./pdf-tools.js' + VER); pdfMod.init(pdfCtx()); return pdfMod.ops; }
+async function PDFX() { if (!pdfMod) { pdfMod = await import('./pdf-tools.js' + VER); pdfMod.ops.alCambiar(() => NUBE.sucio('pdf')); } pdfMod.init(pdfCtx()); return pdfMod.ops; }
 const TYPE_ES = { pdf: 'PDF', img: 'imagen', word: 'Word', ppt: 'PowerPoint', excel: 'Excel', text: 'texto', cloud: 'formato antiguo', unknown: 'formato desconocido' };
 const kb = b => !b ? '' : b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
 const fileLine = f => `${f.ref} «${f.name}» (${TYPE_ES[f.type] || f.type}${f.pages ? ', ' + f.pages + ' pág' + (f.pages > 1 ? 's' : '') : ''}${f.size ? ', ' + kb(f.size) : ''}${f.kind === 'adj' && !f.id && !f.file ? ', ya no disponible' : ''})`;
@@ -2570,15 +2623,15 @@ async function refreshLib() {
 /* withImg: manda a la IA las fotos del último mensaje que tenga fotos (solo ese, para ahorrar) */
 function chatHistory(withImg = false) {
   const out = []; const msgs = chat.messages.slice(-24);
-  const imgMsg = withImg ? [...msgs].reverse().find(m => m.role === 'user' && m.img && m.img.length) : null;
+  const imgMsg = withImg ? [...msgs].reverse().find(m => m.role === 'user' && fotosDe(m).length) : null;
   for (const m of msgs) {
     if (m.queued) continue;                      // pendientes de enviar: aún no cuentan
     let c = [m.content, m.note].filter(Boolean).join('\n');
     if (m.img && m.img.length && m !== imgMsg) c = (c ? c + '\n' : '') + `[Envió ${m.img.length > 1 ? m.img.length + ' fotos' : 'una foto'}]`;
     if (!c && m !== imgMsg) continue;
     const last = out[out.length - 1];
-    if (last && last.role === m.role) { last.content += '\n' + c; if (m === imgMsg) last.images = m.img; }
-    else { const e = { role: m.role, content: c || 'Mira esta foto.' }; if (m === imgMsg) e.images = m.img; out.push(e); }
+    if (last && last.role === m.role) { last.content += '\n' + c; if (m === imgMsg) last.images = fotosDe(m); }
+    else { const e = { role: m.role, content: c || 'Mira esta foto.' }; if (m === imgMsg) e.images = fotosDe(m); out.push(e); }
   }
   while (out.length && out[0].role !== 'user') out.shift();
   return out;
@@ -2646,7 +2699,7 @@ function resolveRef(r) {
 }
 async function entryOf(fe) {
   const ops = await PDFX();
-  if (fe.id) { const e = await ops.get(fe.id); if (e) return e; throw new Error(`«${fe.name}» ya no está en Mis PDF`); }
+  if (fe.id) { const e = await ops.get(fe.id); if (e) return e; throw new Error(NUBE.on ? `«${fe.name}» no está en este equipo. Activa Mis PDF en Ajustes, Mis equipos, o adjúntalo aquí` : `«${fe.name}» ya no está en Mis PDF`); }
   if (fe.file) return fe.file;
   throw new Error(`ya no tengo «${fe.name}» en memoria; súbelo otra vez con el clip`);
 }
@@ -2684,7 +2737,7 @@ async function renderCard(id, extra, entry) {
   $('#chat').appendChild(el); scrollDown();
   const ops = await PDFX();
   const f = entry || await ops.get(id);
-  if (!f) { el.querySelector('b').textContent = 'Archivo eliminado de Mis PDF'; el.querySelector('.acts').remove(); return el; }
+  if (!f) { el.querySelector('b').textContent = NUBE.on ? 'Este PDF está en otro de tus equipos' : 'Archivo eliminado de Mis PDF'; if (NUBE.on) el.querySelector('small').textContent = 'Para tenerlo aquí, activa Mis PDF en Ajustes, Mis equipos'; el.querySelector('.acts').remove(); return el; }
   el.querySelector('b').textContent = f.name;
   el.querySelector('small').textContent = `${f.pages || '?'} pág${f.pages === 1 ? '' : 's'} · ${kb(f.size)}${extra ? ' · ' + extra : ''}`;
   el.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
@@ -2976,14 +3029,17 @@ const Cam = {
     }
   },
   stopStream() { if (this.stream) this.stream.getTracks().forEach(t => t.stop()); this.stream = this.track = null; const v = this.vid(); if (v) v.srcObject = null; },
+  /* la cámara queda dedicada a un solo código (emparejar equipos): fn devuelve true si le sirve */
+  solo(fn, t) { this.alLeer = fn; this.pista = t; $('#camView').classList.add('solo'); this.hint(); },
   close() {
-    this.on = false; clearTimeout(this.timer); this.stopStream(); this.torch = false; $('#camTorch').classList.remove('on');
+    this.on = false; this.alLeer = null; $('#camView').classList.remove('solo'); clearTimeout(this.timer); this.stopStream(); this.torch = false; $('#camTorch').classList.remove('on');
     $('#camView').classList.remove('open'); $('#camView').setAttribute('aria-hidden', 'true'); this.hideRes();
     const g = $('#camOv').getContext('2d'); g.clearRect(0, 0, 9999, 9999);
     face('idle', MODES[S.mode].status);
   },
   msg(t) { $('#camMsg').textContent = t; },
   hint() {
+    if (this.alLeer) return this.msg(this.pista);
     this.msg({ doc: this.pages.length ? `Página ${this.pages.length + 1}: apunta a la siguiente hoja` : 'Apunta a la hoja sobre un fondo oscuro', tra: 'Encuadra el texto en inglés y toma la foto', ide: 'Apunta al objeto y toma la foto', cod: 'Apunta al código QR o de barras' }[this.mode]);
   },
   setMode(m) {
@@ -3058,6 +3114,7 @@ const Cam = {
     if (!r) { this.draw(null); return; }
     const vw = v.videoWidth, vh = v.videoHeight;
     if (r.pts && r.pts.length >= 3) this.draw(r.pts.map(p => ({ x: p.x / vw, y: p.y / vh })), '#67e8f9');
+    if (this.alLeer) { const f = this.alLeer; if (f(r)) { buzz(60); this.close(); } return; }
     this.paused = true; buzz(60); this.showCode(r);
   },
   async grab() {
@@ -3190,15 +3247,15 @@ function anotar(que, n = 1) { progP = progP.then(async () => { const p = (await 
 function anotarExamen(ok, n) { progP = progP.then(async () => { const p = (await DB.get('progreso')) || { dias: {}, ex: [] }; (p.ex = p.ex || []).push({ t: Date.now(), ok, n }); p.ex = p.ex.slice(-60); await DB.set('progreso', p); }).catch(() => {}); return progP; }
 
 /* lo nuevo: sale una vez al actualizar y queda en «Acerca de Colita» */
-const VISTO = '3.0';
-const NUEVO = [['menu', 'Todo está en el menú', 'Historial, PDF, recordatorios y ajustes se mudaron arriba a la izquierda', () => abrirPanel()], ['file-text', 'Documentos de verdad', 'AST, charlas e informes que corriges conmigo y salen en Word o PDF', 'ir:docs'], ['audio-lines', 'Graba reuniones y entrevistas', 'Las paso a texto, armo el acta y propongo los recordatorios', 'ir:audio'], ['layers', 'Tarjetas de repaso', 'De una norma, un tema o tus apuntes, justo antes de que se te olviden', 'ir:tarjetas'], ['house', 'Modos propios', 'Con tus reglas, su lugar, su traje y su color', 'aj:modos'], ['search', 'Busca en todo', 'Conversaciones, documentos, reuniones, normas y tarjetas a la vez', () => abrirBuscador()]];
-function novedades() {
-  if (document.querySelector('.sheet.open,.vista.open') || VZ.abierta || thinking) return; S.visto = VISTO; saveS();
-  const c = hoja('Lo nuevo en Colita 3', '<div class="hint" style="margin:0 0 10px">Tus conversaciones, tu memoria y tus PDF siguen aquí. Toca lo que quieras probar.</div>' + NUEVO.map(n => fila(n[0], n[1], n[2])).join('') + '<div class="btns"><button class="btn pri" id="nvOk">Empezar</button></div>');
-  c.querySelectorAll('.fila').forEach((b, i) => b.onclick = () => { buzz(); cerrarHoja($('#hojaX')); const f = NUEVO[i][3]; typeof f === 'function' ? f() : hacer(f); }); $('#nvOk').onclick = () => { buzz(); cerrarHoja($('#hojaX')); };
+const VISTO = '3.1';
+const NUEVO = [['monitor-smartphone', 'Un solo historial en todos tus equipos', 'Empareja tu celular, tu iPad y tu laptop con un código', 'aj:equipos'], ['menu', 'Todo está en el menú', 'Historial, PDF, recordatorios y ajustes se mudaron arriba a la izquierda', () => abrirPanel()], ['file-text', 'Documentos de verdad', 'AST, charlas e informes que corriges conmigo y salen en Word o PDF', 'ir:docs'], ['audio-lines', 'Graba reuniones y entrevistas', 'Las paso a texto, armo el acta y propongo los recordatorios', 'ir:audio'], ['layers', 'Tarjetas de repaso', 'De una norma, un tema o tus apuntes, justo antes de que se te olviden', 'ir:tarjetas'], ['house', 'Modos propios', 'Con tus reglas, su lugar, su traje y su color', 'aj:modos'], ['search', 'Busca en todo', 'Conversaciones, documentos, reuniones, normas y tarjetas a la vez', () => abrirBuscador()]];
+function novedades(todo) {
+  if (document.querySelector('.sheet.open,.vista.open') || VZ.abierta || thinking) return; const era = S.visto, L = era === '3.0' && !todo ? NUEVO.slice(0, 1) : NUEVO; S.visto = VISTO; saveS();
+  const c = hoja('Lo nuevo en Colita 3', '<div class="hint" style="margin:0 0 10px">Tus conversaciones, tu memoria y tus PDF siguen aquí. Toca lo que quieras probar.</div>' + L.map(n => fila(n[0], n[1], n[2])).join('') + '<div class="btns"><button class="btn pri" id="nvOk">Empezar</button></div>');
+  c.querySelectorAll('.fila').forEach((b, i) => b.onclick = () => { buzz(); cerrarHoja($('#hojaX')); const f = L[i][3]; typeof f === 'function' ? f() : hacer(f); }); $('#nvOk').onclick = () => { buzz(); cerrarHoja($('#hojaX')); };
 }
 
-$('#verNuevo').onclick = () => { buzz(); cerrarHoja($('#setSheet')); novedades(); };
+$('#verNuevo').onclick = () => { buzz(); cerrarHoja($('#setSheet')); novedades(true); };
 
 /* íconos rápidos del teléfono (mantener presionado el ícono de Colita) */
 function atajoDe(q) { try { const u = new URL(location.href); u.searchParams.delete('ir'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (e) {} const k = { nueva: 'nueva', voz: 'voz', escanear: 'cam:doc', grabar: 'grabar', tarjetas: 'ir:tarjetas' }[q]; if (k) setTimeout(() => hacer(k), 250); }
@@ -3209,6 +3266,7 @@ window.__colitaIr = q => { if (listo) atajoDe(q || atajoNativo()); };
 /* ---------- arranque ---------- */
 (async function init() {
   await DB.open();
+  { const m = /emparejar=([^&\s]+)/i.exec(location.hash); if (m) { PAR = m[1]; history.replaceState(null, '', location.pathname + location.search); } }   // el código no se queda en la barra de direcciones
   const s = await DB.get('settings'); if (s) S = { ...structuredClone(DEFAULTS), ...s, keys: { ...DEFAULTS.keys, ...(s.keys || {}) }, model: { ...DEFAULTS.model, ...(s.model || {}) }, live: { ...DEFAULTS.live, ...(s.live || {}) } };
   delete S.openclaw; if (!PROVIDERS[S.provider]) S.provider = 'groq'; if (!PROVIDERS[S.fbProv]) S.fbProv = 'gemini';
   const p = await DB.get('profile'); if (p) P = { ...P, ...p }; if (!Array.isArray(P.facts)) P.facts = [];
@@ -3232,13 +3290,13 @@ window.__colitaIr = q => { if (listo) atajoDe(q || atajoNativo()); };
   Net.init();
   if (!S.firstRun) { S.firstRun = Date.now(); saveS(); }
   try { await cupoListo; const cg = await DB.get('cupo'); if (cg && cg.uso) cuE = { ...CU.vacio(), ...cg }; } catch (e) {}
-  Rem.badge(); Rem.tick(); setBadge(); iniciarEnlace().catch(() => {}); setInterval(() => Rem.tick(), 20000);
+  Rem.badge(); Rem.tick(); setBadge(); iniciarEnlace().catch(() => {}); iniciarNube().catch(() => {}); setInterval(() => Rem.tick(), 20000);
   setTimeout(() => WK.resume(), 1800);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { Rem.tick(); takeShared(); } });
   takeShared(); setTimeout(() => checkUpdate(false), 6000);
   if (NAPP && NAPP.addListener) { try { NAPP.addListener('resume', () => { takeShared(); Rem.tick(); }); } catch (e) {} }
   if (!P.name) { await escListo; openSheet('welSheet'); pintarLugar($('#welLugar'), 'ribera'); ponerGata('hola'); } else if (ir) atajoDe(ir);
-  else if (S.visto !== VISTO) setTimeout(novedades, 700);
+  if (P.name && !ir && !PAR && S.visto !== VISTO) setTimeout(() => novedades(), 700);
   listo = true;
   if (!isNative && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     const had = !!navigator.serviceWorker.controller;

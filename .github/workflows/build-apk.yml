@@ -27,6 +27,9 @@ jobs:
         run: bash tests/run_java.sh
       - name: Correr pruebas (offline, guardado, recordatorios, plantillas, OCR, firma, copia, teléfono, escucha)
         run: python3 tests/run_all.py
+      - name: Sincronización contra la nube real (no detiene la compilación si la nube no responde)
+        continue-on-error: true
+        run: node --no-warnings tests/js/nube_real.mjs
         env:
           CHROME: /usr/bin/google-chrome
 
